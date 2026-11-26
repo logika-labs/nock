@@ -33,19 +33,18 @@ project, so it is the project's own code. It shares nothing without your yes.
 
 ## Docs
 
-The documentation is at [nock.dev/docs](https://nock.dev/docs/): nock from
-first principles, in a few long essays, best read in order. The same text is in
-nock itself: `.nock/nock docs guide` lists the essays, and `.nock/nock docs` the
-terms, the short articles agents read. Both are `src/nock/docs/`.
+The documentation is in nock itself, `src/nock/docs/`: nock from first
+principles, in a few long essays, best read in order (`.nock/nock docs guide`
+lists them), and the terms, the short articles agents read (`.nock/nock docs`).
 
-1. [Why nock](https://nock.dev/docs/why/)
-2. [Agents that build their own tools](https://nock.dev/docs/reflection/)
-3. [A CLI agents can use](https://nock.dev/docs/cli/)
-4. [nock in Logika](https://nock.dev/docs/logika/)
-5. [Setting up](https://nock.dev/docs/setup/)
+1. [Why nock](src/nock/docs/guides/guide.why.md)
+2. [Agents that build their own tools](src/nock/docs/guides/guide.reflection.md)
+3. [A CLI agents can use](src/nock/docs/guides/guide.cli.md)
+4. [nock in Logika](src/nock/docs/guides/guide.logika.md)
+5. [Setting up](src/nock/docs/guides/guide.setup.md)
 
-And the [reference](https://nock.dev/docs/terms/): every command, exit code and
-term.
+And the [reference](src/nock/docs/guides/guide.commands.md): every command and
+exit code.
 
 ## Developing nock
 
@@ -56,9 +55,8 @@ uv run ruff check && uv run ruff format && uv run basedpyright
 ```
 
 [ARCH.md](ARCH.md) has how the code is laid out, and `.nock/nock docs
-guide.cli` (or [the essay](https://nock.dev/docs/cli/#nock-is-its-own-first-user))
-the gate and how a release goes. `web/` is nock.dev, its docs built from
-`src/nock/docs/` (`web/README.md`).
+guide.cli` (or [the essay](src/nock/docs/guides/guide.cli.md#nock-is-its-own-first-user))
+the gate and how a release goes. `web/` is nock.dev, one page (`web/README.md`).
 
 ## Thanks
 

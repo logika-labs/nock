@@ -2,7 +2,7 @@
 
 This document covers how nock is built: the repository, the layers, what
 happens on each path through the code, and where a project plugs in. The
-guides (`src/nock/docs/guides/`, nock.dev's docs) cover what nock is for and how to use it.
+guides (`src/nock/docs/guides/`) cover what nock is for and how to use it.
 
 ## Constraints that shape everything
 
@@ -92,7 +92,7 @@ src/nock/
                      the audits' agents reflection.security, .tests (its package agent), .tests.promises;
                      work and work.subagent (the orchestrator, and what it dispatches)
     guides/          the documentation for people: a few long essays (guide.why, guide.cli, …)
-                     and the reference (guide.commands), nock.dev's docs built from them; at most
+                     and the reference (guide.commands); at most
                      16,000 characters, printed whole
   briefs/
     nock-work/       the `/nock-work` skill, a pointer to `work`, in `.agents/skills/` too
@@ -117,9 +117,9 @@ tests/               real git repositories and processes; no mocks
   conftest.py        a fresh repository with nock installed, per test; the `nock()` runner
   fake_agent.py      the scripted stand-in for the dispatched agent, the sharer
 scripts/release.py   cut a release: checks, asks, then tags vVERSION and pushes it (standard library)
-web/                 nock.dev, never vendored or packaged: layout.html, home.html, legal/, site/
-                     (style, fonts, the built pages), build.py (the docs pages from the
-                     terms and guides), deploy.py (to Logika's box)
+web/                 nock.dev, never vendored or packaged: one page, layout.html, home.html,
+                     legal/, site/ (style, fonts, the built pages), build.py, deploy.py (to
+                     Logika's box)
 server/              api.nock.dev, where `nock share`, the usage reports and `nock report` post: a
                      distribution of
                      its own (`nock-api`, Python 3.14, FastAPI, Postgres), never vendored or
@@ -318,8 +318,8 @@ but for the briefs in `docs/briefs/` and the guides in `docs/guides/`,
 which may run to 16,000 and are printed whole (`docs.Article`, which the
 output cap passes through). A guide (`guide.cli`, a child of `guide`) is a
 page of the documentation for people, an essay or the reference: it opens with its `# ` title, and
-nock.dev's docs are built from the guides and the terms (`web/build.py`), so
-the site, `nock docs` and the README's overview share one source. A short
+the README links to the guides, so `nock docs` and the README's overview share
+one source. A short
 term is what an agent needs at a glance; its guide, everything.
 A dotted term is the child of the term before its last dot, and its parent's
 article ends by listing it. `docs.Docs` reads them all on each call, sorted
