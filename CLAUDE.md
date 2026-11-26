@@ -36,9 +36,9 @@ standard library and nothing else: schemas are the JSON Schema subset in
 - `src/nock/docs/` is nock's documentation, one source for agents and people: the
   terms are short articles agents read (`nock docs`, which the briefs point
   at; `docs/briefs/` the long texts every installed skill and subagent
-  points at), and `docs/guides/` the guides, a page each, that nock.dev's
-  docs are built from (`web/`, the site, outside the vendored core:
-  `web/README.md`). Keep them true when behavior changes. The README is an
+  points at), and `docs/guides/` the guides, the long essays and the
+  reference the README links to (`web/`, nock.dev, is one page outside the
+  vendored core: `web/README.md`). Keep them true when behavior changes. The README is an
   overview that links to the docs. Every skill nock installs is one line
   pointing at a brief term (a subround's lead brief is the term of its name,
   `docs/briefs/audit.security.md`). `nock docs` shows exactly the docs

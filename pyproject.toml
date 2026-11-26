@@ -11,7 +11,7 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://nock.dev"
-Documentation = "https://nock.dev/docs/"
+Documentation = "https://github.com/logika-labs/nock/tree/main/src/nock/docs"
 Repository = "https://github.com/logika-labs/nock"
 
 [project.scripts]
