@@ -1,7 +1,6 @@
-"""Build nock.dev into `site/`: the landing page, About and Getting started from `landing/`; the docs from nock's guides and terms (`src/nock/docs/`, what
-`nock docs` reads too), a page per essay with its art and a reference page with every term; the
-legal pages from `legal/`, each with its plain-words summary. Every page is set in `layout.html`.
-Standard library only, and nock's own `docs` module, to read the terms as `nock docs` does.
+"""Build nock.dev into `site/`: the one page from `home.html`, and the legal pages from `legal/`, each
+with its plain-words summary, every page set in `layout.html`; and what crawlers read beside them.
+Standard library only.
 
     python3 web/build.py [--site DIRECTORY]
 """
@@ -13,62 +12,26 @@ import html
 import json
 import re
 import subprocess
-import sys
 from datetime import date
 from pathlib import Path
-from typing import NamedTuple
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "src"))
-
-from nock.docs import DOCS, Docs, Term  # noqa: E402  (nock's source, beside the site)
-
 SITE = HERE / "site"
 LAYOUT = HERE / "layout.html"
-LANDING = HERE / "landing"
+HOME = HERE / "home.html"
 GITHUB = "https://github.com/logika-labs/nock"
 REPOSITORY = GITHUB + "/blob/main/"
 LOGIKA = "https://logika.host"
 
-# The story pages, by where they are served, with their title, description and template in landing/.
-# nock's one line, everywhere it is named: the home page's title, its description's first sentence,
+# nock's one line, everywhere it is named: the page's title, its description's first sentence,
 # llms.txt's summary and the JSON-LD.
 TAGLINE = "A self-improving toolbox for coding agents."
-
-STORY = {
-    "/": (
-        f"nock — {TAGLINE}",
-        f"{TAGLINE} It lives in your repository, records every session, puts their work before you and writes the tools they need.",
-        "home",
-    ),
-    "/getting-started/": (
-        "Getting started · nock",
-        "From uvx nock init to your first verdict on what an agent made, step by step.",
-        "start",
-    ),
-}
-
-# The docs: a few long essays, read in order, each a guide (`nock docs guide.NAME`) served at
-# /docs/NAME/ with its art in site/art/ (NAME.webp wide at the top, NAME-480.webp on the list, NAME.jpg
-# its link preview at 1200x630); then the reference page, /docs/terms/, the guides in REFERENCE and
-# every term an agent reads. A guide placed nowhere fails the build.
-ESSAYS = ("why", "reflection", "cli", "logika", "setup")
-REFERENCE = ("commands",)
-ART = "/art/"
-ART_SIZE = (1600, 900)
-THUMBNAIL_SIZE = (480, 270)
-# Each essay's art in words, for its image and its link preview.
-ART_ALT = {
-    "why": "A large black pixel creature at the edge of an iridescent foil plain, looking out at a bright horizon, small creatures far away.",
-    "reflection": "Black pixel creatures stacking black cubes into a staircase up terraced iridescent foil hills.",
-    "cli": "Small black pixel creatures walking single file along a straight iridescent foil river to the horizon.",
-    "logika": "Two black pixel creatures at the rim of a glowing iridescent foil canyon, peering down, tiny creatures far below.",
-    "setup": "A black pixel creature placing a first black cube in a clearing of an iridescent foil meadow.",
-}
-REFERENCE_PAGE = (
-    "Reference",
-    "Every nock command and exit code, and every term your agents read with nock docs, each in full.",
+HOME_PAGE = (
+    f"nock — {TAGLINE}",
+    f"{TAGLINE} Your project's tools and checks behind one command, every session recorded, and rounds that audit and improve it.",
 )
+# The page's sections, named in the band's menu.
+SECTIONS = (("The idea", "idea"), ("Get started", "start"), ("Rounds", "rounds"))
 # Each legal page: its source in legal/ (and its plain-words summary, NAME-plain.md), its description.
 LEGAL = {
     "privacy": "What reaches nock's makers from nock.dev and from nock: the usage report, shared summaries, reports you write, and your rights.",
@@ -111,141 +74,8 @@ def inline(text: str) -> str:
     return re.sub(r"\0(\d+)\0", lambda match: spans[int(match.group(1))], text)
 
 
-# --- code blocks: black, highlighted in nock's colours ----------------------------------------------
-
-STRINGS = r""""(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'"""
-NUMBER = r"(?<![\w.:/-])(?:0x[0-9a-fA-F_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)(?![\w.:/-])"
-WORDS = {
-    "python": set(
-        [
-            "and",
-            "as",
-            "assert",
-            "async",
-            "await",
-            "break",
-            "class",
-            "continue",
-            "def",
-            "del",
-            "elif",
-            "else",
-            "except",
-            "False",
-            "finally",
-            "for",
-            "from",
-            "global",
-            "if",
-            "import",
-            "in",
-            "is",
-            "lambda",
-            "None",
-            "nonlocal",
-            "not",
-            "or",
-            "pass",
-            "raise",
-            "return",
-            "True",
-            "try",
-            "while",
-            "with",
-            "yield",
-            "match",
-            "case",
-            "self",
-        ]
-    ),
-    "sh": set(
-        [
-            "if",
-            "then",
-            "else",
-            "elif",
-            "fi",
-            "for",
-            "while",
-            "until",
-            "do",
-            "done",
-            "case",
-            "esac",
-            "in",
-            "function",
-            "return",
-            "export",
-            "local",
-            "echo",
-            "exit",
-            "set",
-            "true",
-            "false",
-        ]
-    ),
-    "toml": {"true", "false"},
-    "json": {"true", "false", "null"},
-}
-RULES = {
-    "python": [
-        ("comment", r"#.*"),
-        ("string", rf'"""[\s\S]*?"""|[rbfu]?(?:{STRINGS})'),
-        ("meta", r"@[\w.]+"),
-        ("number", NUMBER),
-    ],
-    "sh": [
-        ("comment", r"(?:^|(?<=\s))#.*"),
-        ("string", STRINGS),
-        ("meta", r"\$\{[^}]*\}|\$\w+"),
-        ("number", NUMBER),
-    ],
-    "toml": [
-        ("comment", r"#.*"),
-        ("meta", r"^[ \t]*\[\[?[^\]\n]+\]\]?"),
-        ("key", r"^[ \t]*[\w.\-\"']+(?=[ \t]*=)"),
-        ("string", STRINGS),
-        ("number", NUMBER),
-    ],
-    "json": [("key", r'"(?:\\.|[^"\\\n])*"(?=\s*:)'), ("string", STRINGS), ("number", NUMBER)],
-}
-
-
-def highlight(source: str, language: str) -> str:
-    """`source` escaped, its tokens in the site's `t-` classes; as it is for a language unknown."""
-    rules = RULES.get(language)
-    if not rules:
-        return html.escape(source)
-    rules = [*rules, ("word", r"[A-Za-z_$][\w$]*")]
-    pattern = re.compile("|".join(f"({rule})" for _, rule in rules), re.M)
-    out: list[str] = []
-    at = 0
-    for found in pattern.finditer(source):
-        if not found.group(0):
-            continue
-        out.append(html.escape(source[at : found.start()]))
-        index = next(index for index, group in enumerate(found.groups()) if group is not None)
-        kind = rules[index][0]
-        if kind == "word":
-            word = found.group(0)
-            following = source[found.end() : found.end() + 1]
-            kind = (
-                "keyword"
-                if word in WORDS[language]
-                else "call"
-                if following == "("
-                else "type"
-                if re.match(r"[A-Z][a-z]", word)
-                else ""
-            )
-        escaped = html.escape(found.group(0))
-        out.append(f'<span class="t-{kind}">{escaped}</span>' if kind else escaped)
-        at = found.end()
-    return "".join(out) + html.escape(source[at:])
-
-
 class Converter:
-    """The Markdown nock's guides use: headings, paragraphs, nested lists,
+    """The Markdown the legal pages use: headings, paragraphs, nested lists,
     fenced code, tables, block quotes."""
 
     def __init__(self, text: str) -> None:
@@ -285,7 +115,6 @@ class Converter:
                 continue
             if line.startswith("```"):
                 flush()
-                language = line[3:].strip()
                 self.index += 1
                 code = []
                 while self.index < len(self.lines) and not self.lines[
@@ -294,7 +123,7 @@ class Converter:
                     code.append(self.lines[self.index][indent:])
                     self.index += 1
                 self.index += 1
-                shown = highlight("\n".join(code), language)
+                shown = html.escape("\n".join(code))
                 out.append(f"<pre><code>{shown}</code></pre>")
                 continue
             heading = re.match(r"(#{1,4})\s+(.*)", line)
@@ -364,224 +193,36 @@ class Converter:
         return "".join(out)
 
 
-# --- the docs -------------------------------------------------------------------------------------
+# --- the frame and the page -----------------------------------------------------------------------
 
 
-class Page(NamedTuple):
-    """A docs page: its name (served at /docs/NAME/), title, description and body; an essay has art."""
-
-    name: str
-    title: str
-    description: str
-    body: str
-    art: bool
-
-    @property
-    def url(self) -> str:
-        return f"/docs/{self.name}/"
-
-
-def term_article(term: Term, level: int = 4) -> str:
-    """A term as an agent reads it: its `nock docs` line, its description and its article."""
-    article = Converter(term.article).convert()
-    return (
-        f'<section class="term"><h{level} id="term-{slug(term.term)}"><code>nock docs {term.term}</code></h{level}>'
-        f'<p class="description">{inline(term.description)}</p>\n{article}</section>'
-    )
-
-
-def guides(docs: Docs) -> dict[str, Term]:
-    """The guides by name (`guide.why` is `why`), every one an essay or on the reference page."""
-    found = {
-        term.term.removeprefix("guide."): term
-        for term in docs.terms
-        if term.term.startswith("guide.")
-    }
-    placed = set(ESSAYS) | set(REFERENCE)
-    unplaced, missing = set(found) - placed, placed - set(found)
-    if unplaced or missing:
-        raise SystemExit(
-            "web/build.py places the guides by name: "
-            + "; ".join(
-                [f"guide.{name} is on no page (ESSAYS, REFERENCE)" for name in sorted(unplaced)]
-                + [f"guide.{name} is not a guide" for name in sorted(missing)]
-            )
-        )
-    return found
-
-
-def short_terms(docs: Docs) -> list[Term]:
-    """The terms an agent reads at a glance: neither a guide nor a brief."""
-    return [
-        term
-        for term in docs.terms
-        if term.term != "guide"
-        and not term.term.startswith("guide.")
-        and docs.find(term.term) is term
-        and len(term.article) <= 500
-    ]
-
-
-def demoted(article: str) -> str:
-    """A guide's Markdown with every heading one level down, to sit under the reference page's title."""
-    return re.sub(r"^(#{1,3}) ", r"#\1 ", article, flags=re.M)
-
-
-def reference_body(docs: Docs, found: dict[str, Term]) -> str:
-    """The reference guides, then every short term by its root: what `nock docs` prints for each, whole."""
-    title, _ = REFERENCE_PAGE
-    out = [f'<h1 id="{slug(title)}">{title}</h1>']
-    out += [Converter(demoted(found[name].article)).convert() for name in REFERENCE]
-    out += [
-        '<h2 id="the-terms">The terms</h2>',
-        "<p>What your agents read: <code>.nock/nock docs</code> lists these terms, "
-        "<code>.nock/nock docs TERM</code> prints one, and a term it doesn't know answers with the "
-        "three closest. Each is at most 500 characters, so an agent reads only what its next step "
-        "needs; the essays (<code>.nock/nock docs guide</code>) are the long form, and the briefs "
-        "the installed skills and subagents follow are left out here.</p>",
-    ]
-    roots: dict[str, list[Term]] = {}
-    for term in short_terms(docs):
-        roots.setdefault(term.term.split(".")[0], []).append(term)
-    for root, terms in roots.items():
-        out.append(f'<h3 id="terms-{root}"><code>{html.escape(root)}</code></h3>')
-        out += [term_article(term) for term in terms]
-    return "\n".join(out)
-
-
-def docs_pages(docs: Docs) -> list[Page]:
-    """The essays in order, then the reference page."""
-    found = guides(docs)
-    pages = []
-    for name in ESSAYS:
-        converter = Converter(found[name].article)
-        body = converter.convert()
-        title = re.sub(r"<[^>]+>", "", converter.headings[0][2])
-        pages.append(Page(name, title, found[name].description, body, True))
-    title, description = REFERENCE_PAGE
-    pages.append(Page("terms", title, description, reference_body(docs, found), False))
-    return pages
-
-
-def relink(text: str, here: str, located: dict[str, str]) -> str:
-    """Point a guide's link to a heading on another page at that page."""
-
-    def target(match: re.Match[str]) -> str:
-        anchor = match.group(1)
-        where = located.get(anchor)
-        if where is None or where.split("#")[0] == here:
-            return match.group(0)
-        return f'href="{where}"'
-
-    return re.sub(r'href="#([^"]+)"', target, text)
-
-
-def marked(current: bool) -> str:
-    return ' aria-current="page"' if current else ""
-
-
-BACK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-
-
-def art(name: str, wide: bool) -> str:
-    """An essay's picture: wide at the top of its page, small on the list."""
-    width, height = ART_SIZE if wide else THUMBNAIL_SIZE
-    file = f"{name}.webp" if wide else f"{name}-480.webp"
-    alt = html.escape(ART_ALT[name]) if wide else ""
-    loading = "" if wide else ' loading="lazy"'
-    return f'<img src="{ART}{file}" alt="{alt}" width="{width}" height="{height}"{loading}>'
-
-
-def docs_index(pages: list[Page]) -> str:
-    """The essays as one list, each with its art, title and line, the reference page last."""
-    entries = []
-    for page in pages:
-        if page.art:
-            picture = f'<span class="thumbnail">{art(page.name, wide=False)}</span>'
-        else:
-            picture = (
-                '<span class="thumbnail reference" aria-hidden="true"><code>nock docs</code></span>'
-            )
-        entries.append(
-            f'<li><a class="essay-entry" href="{page.url}">{picture}<span class="text">'
-            f'<span class="title">{html.escape(page.title)}</span>'
-            f'<span class="line">{inline(page.description)}</span></span></a></li>'
-        )
-    return f"""<div class="frame docs">
-<div class="card docs-head">
-<h1>Docs</h1>
-<p>nock from first principles, in a few long essays, best read in order. Each is in nock itself too, for your agents: <code>.nock/nock docs guide</code> lists them.</p>
-</div>
-<ol class="essays">
-{chr(10).join(entries)}
-</ol>
-</div>"""
-
-
-def docs_page(page: Page, pages: list[Page], located: dict[str, str]) -> str:
-    """An essay: its art wide at the top, a way back to the list beside its title, and the next essay
-    at its foot as a button; the reference page likewise, without art and without a next."""
-    body = relink(page.body, page.url, located)
-    heading, rest = body.split("\n", 1) if "\n" in body else (body, "")
-    index = pages.index(page)
-    following = pages[index + 1] if page.art and index + 1 < len(pages) else None
-    if following is not None and not following.art:
-        following = None
-    figure = f'<figure class="essay-art">{art(page.name, wide=True)}</figure>\n' if page.art else ""
-    after = (
-        f'<nav class="essay-next" aria-label="Next essay"><a class="button primary" href="{following.url}">'
-        f"Next: {html.escape(following.title)}</a></nav>"
-        if following
-        else ""
-    )
-    return f"""<div class="frame docs">
-<article class="card article essay{" with-art" if page.art else ""}">
-{figure}<div class="essay-head"><a class="back" href="/docs/" aria-label="All docs" title="All docs">{BACK}</a>
-{heading}
-</div>
-{rest}
-{after}
-</article>
-</div>"""
-
-
-# --- the frame and the story pages ----------------------------------------------------------------
-
-
-def menu(current: str) -> str:
-    items = [("Home", "/"), ("Get started", "/getting-started/")]
-    links = [f'<a href="{path}"{marked(path == current)}>{name}</a>' for name, path in items]
-    links.append(f'<a href="/docs/"{marked(current == "/docs/")}>Docs</a>')
+def menu() -> str:
+    """The band's menu: the page's sections, then GitHub; from a legal page, back to the one page."""
+    links = [f'<a href="/#{anchor}">{name}</a>' for name, anchor in SECTIONS]
     icons = f'<a class="icon" href="{GITHUB}" aria-label="nock on GitHub" title="GitHub">{ICONS["github"]}</a>'
     return "\n".join(links) + f'\n<span class="icons">{icons}</span>'
 
 
-def layout(
-    url: str,
-    title: str,
-    description: str,
-    current: str,
-    main: str,
-    head: str = "",
-    image: tuple[str, str] | None = None,
-) -> str:
-    """A page in the site's frame, served at `url`: the band with the menu, the main column, the
-    footer; previewed by `image` when linked, the site's own by default."""
-    image = image or (OG_IMAGE, OG_IMAGE_ALT)
+def framed(url: str, title: str, description: str, menu: str, main: str, head: str = "") -> str:
+    """A page in the site's frame, served at `url`: the band with `menu`, the main column, the footer."""
     return (
         LAYOUT.read_text()
         .replace("{{ title }}", html.escape(title))
         .replace("{{ description }}", html.escape(description))
-        .replace("{{ seo }}", seo_head(url) + "\n" + social_head(url, title, description, image))
+        .replace("{{ seo }}", seo_head(url) + "\n" + social_head(url, title, description))
         .replace("{{ head }}", head)
-        .replace("{{ menu }}", menu(current))
+        .replace("{{ menu }}", menu)
         .replace("{{ main }}", main)
         .replace("{{ github }}", GITHUB)
     )
 
 
+def layout(url: str, title: str, description: str, main: str, head: str = "") -> str:
+    return framed(url, title, description, menu(), main, head)
+
+
 # The site while it is closed (`web/deploy.py HOST --coming-soon`): its home page, in the site's frame with
-# no menu, since the pages it would name are not released.
+# no menu, since the page it would name is not released.
 COMING_SOON = ("nock — coming soon", f"{TAGLINE} Coming soon.")
 
 
@@ -597,47 +238,23 @@ def coming_soon() -> str:
         "</section>\n"
         "</div>"
     )
-    return (
-        LAYOUT.read_text()
-        .replace("{{ title }}", html.escape(title))
-        .replace("{{ description }}", html.escape(description))
-        .replace("{{ seo }}", seo_head("/") + "\n" + social_head("/", title, description))
-        .replace("{{ head }}", "")
-        .replace("{{ menu }}", "")
-        .replace("{{ main }}", main)
+    return framed("/", title, description, "", main)
+
+
+def home_page() -> str:
+    """The one page's main: home.html with the addresses and the icons filled in."""
+    filled = (
+        HOME.read_text()
         .replace("{{ github }}", GITHUB)
+        .replace("{{ logika }}", LOGIKA)
+        .replace("{{ icon:github }}", ICONS["github"])
     )
+    if "{{" in filled:
+        raise SystemExit("web/home.html names a placeholder build.py does not fill")
+    return filled
 
 
-def blocks() -> dict[str, str]:
-    """landing/copy.html's blocks by name: the words the story pages share."""
-    text = (LANDING / "copy.html").read_text()
-    return dict(re.findall(r"<!-- block (\S+) -->\n(.*?)\n<!-- end -->", text, re.S))
-
-
-PLACEHOLDER = re.compile(r"\{\{ (copy|url):(\S+) \}\}")
-
-
-def story_page(path: str, copy: dict[str, str]) -> str:
-    """A story page: its template with the shared words and the addresses filled in."""
-    name = STORY[path][2]
-    filled = (LANDING / f"{name}.html").read_text()
-
-    def fill(match: re.Match[str]) -> str:
-        kind, key = match.group(1), match.group(2)
-        if kind == "url":
-            return key
-        if key not in copy:
-            raise SystemExit(f"web/landing/{name}.html names `{key}`, no block of copy.html")
-        return copy[key]
-
-    # A block may name addresses and other blocks, so fill until nothing is left.
-    while PLACEHOLDER.search(filled):
-        filled = PLACEHOLDER.sub(fill, filled)
-    return filled.replace("{{ github }}", GITHUB).replace("{{ logika }}", LOGIKA)
-
-
-STORY_HEAD = '<script src="/story.js" defer></script>'
+HOME_HEAD = '<script src="/tabs.js" defer></script>'
 
 
 def legal_page(name: str) -> tuple[str, str]:
@@ -715,7 +332,7 @@ def software() -> dict[str, object]:
         "license": "https://opensource.org/licenses/MIT",
         "isAccessibleForFree": True,
         "downloadUrl": "https://pypi.org/project/nock/",
-        "installUrl": f"{ORIGIN}/getting-started/",
+        "installUrl": f"{ORIGIN}/#start",
         "sameAs": GITHUB,
         "author": {"@id": ORGANIZATION["@id"]},
         "publisher": {"@id": ORGANIZATION["@id"]},
@@ -749,13 +366,10 @@ OG_IMAGE_ALT = (
 )
 
 
-def social_head(
-    url: str, title: str, description: str, image: tuple[str, str] = (OG_IMAGE, OG_IMAGE_ALT)
-) -> str:
+def social_head(url: str, title: str, description: str) -> str:
     """The OpenGraph and Twitter tags a shared link is previewed from: the page's own title,
-    description and canonical address, and its image: an essay's own art, else the site's."""
+    description and canonical address, and the site's image."""
     width, height = OG_IMAGE_SIZE
-    picture, alt = image
     tags = [
         ("property", "og:type", "website"),
         ("property", "og:site_name", "nock"),
@@ -763,12 +377,12 @@ def social_head(
         ("name", "twitter:title", title),
         ("property", "og:description", description),
         ("property", "og:url", f"{ORIGIN}{url}"),
-        ("property", "og:image", f"{ORIGIN}{picture}"),
+        ("property", "og:image", f"{ORIGIN}{OG_IMAGE}"),
         ("property", "og:image:width", str(width)),
         ("property", "og:image:height", str(height)),
-        ("property", "og:image:alt", alt),
+        ("property", "og:image:alt", OG_IMAGE_ALT),
         ("name", "twitter:card", "summary_large_image"),
-        ("name", "twitter:image:alt", alt),
+        ("name", "twitter:image:alt", OG_IMAGE_ALT),
     ]
     return "\n".join(
         f'<meta {kind}="{name}" content="{html.escape(value)}">' for kind, name, value in tags
@@ -802,24 +416,11 @@ def robots() -> str:
     return f"User-agent: *\nAllow: /\n\nSitemap: {ORIGIN}/sitemap.xml\n"
 
 
-def bare(title: str) -> str:
-    return title.removesuffix(" · nock")
-
-
-def llms(pages: list[Page]) -> str:
+def llms() -> str:
     """llmstxt.org: an H1, a blockquote summary, then sections of links with a line each."""
+    _, description = HOME_PAGE
     sections = [
-        (
-            "Start",
-            [
-                f"- [{bare(title) if path != '/' else 'What nock is'}]({ORIGIN}{path}): {description}"
-                for path, (title, description, _) in STORY.items()
-            ],
-        ),
-        (
-            "Docs",
-            [f"- [{page.title}]({ORIGIN}{page.url}): {page.description}" for page in pages],
-        ),
+        ("Start", [f"- [What nock is]({ORIGIN}/): {description}"]),
         (
             "Legal",
             [f"- [{legal_title(name)}]({ORIGIN}/{name}/): {line}" for name, line in LEGAL.items()],
@@ -827,134 +428,51 @@ def llms(pages: list[Page]) -> str:
         (
             "Optional",
             [
-                f"- [Everything above in one file]({ORIGIN}/llms-full.txt): every essay, the reference and every term, as Markdown.",
                 f"- [Source]({GITHUB}): nock's repository on GitHub, MIT licensed.",
+                f"- [Docs]({GITHUB}/tree/main/src/nock/docs): nock's documentation, the terms agents read with `nock docs` and the guides.",
             ],
         ),
     ]
     lines = [
         "# nock",
         "",
-        f"> {STORY['/'][1]}",
+        f"> {description}",
         "",
         f"nock is open source under the MIT License, standard-library Python with no dependencies, "
         f"vendored into the repository that uses it: `uvx nock init`. Made by {COMPANY} for coding agents; "
         f"contact {CONTACT}.",
         "",
     ]
-    for title, links in sections:
-        lines += [f"## {title}", "", *links, ""]
+    for heading, links in sections:
+        lines += [f"## {heading}", "", *links, ""]
     return "\n".join(lines)
-
-
-def absolute_links(text: str, here: str, located: dict[str, str]) -> str:
-    """A guide's Markdown links made absolute, outside its code: a heading on any page, a page of
-    the site, a file of the repository."""
-
-    def target(match: re.Match[str]) -> str:
-        label, where = match.group(1), match.group(2)
-        if where.startswith("#"):
-            where = ORIGIN + located.get(where[1:], here + where)
-        elif where.startswith("/"):
-            where = ORIGIN + where
-        elif not re.match(r"[a-z]+:", where):
-            where = REPOSITORY + where
-        return f"[{label}]({where})"
-
-    parts = re.split(r"(```.*?```|`[^`\n]*`)", text, flags=re.S)
-    return "".join(
-        part if index % 2 else re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", target, part)
-        for index, part in enumerate(parts)
-    )
-
-
-def llms_full(docs: Docs, pages: list[Page], located: dict[str, str]) -> str:
-    """The essays, the reference guides and the terms as Markdown in one file, from the same sources
-    the pages are."""
-    found = guides(docs)
-    out = ["# nock", "", f"> {STORY['/'][1]}", ""]
-    for page in pages:
-        out += [f"# {page.title}", "", f"Source: {ORIGIN}{page.url}", ""]
-        if page.name == "terms":
-            out += [REFERENCE_PAGE[1], ""]
-            for name in REFERENCE:
-                article = demoted(found[name].article.strip())
-                out += [absolute_links(article, page.url, located), ""]
-            out += ["## The terms", ""]
-            for term in short_terms(docs):
-                article = absolute_links(term.article.strip(), page.url, located)
-                out += [f"### nock docs {term.term}", "", term.description, "", article, ""]
-            continue
-        article = re.sub(r"\A# .*\n+", "", found[page.name].article.strip())
-        out += [absolute_links(article, page.url, located), ""]
-    return "\n".join(out)
 
 
 def legal_title(name: str) -> str:
     return (HERE / "legal" / f"{name}.md").read_text().splitlines()[0].removeprefix("# ")
 
 
-def build(site: Path, terms: Path | None = None, today: str | None = None) -> list[Path]:
+def build(site: Path, today: str | None = None) -> list[Path]:
     """Write every page under `site`, and what crawlers read beside them; the files written. A
     page's sitemap date is the day its sources last changed in git, `today` (the build's day by
     default) for sources not yet committed."""
-    terms = terms or DOCS
     today = today or date.today().isoformat()
-    docs = Docs(terms)
-    pages = docs_pages(docs)
-    located: dict[str, str] = {}
-    for page in pages:
-        for anchor in re.findall(r'<h\d id="([^"]+)"', page.body):
-            whole = anchor == slug(page.title)
-            located.setdefault(anchor, page.url if whole else f"{page.url}#{anchor}")
-    copy = blocks()
-    written: dict[str, str] = {}
-    sources: dict[str, list[Path]] = {}
-    for path, (title, description, template) in STORY.items():
-        relative = path.lstrip("/") + "index.html"
-        written[relative] = layout(
-            path, title, description, path, story_page(path, copy), STORY_HEAD
-        )
-        sources[path] = [LANDING / f"{template}.html", LANDING / "copy.html"]
-    sources["/docs/"] = [terms / "guides"]
-    written["docs/index.html"] = layout(
-        "/docs/",
-        "Docs · nock",
-        "nock from first principles, in a few long essays, and the reference: every command and term.",
-        "/docs/",
-        docs_index(pages),
-    )
-    for page in pages:
-        image = (f"{ART}{page.name}.jpg", ART_ALT[page.name]) if page.art else None
-        written[f"docs/{page.name}/index.html"] = layout(
-            page.url,
-            f"{page.title} · nock",
-            page.description,
-            "/docs/",
-            docs_page(page, pages, located),
-            image=image,
-        )
-        sources[page.url] = (
-            [terms / "guides" / f"guide.{page.name}.md", HERE / "site" / "art"]
-            if page.art
-            else [terms]
-        )
-    for name, description in LEGAL.items():
-        title, main = legal_page(name)
+    title, description = HOME_PAGE
+    written = {"index.html": layout("/", title, description, home_page(), HOME_HEAD)}
+    sources = {"/": [HOME, LAYOUT]}
+    for name, line in LEGAL.items():
+        heading, main = legal_page(name)
         head = (
             f'<script>try {{ if (localStorage.getItem({json.dumps(TLDR_KEY)}) === "off") '
             'document.documentElement.dataset.tldr = "off"; } catch {}</script>'
         )
-        written[f"{name}/index.html"] = layout(
-            f"/{name}/", f"{title} · nock", description, "", main, head
-        )
+        written[f"{name}/index.html"] = layout(f"/{name}/", f"{heading} · nock", line, main, head)
         sources[f"/{name}/"] = [HERE / "legal" / f"{name}.md", HERE / "legal" / f"{name}-plain.md"]
     written["robots.txt"] = robots()
     written["sitemap.xml"] = sitemap(
         {url: last_changed(paths, today) for url, paths in sources.items()}
     )
-    written["llms.txt"] = llms(pages)
-    written["llms-full.txt"] = llms_full(docs, pages, located)
+    written["llms.txt"] = llms()
     paths = []
     for relative, text in written.items():
         path = site / relative
@@ -965,7 +483,7 @@ def build(site: Path, terms: Path | None = None, today: str | None = None) -> li
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument("--site", type=Path, default=SITE, help="where to write the pages")
     arguments = parser.parse_args()
     for path in build(arguments.site):
