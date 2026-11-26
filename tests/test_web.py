@@ -65,7 +65,7 @@ def test_the_site_is_one_page_beside_the_legal_pages_with_no_video_or_picture(
     github = home.split('id="github"')[1].split("</section>")[0]
     assert 'class="button primary github" href="https://github.com/logika-labs/nock"' in github
     assert "uvx nock init" in home and '<script src="/tabs.js" defer></script>' in home
-    assert not (WEB / "landing").exists()
+    assert not (WEB / "landing").exists() and not (WEB / "videos").exists()
     shipped = {
         path.relative_to(WEB / "site").as_posix()
         for path in (WEB / "site").rglob("*")
