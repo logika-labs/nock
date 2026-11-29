@@ -15,7 +15,7 @@ from pathlib import Path
 
 from nock.errors import Error
 from nock.project import Project
-from nock.utils import cache_bytecode
+from nock.utils import cache_bytecode, posix_shell
 
 # Set on the process nock re-executes itself as, and removed at once, so a
 # nock that a tool starts decides afresh.
@@ -69,7 +69,7 @@ class Environment:
         sys.stderr.write(f"nock: setting the project's environment up: {command}\n")
         sys.stderr.flush()
         result = subprocess.run(
-            command, shell=True, cwd=self.project.here, stdout=sys.stderr, stderr=sys.stderr
+            [*posix_shell(), command], cwd=self.project.here, stdout=sys.stderr, stderr=sys.stderr
         )
         return [] if result.returncode == 0 else [f"`{command}` exited {result.returncode}"]
 

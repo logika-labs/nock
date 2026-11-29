@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import subprocess
 import sys
 import venv
@@ -13,7 +14,7 @@ from pathlib import Path
 
 from nock.project import Project
 
-from .conftest import LAUNCHER, git, nock, write_tool
+from .conftest import LAUNCHER, git, nock, toml_string, write_tool
 
 TOOLS = '''\
 import os
@@ -54,7 +55,8 @@ def project_environment(project: Project) -> Path:
     and a `bin/` of the project's own commands."""
     environment = project.root / ".venv"
     venv.create(environment, with_pip=False, symlinks=True)
-    site = next(environment.glob("lib/python3*/site-packages"))
+    # `lib/python3.X/site-packages` on Unix, `Lib/site-packages` on Windows.
+    site = next(environment.glob("[Ll]ib/**/site-packages"))
     (site / "projectlib.py").write_text("VALUE = 'from the project'\n", encoding="utf-8")
     bin_directory = project.root / "bin"
     bin_directory.mkdir()
@@ -124,7 +126,7 @@ def test_a_worktree_uses_its_own_interpreter_and_the_main_checkout_s_dotenv(
     assert nock(worktree, "where").returncode == 50
     own = venv.EnvBuilder(with_pip=False, symlinks=True)
     own.create(worktree / ".venv")
-    site = next((worktree / ".venv").glob("lib/python3*/site-packages"))
+    site = next((worktree / ".venv").glob("[Ll]ib/**/site-packages"))
     (site / "projectlib.py").write_text("VALUE = 'the worktree'\n", encoding="utf-8")
     result = nock(worktree, "where", "--json")
     assert result.returncode == 0, result.stderr
@@ -175,7 +177,7 @@ def test_a_missing_interpreter_is_set_up_first_when_the_project_says_how(
     make.write_text(
         "import pathlib, venv\n"
         "venv.create('.venv', with_pip=False, symlinks=True)\n"
-        "site = next(pathlib.Path('.venv').glob('lib/python3*/site-packages'))\n"
+        "site = next(pathlib.Path('.venv').glob('[Ll]ib/**/site-packages'))\n"
         "(site / 'projectlib.py').write_text(\"VALUE = 'set up'\\n\")\n"
         "print('made it')\n",
         encoding="utf-8",
@@ -184,7 +186,9 @@ def test_a_missing_interpreter_is_set_up_first_when_the_project_says_how(
     write_tool(project, "where", TOOLS)
     configure(
         project,
-        f'[environment]\npython = ".venv/bin/python"\nsetup = "{sys.executable} make_environment.py"\n',
+        f'[environment]\npython = ".venv/bin/python"\n'
+        # Quoted for sh, which runs it: a Windows path's backslashes would be escapes.
+        f"setup = {toml_string(f'{shlex.quote(sys.executable)} make_environment.py')}\n",
     )
     nock(project.root, "hook", "SessionStart", stdin=json.dumps({"cwd": str(project.root)}))
     assert not (project.root / ".venv").exists()

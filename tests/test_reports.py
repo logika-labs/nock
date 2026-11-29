@@ -115,7 +115,8 @@ def test_without_a_terminal_nothing_is_sent_without_yes(
 def test_with_yes_the_text_version_and_platform_go_and_the_id_comes_back(
     project: Project, endpoint: Endpoint
 ) -> None:
-    sent = nock(project.root, "report", f"  {TEXT}\n", "--yes", "--json")
+    # Spaces, not a newline, around it: cmd, which runs the Windows shim, ends a command line at one.
+    sent = nock(project.root, "report", f"  {TEXT}  ", "--yes", "--json")
     assert sent.returncode == 0, sent.stderr
     body = {"text": TEXT, "nock": VERSION, "platform": sys.platform}
     assert endpoint.received == [body]
@@ -131,7 +132,8 @@ def test_empty_or_too_long_text_is_refused_before_anything_is_sent(
 ) -> None:
     assert nock(project.root, "report", "   ", "--yes").returncode == 40
     assert nock(project.root, "report", "--yes", stdin="").returncode == 40
-    long = nock(project.root, "report", "x" * 10_001, "--yes")
+    # On stdin: cmd takes a command line of at most 8191 characters.
+    long = nock(project.root, "report", "--yes", stdin="x" * 10_001)
     assert long.returncode == 40 and "at most 10000" in long.stderr
     assert endpoint.received == []
 
