@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from datetime import UTC, datetime
@@ -26,7 +27,7 @@ from typing import TYPE_CHECKING, Any
 from nock.callers import Callers
 from nock.environment import enter
 from nock.harnesses import NATIVE_EVENTS, Event, Harness
-from nock.project import NOCK_DIRECTORY, Project
+from nock.project import NOCK_DIRECTORY, Project, vendored
 
 if TYPE_CHECKING:
     from nock.tools import Hook
@@ -139,11 +140,14 @@ class HookRunner:
             return ""
         before = updates.installed()
         try:
+            command, environment = vendored(self.project.here, os.environ)
             done = subprocess.run(
-                [str(self.project.here / NOCK_DIRECTORY / "nock"), "upgrade", "--only-clean"],
+                [*command, "upgrade", "--only-clean"],
+                env=environment,
                 cwd=self.project.here,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
                 timeout=UPGRADE_DEADLINE,
             )
         except (OSError, subprocess.TimeoutExpired):

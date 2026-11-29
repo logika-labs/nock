@@ -12,6 +12,7 @@ import contextlib
 import inspect
 import os
 import shlex
+import shutil
 import sys
 import tempfile
 from collections.abc import Callable, Iterable, Iterator
@@ -122,6 +123,17 @@ class CommandFailed(SubjectFailedError):
         super().__init__(f"`{command}` exited {output.code}", output.excerpt(characters))
 
 
+def posix_shell() -> list[str]:
+    """What runs a command line: `sh -c`, as the commands projects configure
+    are written for it; on Windows, where it is seldom on PATH, Git for
+    Windows' own beside `git`."""
+    if sys.platform == "win32" and not shutil.which("sh") and (git := shutil.which("git")):
+        bundled = Path(git).resolve().parent.parent / "bin" / "sh.exe"
+        if bundled.is_file():
+            return [str(bundled), "-c"]
+    return ["sh", "-c"]
+
+
 class Shell:
     """`sh`: run a command under supervision — bounded, logged, recorded on the
     call, its output condensed. A string runs in `sh -c`; a list runs as is.
@@ -149,7 +161,9 @@ class Shell:
         stream: bool = False,
     ) -> Output:
         argv = (
-            ["sh", "-c", command] if isinstance(command, str) else [str(part) for part in command]
+            [*posix_shell(), command]
+            if isinstance(command, str)
+            else [str(part) for part in command]
         )
         text = command if isinstance(command, str) else shlex.join(argv)
         if stream:
@@ -195,7 +209,7 @@ class Log:
         self.path = path
 
     def __call__(self, *parts: object) -> None:
-        with self.path.open("a") as handle:
+        with self.path.open("a", encoding="utf-8") as handle:
             handle.write(f"{now()} {' '.join(str(part) for part in parts)}\n")
 
 

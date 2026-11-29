@@ -325,10 +325,12 @@ class Map:
         command = f"`{PROGRAM} map --json`"
         try:
             done = subprocess.run(
-                [PROGRAM, "map", "--json"],
+                # Found as PATH and PATHEXT say: Windows runs a `logika.cmd` only by its full name.
+                [shutil.which(PROGRAM) or PROGRAM, "map", "--json"],
                 cwd=self.project.here,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
                 timeout=MAP_SECONDS,
             )
         except (OSError, subprocess.TimeoutExpired) as error:
