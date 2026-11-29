@@ -110,6 +110,9 @@ SEATS = {
         GIT_WRITING,
         WRITES,
     ),
+    # The studio's Ask: answers the owner's question from the topics, the code
+    # and its history, in its last message; changes nothing.
+    "asker": Seat(READING, (nock("search"), nock("docs"), *GIT_READING), GIT_WRITING, READS),
     # A reflection round the owner started from the studio: its lead runs
     # `nock reflect NAME`, dispatches the round's own subagents and submits;
     # nock's reading commands, the checks and the tests, edits in the project.

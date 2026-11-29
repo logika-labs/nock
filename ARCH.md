@@ -84,7 +84,8 @@ src/nock/
                      reader's shown entries (`inbox_shown`); `wait`, settling a batch
   views.py           Views: each topic folded into markdown in `.nock/local/views/`
   runs.py            Runs: the headless sessions the studio starts on the owner's click — an
-                     answer now in a task's chat (resuming its session), a round run whole —
+                     answer now in a task's chat (resuming its session), the owner's question
+                     from Ask (`asker`), a round run whole —
                      each turn's stream kept beside it; `.nock/local/runs/`
   studio.py          the owner's page (`nock studio`): a local server, `Api` the page's JSON;
                      `code_moment`, so a studio older than its code offers to restart
@@ -149,7 +150,7 @@ src/nock/
 tests/               real git repositories and processes; no mocks
   conftest.py        a fresh repository with nock installed, per test; the `nock()` runner
   fake_agent.py      the scripted stand-in for the dispatched agents (sharer, the studio's
-                     answerer and reflector)
+                     answerer, asker and reflector)
 scripts/release.py   cut a release: checks, asks, then tags vVERSION and pushes it (standard library)
 web/                 nock.dev, never vendored or packaged: layout.html, home.html, legal/, site/
                      (style, fonts, the built pages), build.py (the docs pages from the
@@ -601,10 +602,12 @@ its review, its chat with each message's notes, its runs), `asset/…` and
 html block with `view.css` and the bridge, `studio.BRIDGE`: `nock.note`,
 `accept`, `reject`, `open`, its size, posted to the page), `history`,
 `runs`, `run/ID` (a run with its turn's events, live), `rounds`,
-`settings`, and `stamp`, which the page polls to read again when
+`settings`, `ask` (where the question from Ask stands, its answer and the
+items it names), and `stamp`, which the page polls to read again when
 the store, the runs or the notifications moved. `POST note`, `send` (then
 an answer now), `answer` (Address now: the message left waiting, answered
-now), `withdraw` (the waiting message taken back to edit, its answer stopped), `verdict`, `done`, `upload`, `transcribe` (a recording made text), `runs/stop`, `rounds/run`, `rounds/snooze`, `rounds/set`. `GET
+now), `withdraw` (the waiting message taken back to edit, its answer stopped), `verdict`, `done`, `upload`, `transcribe` (a recording made text), `ask` and `ask/cancel` (a question
+from the bar of the Topics or the Timeline, answered in the background), `runs/stop`, `rounds/run`, `rounds/snooze`, `rounds/set`. `GET
 /notifications` is the page's poll for what to tell the owner (in the page,
 or through the browser's notifications), `POST /usage` their answer on
 sharing, `/settings` the recorder's Whisper server (this machine's config), `/restart` whether the code changed and a restart in place.
@@ -625,7 +628,7 @@ writes the round's task.
 
 `dispatch.Dispatcher.launch` runs `claude -p --output-format stream-json
 --session-id …` (`agent.command`, `agent.model`) for the sessions no human
-sits in: the sharer, and the studio's answerer and reflector. (A reflection
+sits in: the sharer, and the studio's answerer, asker and reflector. (A reflection
 round's parts are the lead's own subagents, not dispatched: the types in
 `briefs/KIND/agents/`, which `nock init` installs in `.claude/agents/`, each
 with only the tools its part needs.) It:
@@ -945,7 +948,7 @@ a GitHub release.
 - `tests/` runs the vendored `.nock/nock` in real temporary repositories,
   with real git and real processes. The dispatched agents are
   `tests/fake_agent.py`, configured as `agent.command`: it answers as the
-  sharer, the answerer and the reflector. It will not start with permissions bypassed, keeps its
+  sharer, the answerer, the asker and the reflector. It will not start with permissions bypassed, keeps its
   command line for a test to read, and refuses and reports a call its
   seat's rules don't allow, as Claude Code does in `dontAsk`. There are no
   mocks.

@@ -1,6 +1,6 @@
 """Runs: the headless Claude Code sessions the studio starts on the owner's
 click, in the background, each watched while it runs (running, done, failed,
-with its log and what it says as it goes). Two kinds:
+with its log and what it says as it goes). Three kinds:
 
 - **answer**: the owner sent a message in a task's chat for an answer now.
   An agent waiting on `nock inbox --wait` gets it first (`inbox.urge`);
@@ -8,6 +8,9 @@ with its log and what it says as it goes). Two kinds:
   notes it carries, does what they ask (a reply, an item revised, a new
   version of an asset or of the review, a change to the code checked with the
   project's gate, never committed) and answers in the chat.
+- **ask**: the owner's question from the studio's bar, answered by the
+  `asker` from the topics, the code and its history, changing nothing; one
+  at a time.
 - **round**: a reflection round (`nock reflect NAME`), run whole by a lead
   that dispatches the round's own subagents; its result is a task to review.
 
@@ -31,7 +34,7 @@ from nock.errors import ConflictError, Error, NotFoundError, UsageError
 from nock.inbox import listeners, urge
 from nock.shared import Shared, by_for
 from nock.templates import Library
-from nock.topics import ANSWERER, Topics, pending
+from nock.topics import ANSWERER, CITATION, Topics, pending
 from nock.utils import now, read_json, write_json
 
 if TYPE_CHECKING:
@@ -41,6 +44,9 @@ BRIEFS = Path(__file__).resolve().parent / "briefs"
 RUNS = "runs"
 # The headless lead of a round the owner started from the studio.
 REFLECTOR = "reflector"
+# Who answers the studio's Ask, and the one question it answers at a time.
+ASKER = "asker"
+ASKED = "studio"
 # How long a tool call's line is, in characters.
 SHOWN = 160
 # Each task's chat session, by task: its next answer resumes it.
@@ -395,6 +401,41 @@ class Runs:
         return self.start(
             "answer", topic, ANSWERER, prompt, f"Answering in {topic}", topic, recipes, resume
         )
+
+    def ask(self, question: str) -> dict[str, Any]:
+        """The owner's question, answered in the background; one at a time."""
+        if not question.strip():
+            raise UsageError("the question is empty")
+        prompt = Library(self.project.code_path("briefs"), BRIEFS).render(
+            "ask.md",
+            question=question.strip(),
+            index=str(self.project.local / "views" / "index.md"),
+        )
+        return self.start("ask", ASKED, ASKER, prompt, question.strip(), "")
+
+    def asked(self) -> dict[str, Any] | None:
+        """Where the latest question stands: running, or its answer with the
+        items it names (`[topic/slug]`), or what went wrong."""
+        run = next((run for run in self.listing(limit=200) if run["kind"] == "ask"), None)
+        if run is None:
+            return None
+        said = {"id": run["id"], "question": run["title"], "started": run["started"]}
+        if run["status"] == "running":
+            return {**said, "running": True}
+        if run["status"] != "done" or not run["said"]:
+            return {
+                **said,
+                "running": False,
+                "problem": run["problem"] or "the agent gave no answer",
+            }
+        topics = Topics(self.project)
+        items = []
+        for ref in dict.fromkeys(CITATION.findall(run["said"])):
+            try:
+                items.append(topics.item(ref)["ref"])
+            except Error:
+                continue
+        return {**said, "running": False, "answer": run["said"], "items": items}
 
     def round(self, name: str) -> dict[str, Any]:
         """A reflection round run whole, its result a task to review."""
