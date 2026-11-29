@@ -12,7 +12,6 @@ import contextlib
 import inspect
 import os
 import shlex
-import shutil
 import sys
 import tempfile
 from collections.abc import Callable, Iterable, Iterator
@@ -32,7 +31,7 @@ from nock.git import Git
 from nock.processes import NOT_RUNNABLE, Output, Supervisor
 from nock.render import CHARACTERS
 from nock.tools import fixture
-from nock.utils import now
+from nock.utils import now, posix_shell
 
 if TYPE_CHECKING:
     from nock.project import Project
@@ -121,17 +120,6 @@ class CommandFailed(SubjectFailedError):
 
     def __init__(self, command: str, output: Output, characters: int) -> None:
         super().__init__(f"`{command}` exited {output.code}", output.excerpt(characters))
-
-
-def posix_shell() -> list[str]:
-    """What runs a command line: `sh -c`, as the commands projects configure
-    are written for it; on Windows, where it is seldom on PATH, Git for
-    Windows' own beside `git`."""
-    if sys.platform == "win32" and not shutil.which("sh") and (git := shutil.which("git")):
-        bundled = Path(git).resolve().parent.parent / "bin" / "sh.exe"
-        if bundled.is_file():
-            return [str(bundled), "-c"]
-    return ["sh", "-c"]
 
 
 class Shell:

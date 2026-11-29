@@ -13,6 +13,8 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
+import pytest
+
 WEB = Path(__file__).resolve().parent.parent / "web"
 
 
@@ -28,6 +30,8 @@ def load() -> ModuleType:
 
 DEPLOY = load()
 CADDY_SITE = (WEB / "nock.dev.caddy").read_text(encoding="utf-8")
+# nock.dev is released from a Unix machine (env, tar, ssh) to a Linux box (its sh script, PATH).
+unix_release = pytest.mark.skipif(sys.platform == "win32", reason="released from Unix to Linux")
 
 
 class Box:
@@ -93,6 +97,7 @@ class Box:
         return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
 
 
+@unix_release
 def test_a_release_installs_the_caddy_site_once_and_switches_current(tmp_path: Path) -> None:
     box = Box(tmp_path)
     first = box.release("20261101T000000Z-a", "first")
@@ -114,6 +119,7 @@ def test_a_release_installs_the_caddy_site_once_and_switches_current(tmp_path: P
     )
 
 
+@unix_release
 def test_a_caddy_site_caddy_refuses_is_taken_back_and_nothing_switches(tmp_path: Path) -> None:
     box = Box(tmp_path)
     assert box.release("20261101T000000Z-a", "first").returncode == 0
@@ -125,6 +131,7 @@ def test_a_caddy_site_caddy_refuses_is_taken_back_and_nothing_switches(tmp_path:
     assert box.calls()[-1].startswith("caddy validate")
 
 
+@unix_release
 def test_a_standby_gets_the_release_with_caddys_site_kept_aside_for_a_takeover(
     tmp_path: Path,
 ) -> None:
@@ -159,6 +166,7 @@ def test_a_release_naming_box_1_goes_to_its_standby_after_it(tmp_path: Path) -> 
     ]
 
 
+@unix_release
 def test_the_five_newest_releases_are_kept_and_a_rollback_steps_back(tmp_path: Path) -> None:
     box = Box(tmp_path)
     names = [f"2026110{day}T000000Z-r{day}" for day in range(1, 8)]
@@ -175,6 +183,7 @@ def test_the_five_newest_releases_are_kept_and_a_rollback_steps_back(tmp_path: P
     assert box.served() == names[-5]
 
 
+@unix_release
 def test_the_release_is_staged_from_the_committed_tree_and_switched_last(tmp_path: Path) -> None:
     staged = tmp_path / "release" / "20261105T120000Z-abc"
     DEPLOY.stage(staged)

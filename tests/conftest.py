@@ -25,6 +25,11 @@ PRICES = Path(__file__).with_name("prices.json")
 LAUNCHER = Path(".nock") / ("nock.cmd" if sys.platform == "win32" else "nock")
 
 
+def toml_string(value: str | Path) -> str:
+    """`value` as a TOML basic string: JSON's escapes are TOML's, so a Windows path keeps its backslashes."""
+    return json.dumps(str(value))
+
+
 def git(directory: Path, *arguments: str) -> str:
     return subprocess.run(
         ["git", *arguments],
@@ -79,7 +84,8 @@ def project(repository: Path, monkeypatch: pytest.MonkeyPatch) -> Project:
     local = repository / ".nock" / "local"
     local.mkdir(exist_ok=True)
     (local / "config.toml").write_text(
-        f'[agent]\ncommand = ["{sys.executable}", "{FAKE_AGENT}"]\n[upgrade]\ncheck = false\n',
+        f"[agent]\ncommand = [{toml_string(sys.executable)}, {toml_string(FAKE_AGENT)}]\n"
+        "[upgrade]\ncheck = false\n",
         encoding="utf-8",
     )
     git(repository, "add", "-A")

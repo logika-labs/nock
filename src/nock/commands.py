@@ -35,6 +35,7 @@ from typing import Any
 
 from nock.errors import UsageError
 from nock.schema import validate
+from nock.utils import terminal
 
 DESTINATION = "_nock_command"
 # Flags every command takes, whatever its signature.
@@ -178,7 +179,7 @@ def read_record(argument: str | None) -> Any:
     """A record: inline JSON, a path to a file holding it, or — when the
     argument is omitted or `-` — JSON on stdin."""
     if argument is None or argument == "-":
-        if sys.stdin.isatty():
+        if terminal(sys.stdin):
             raise UsageError("expected a JSON argument, a path to a JSON file, or JSON on stdin")
         text = sys.stdin.read()
     elif not argument.lstrip().startswith(("{", "[")) and Path(argument).is_file():
