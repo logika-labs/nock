@@ -359,6 +359,8 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
 .hero-b { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
 .hero-b .intro { padding: 36px; }
 .hero-b .begin { padding: 28px; align-content: center; justify-items: center; text-align: center; box-shadow: 3px 3px 0 0 var(--cyan), -3px -3px 0 0 var(--pink), var(--lift); border: 1px solid rgb(17 17 22 / .14); }
+/* The command as wide as the two buttons under it. */
+.hero-b .begin .begin-box { display: grid; gap: 14px; width: fit-content; max-width: 100%; }
 .hero-b .begin .install { width: 100%; text-align: left; }
 .hero-b .begin .actions { justify-content: center; }
 .rounds { padding: 0 !important; gap: 0 !important; overflow: hidden; }
@@ -376,10 +378,12 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
 .rounds .run { padding: 28px 24px; background: var(--wash); }
 .rounds .run .terminal { width: 100%; }
 .rounds .run p { font-size: 14px; }
-.subrounds { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; width: 100%; }
-.subrounds li { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: #fff; }
+.subrounds { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 22px; width: 100%; }
+/* Each round's name sits centred on its box's top border. */
+.subrounds li { position: relative; display: grid; gap: 4px; padding: 18px 16px 12px; border-radius: 14px; border: 1px solid var(--border); background: #fff; text-align: center; }
 /* Each round's name: a pill in the studio's Tidy up look, white on a foil edge with a soft foil shadow. */
 .subrounds strong {
+  position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%); white-space: nowrap;
   width: fit-content; font: 600 12.5px/18px var(--mono); padding: 1px 9px; border-radius: 999px; color: var(--foreground);
   border: 1px solid transparent;
   background: linear-gradient(#fff, #fff) padding-box, linear-gradient(100deg, #ff9ad5, #c3b2ff, #8fe9ff) border-box;
