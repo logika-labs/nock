@@ -144,6 +144,14 @@ class Uploads:
     def discard(self, token: str) -> None:
         shutil.rmtree(self.path(token).parent)
 
+    def adopt(self, source: Path, name: str) -> dict[str, Any]:
+        """A file a withdrawn message carried, staged again for the message
+        written in its place."""
+        path = self.directory / secrets.token_hex(8) / attachment_name(name)
+        path.parent.mkdir(parents=True)
+        shutil.copyfile(source, path)
+        return {"token": path.parent.name, "name": path.name, "bytes": path.stat().st_size}
+
 
 def text(body: dict[str, Any], key: str, required: bool = True) -> str:
     value = body.get(key)
@@ -426,6 +434,8 @@ class Api:
             for token in tokens:
                 shutil.rmtree(self.uploads.directory / token, ignore_errors=True)
             return {"message": message, "run": self.answer(topic)}
+        if parts == ["withdraw"]:
+            return self.withdraw(text(body, "topic"))
         if parts == ["answer"]:
             return {"run": self.runs.answer(text(body, "topic"))}
         if parts == ["verdict"]:
@@ -448,6 +458,17 @@ class Api:
 
             return {"round": configure(self.project, text(body, "name"), body)}
         raise NotFoundError("no such page")
+
+    def withdraw(self, topic: str) -> dict[str, Any]:
+        """The owner's waiting message taken back, its answer under way
+        stopped first; its text and its files come back to edit."""
+        self.runs.halt("answer", topic)
+        said = self.topics.withdraw(topic)
+        files = [
+            self.uploads.adopt(self.topics.shared.blob(file["sha256"]), file["name"])
+            for file in said.get("attachments") or []
+        ]
+        return {"text": said["text"], "attachments": files}
 
     def answer(self, topic: str) -> dict[str, Any] | None:
         """The message just sent, answered now; what stops it is said, not raised."""

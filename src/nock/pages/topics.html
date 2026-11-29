@@ -542,7 +542,10 @@
   // The field the chat writes in, with its files; closed while the agent answers. Unsent notes go
   // with the next message: the field says how many.
   function composer(key, waiting, unsent = 0) {
-    const button = `<button type="button" class="send" data-send="${escape(key)}" ${waiting ? "disabled" : ""} aria-label="Send" title="Send">${ICONS.send}</button>`;
+    // Waiting, the button takes the message back to edit (stopping an answer under way).
+    const button = waiting
+      ? `<button type="button" class="send" data-withdraw="${escape(key)}" aria-label="Withdraw it, to edit" title="Withdraw it, to edit">${ICONS.cancel}</button>`
+      : `<button type="button" class="send" data-send="${escape(key)}" aria-label="Send" title="Send">${ICONS.send}</button>`;
     const clip = `<button type="button" class="tool" data-attach="${escape(key)}" ${waiting ? "disabled" : ""} aria-label="Attach files" title="${waiting ? "Waiting for the agent's answer" : "Attach files (or drop them here)"}">${ICONS.clip}</button>`;
     const placeholder = waiting ? "Waiting for the agent's answer" : unsent ? `Write to the agent: your ${unsent} ${unsent === 1 ? "note goes" : "notes go"} with it` : "Write to the agent";
     return `<div class="composer${waiting ? " frozen" : ""}">${chips(key)}<div class="line">${clip}<textarea data-draft="reply:${escape(key)}" rows="1" ${waiting ? "disabled" : ""}
@@ -1402,6 +1405,16 @@
     await reload();
   }
 
+  // Withdraw: the waiting message taken back into the field, its files with it, to edit and send again.
+  async function withdraw(key) {
+    let taken;
+    try { taken = await api("/api/withdraw", { topic: topicOf(key) }); } catch (error) { studio.toast(error.message); return; }
+    state.drafts.set(`reply:${key}`, taken.text);
+    if (taken.attachments?.length) state.attached.set(key, [...(state.attached.get(key) || []), ...taken.attachments.map(file => ({ ...file, id: file.token, type: pictureType(file.name) }))]);
+    state.focus = `reply:${key}`;
+    await reload();
+  }
+
   // Address now: an agent answers the owner's waiting message in this one chat, at once.
   async function addressNowFor(key) {
     let answer;
@@ -1498,6 +1511,8 @@
     if (hopping) { jump(Number(hopping.dataset.hit)); return; }
     const chatting = target.closest("[data-chat]");
     if (chatting) { toggleChat(chatting.dataset.chat); return; }
+    const withdrawing = target.closest("[data-withdraw]");
+    if (withdrawing) { withdraw(withdrawing.dataset.withdraw); return; }
     const addressing = target.closest("[data-address-now]");
     if (addressing) { addressNowFor(addressing.dataset.addressNow); return; }
     const sending = target.closest("[data-send]");

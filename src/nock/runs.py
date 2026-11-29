@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import re
 import threading
+import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -347,6 +348,20 @@ class Runs:
                 result.problems
             ), message
         return "", message
+
+    def halt(self, kind: str, subject: str, patience: float = 30.0) -> None:
+        """Stop the run of this kind for this subject, if one runs, and wait
+        until what it wrote is settled."""
+        run = self.running(kind, subject)
+        if run is None:
+            return
+        progress = self.progress.get(run["id"])
+        if progress is None:
+            return
+        progress.stop.set()
+        deadline = time.monotonic() + patience
+        while run["id"] in self.progress and time.monotonic() < deadline:
+            time.sleep(0.05)
 
     def stop(self, identifier: str) -> dict[str, Any]:
         progress = self.progress.get(identifier)
