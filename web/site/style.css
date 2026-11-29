@@ -250,6 +250,7 @@ main { display: block; padding-top: 16px; }
 .plain .note { font-size: 13px; color: var(--muted); }
 /* While the switch is on (the default), the summary alone; off, the full text alone; without script, both. */
 [data-tldr="on"] .full, [data-tldr="off"] .plain { display: none; }
+[data-tldr-section][data-tldr="on"] > .long, [data-tldr-section][data-tldr="off"] > .brief { display: none; }
 .plain p { font-size: 15.5px; margin-bottom: 14px; }
 
 /* --- the footer ------------------------------------------------------------------------------- */
@@ -377,7 +378,13 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
 .rounds .run p { font-size: 14px; }
 .subrounds { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; width: 100%; }
 .subrounds li { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: #fff; }
-.subrounds strong { width: fit-content; font: 600 12.5px/18px var(--mono); padding: 1px 8px; border-radius: 999px; background: #111116; color: #fff; }
+/* Each round's name: a pill in the studio's Tidy up look, white on a foil edge with a soft foil shadow. */
+.subrounds strong {
+  width: fit-content; font: 600 12.5px/18px var(--mono); padding: 1px 9px; border-radius: 999px; color: var(--foreground);
+  border: 1px solid transparent;
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(100deg, #ff9ad5, #c3b2ff, #8fe9ff) border-box;
+  box-shadow: -3px 3px 8px -5px rgb(255 120 200 / .55), 3px 4px 8px -5px rgb(90 220 255 / .6);
+}
 .subrounds span { color: var(--muted); }
 .story-b .community.wide { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; justify-items: stretch; align-items: start; }
 .story-b .community.wide > div { display: grid; gap: 12px; justify-items: start; }
@@ -414,3 +421,19 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
 /* The GitHub button: the mark before its words. */
 .button.github { gap: 8px; }
 .button.github svg { width: 16px; height: 16px; flex: none; }
+
+/* --- the TL;DR switches of the idea and Get started, at the card's top right; the prompt to copy -- */
+
+[data-tldr-section] { position: relative; }
+[data-tldr-section] > .tldr-control { position: absolute; top: 24px; right: 28px; }
+[data-tldr-section] > .brief, [data-tldr-section] > .long { display: grid; gap: 14px; justify-items: start; width: 100%; }
+[data-tldr-section] > .brief > *, [data-tldr-section] > .long > * { max-width: 100%; }
+.prompt-box {
+  position: relative; width: 100%; max-width: 46rem; padding: 16px 18px 16px; border-radius: 14px;
+  background: var(--terminal); color: var(--terminal-foreground);
+}
+.story .card .prompt-box p { margin: 0 0 12px; color: var(--terminal-foreground); font: 500 13.5px/1.65 var(--mono); }
+.prompt-box .copy { display: block; margin-left: auto; }
+@media (max-width: 640px) {
+  [data-tldr-section] > .tldr-control { top: 18px; right: 16px; }
+}

@@ -8,7 +8,7 @@ Standard library only, like nock.
 layout.html        every page's frame: the band and its menu, the main column, the footer
 home.html          the one page: the idea, getting started, the rounds in tabs, GitHub
 legal/             privacy.md and terms.md, each with its plain-words summary (NAME-plain.md)
-site/              style.css, tabs.js (the rounds' tabs), fonts/, the icons (favicon.svg,
+site/              style.css, tabs.js (the rounds' tabs), tldr.js (the TL;DR switches of the idea and Get started), fonts/, the icons (favicon.svg,
                    favicon-32.png, favicon-16.png, favicon.ico, apple-touch-icon.png), og.jpg (the
                    link preview, the owner's art cropped to 1200x630); the pages, robots.txt,
                    sitemap.xml and llms.txt are built into it (gitignored)
