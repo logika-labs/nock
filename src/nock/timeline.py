@@ -11,7 +11,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
-from nock.fold import read_events
+from nock.fold import read_events, withdrawn
 from nock.notify import Reason
 from nock.topics import Author, Topics, entry_name
 
@@ -87,7 +87,9 @@ class Timeline:
         topics = self.topics
         folder = topics.shared.topic_folder(name)
         found: list[dict[str, Any]] = []
-        for event in read_events(folder / "events"):
+        events = read_events(folder / "events")
+        taken = withdrawn(events)
+        for event in events:
             kind = event.get("kind")
             if kind == "created":
                 found.append(
@@ -114,7 +116,7 @@ class Timeline:
                         event.get("note") or event.get("status") or "",
                     )
                 )
-            elif kind == "message":
+            elif kind == "message" and event.get("id") not in taken:
                 owner = (event.get("by") or {}).get("author") == Author.OWNER
                 notes = len(event.get("notes") or [])
                 carried = f" with {notes} note{'s' if notes != 1 else ''}" if notes else ""

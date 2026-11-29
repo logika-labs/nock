@@ -188,3 +188,42 @@ def test_address_now_answers_a_message_left_waiting(
     assert thread[-1]["author"] == "agent" and waiting["id"] != thread[-1]["id"]
     (task,) = get(page, "topics")["tasks"]
     assert not task["chat"]["pending"]
+
+
+def uploaded(page: str, name: str, data: bytes) -> str:
+    """A file dropped into a composer: its token."""
+    request = urllib.request.Request(f"{page}api/upload?name={name}", data=data, method="POST")
+    with urllib.request.urlopen(request) as response:
+        return json.loads(response.read())["token"]
+
+
+def test_withdraw_stops_the_answer_and_gives_the_message_back_to_edit(
+    project: Project, page: str, monkeypatch: Any, tmp_path: Any
+) -> None:
+    root = project.root
+    monkeypatch.setenv("FAKE_SHARED", str(root / ".nock" / "shared"))
+    monkeypatch.setenv("FAKE_GATE", str(tmp_path / "never"))
+    submit(root)
+    post(page, "note", {"topic": "orders", "on": {"item": "sqlite"}, "text": "Why?"})
+    token = uploaded(page, "plan.txt", b"the plan\n")
+    status, sent = post(
+        page, "send", {"topic": "orders", "text": "Backed up?", "attachments": [token]}
+    )
+    assert status == 200 and sent["run"]["status"] == "running", sent
+    status, taken = post(page, "withdraw", {"topic": "orders"})
+    assert status == 200, taken
+    assert taken["text"] == "Backed up?"
+    (file,) = taken["attachments"]
+    assert file["name"] == "plan.txt" and file["bytes"] == 9
+    assert get(page, f"run/{sent['run']['id']}")["run"]["status"] == "failed"
+    topic = get(page, "topic/orders")["topic"]
+    assert [entry for entry in topic["thread"] if entry["kind"] == "message"] == []
+    assert [note["sent"] for note in topic["notes"]] == [None]
+    status, again = post(page, "withdraw", {"topic": "orders"})
+    assert status == 400 and "no message of yours waits" in again["error"]
+    status, resent = post(
+        page,
+        "send",
+        {"topic": "orders", "text": "Backed up daily?", "attachments": [file["token"]]},
+    )
+    assert status == 200 and resent["message"]["notes"] and resent["message"]["attachments"]

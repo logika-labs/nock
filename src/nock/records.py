@@ -108,6 +108,16 @@ TOPIC_EVENTS: dict[str, dict[str, Any]] = {
             "replaces": {**TEXT, "description": "the note it edits; empty text removes it"},
         },
     },
+    "withdrawn": {
+        "required": ["message"],
+        "properties": {
+            "message": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}$",
+                "description": "the owner's message taken back before its answer",
+            }
+        },
+    },
     "reviewed": {
         "required": ["version"],
         "properties": {"version": {"type": "integer", "minimum": 1}},

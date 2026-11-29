@@ -674,6 +674,15 @@ class Topics:
         self.write(name, [record], Author.OWNER, identifier)
         return talk(self.topic(name)["thread"])[-1]
 
+    def withdraw(self, name: str) -> dict[str, Any]:
+        """Take back the owner's message waiting for its answer, to edit it:
+        gone from the chat, the notes it carried unsent again."""
+        said = pending(self.topic(name)["thread"])
+        if said is None:
+            raise ConflictError(f"no message of yours waits for an answer in {name}")
+        self.write(name, [{"kind": "withdrawn", "message": said["id"]}], Author.OWNER)
+        return said
+
     def judge(self, ref: str, verdict: str) -> dict[str, Any]:
         """The owner's word on a proposal: accepted, to be carried out;
         rejected, dropped."""

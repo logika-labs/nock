@@ -10,4 +10,4 @@ description: A topic's events: created, described, renamed, state, message, and 
     {"kind": "state", "state": "review", "status": "built; review composed"}
     {"kind": "message", "text": "short summary", "blocks": [{"kind": "item", "item": "sqlite"}]}
 
-Also `described`, `renamed` {name}, `plan` and `step` (`docs topics.plan`). The owner writes `note` {on, text}, `message` {text, notes} and `reviewed` {version}; an agent's message after theirs answers it.
+Also `described`, `renamed` {name}, `plan` and `step` (`docs topics.plan`). The owner writes `note` {on, text}, `message` {text, notes}, `withdrawn` {message} and `reviewed` {version}; an agent's message after theirs answers it.

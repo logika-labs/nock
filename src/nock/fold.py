@@ -89,13 +89,20 @@ def said(event: dict[str, Any]) -> dict[str, Any]:
     return entry
 
 
+def withdrawn(events: list[dict[str, Any]]) -> set[str]:
+    """The messages the owner took back before an answer came."""
+    return {str(event.get("message")) for event in events if event.get("kind") == "withdrawn"}
+
+
 def thread_of(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The chat: the messages, the review being done and the status entries, in order."""
     thread: list[dict[str, Any]] = []
+    taken = withdrawn(events)
     for event in events:
         kind = event.get("kind")
         if kind == "message":
-            thread.append(said(event))
+            if event["id"] not in taken:
+                thread.append(said(event))
         elif kind == "reviewed":
             thread.append(
                 {
@@ -135,6 +142,7 @@ def notes_of(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     current: dict[str, dict[str, Any]] = {}
     order: list[str] = []
     carried: dict[str, str] = {}
+    taken = withdrawn(events)
     for event in events:
         kind = event.get("kind")
         if kind == "note":
@@ -150,7 +158,7 @@ def notes_of(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 chain = event["id"]
                 order.append(chain)
             current[chain] = note
-        elif kind == "message":
+        elif kind == "message" and event["id"] not in taken:
             for identifier in event.get("notes") or []:
                 carried.setdefault(identifier, event["id"])
     found = []
