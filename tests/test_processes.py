@@ -40,7 +40,7 @@ def total(root, sh) -> str:
 @nock.command
 def failing(sh) -> None:
     """Fail through sh."""
-    sh("echo one; echo two; ls definitely-missing")
+    sh("echo one; echo two; echo 'definitely-missing: no such file' >&2; exit 1")
 
 
 @nock.command
@@ -100,7 +100,7 @@ def test_sh_turns_failures_into_exit_codes(project: Project) -> None:
     write_tool(project, "work", TOOLS)
     failing = nock(project.root, "failing")
     assert failing.returncode == 1
-    assert failing.stdout.startswith("one\ntwo\nls: definitely-missing")
+    assert failing.stdout == "one\ntwo\ndefinitely-missing: no such file\n"
     assert "exited 1" in failing.stderr
     missing = nock(project.root, "missing")
     assert missing.returncode == 42 and "could not run" in missing.stderr
