@@ -18,7 +18,6 @@ appended to the command, so `pytest` runs only the test files changed."""
 
 from __future__ import annotations
 
-import fcntl
 import functools
 import os
 import re
@@ -35,6 +34,7 @@ from nock.errors import Error, ExitCode, NotFoundError
 from nock.fixtures import Call, CommandFailed, Scope
 from nock.git import Git, GitError
 from nock.render import CHARACTERS, PACKAGE_INTERNAL, crash
+from nock.utils import lock_file, unlock_file
 
 if TYPE_CHECKING:
     from nock.project import Project
@@ -285,16 +285,16 @@ class Checks:
         directory.mkdir(parents=True, exist_ok=True)
         while True:
             for index in range(capacity):
-                handle = (directory / f"check-slot-{index}.lock").open("w")
+                handle = (directory / f"check-slot-{index}.lock").open("a", encoding="utf-8")
                 try:
-                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    lock_file(handle, wait=False)
                 except BlockingIOError:
                     handle.close()
                     continue
                 try:
                     yield
                 finally:
-                    fcntl.flock(handle, fcntl.LOCK_UN)
+                    unlock_file(handle)
                     handle.close()
                 return
             time.sleep(1 + (os.getpid() % 7) / 10)

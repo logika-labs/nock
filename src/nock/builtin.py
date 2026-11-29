@@ -20,7 +20,7 @@ from nock.errors import Error, ExitCode, Failed, UsageError
 from nock.fixtures import Shell
 from nock.harnesses import NATIVE_EVENTS
 from nock.processes import Output
-from nock.project import NOCK_DIRECTORY, Project
+from nock.project import NOCK_DIRECTORY, Project, vendored
 from nock.reflect import FIT, Reflection, tool_rows
 from nock.render import Problem
 from nock.reports import Reports
@@ -285,7 +285,10 @@ def config(
         return Usage(project).answer(parsed, "command")
     path = project.local / "config.toml" if local else project.root / SHARED / SETTINGS
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(with_key(path.read_text() if path.is_file() else "", key, parsed))
+    path.write_text(
+        with_key(path.read_text(encoding="utf-8") if path.is_file() else "", key, parsed),
+        encoding="utf-8",
+    )
     if not local:
         commit(project, [str(SHARED / SETTINGS)], f"nock: the team's {key} = {value}")
     project.__dict__.pop("configuration", None)
@@ -431,13 +434,17 @@ def upgrade(
     lines = report.lines()
     if report.conflicts:
         return [*lines, "resolve the conflicts, then `.nock/nock init` re-wires the project"]
+    # The core just merged re-wires, not a checkout NOCK_SOURCE points at.
+    command, environment = vendored(
+        project.here, {name: value for name, value in os.environ.items() if name != "NOCK_SOURCE"}
+    )
     rewired = subprocess.run(
-        [str(project.here / ".nock" / "nock"), "init"],
+        [*command, "init"],
         cwd=project.here,
         capture_output=True,
         text=True,
-        # The core just merged re-wires, not a checkout NOCK_SOURCE points at.
-        env={name: value for name, value in os.environ.items() if name != "NOCK_SOURCE"},
+        encoding="utf-8",
+        env=environment,
     )
     if rewired.returncode != 0:
         raise Failed(
@@ -481,6 +488,7 @@ def tools_load_and_examples_run(project: Project, root: Path) -> list[str]:
                     cwd=root,
                     capture_output=True,
                     text=True,
+                    encoding="utf-8",
                     env=environment,
                     timeout=EXAMPLE_DEADLINE,
                 )

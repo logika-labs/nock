@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -66,6 +67,7 @@ class Git:
             cwd=self.directory,
             capture_output=True,
             text=True,
+            encoding="utf-8",
             input=input_text,
         )
         if check and result.returncode != 0:
@@ -180,7 +182,9 @@ def located(directory: Path) -> tuple[Path, Path] | None:
     starting git: a hook runs on every tool call. None whenever git might see it
     otherwise (a variable moving it, a directory inside `.git`, a filesystem
     crossed, a repository someone else owns, a `core.worktree`, a bare one), and
-    git answers instead."""
+    git answers instead. Who owns it is read only where there are uids: Python
+    3.12 cannot read a Windows owner, so there a repository someone else owns is
+    located as git would refuse to."""
     if any(os.environ.get(name) for name in LOCATION_VARIABLES) or ".git" in directory.parts:
         return None
     try:
@@ -192,22 +196,22 @@ def located(directory: Path) -> tuple[Path, Path] | None:
             if marker.is_dir():
                 gitdir = common = marker
             elif marker.is_file():
-                text = marker.read_text()
+                text = marker.read_text(encoding="utf-8")
                 if not text.startswith(GITFILE_PREFIX):
                     return None
                 gitdir = (here / text.removeprefix(GITFILE_PREFIX).strip()).resolve()
                 pointer = gitdir / "commondir"
                 common = (
-                    (gitdir / pointer.read_text().strip()).resolve()
+                    (gitdir / pointer.read_text(encoding="utf-8").strip()).resolve()
                     if pointer.is_file()
                     else gitdir
                 )
             else:
                 continue
-            configuration = "".join((common / "config").read_text().lower().split())
+            configuration = "".join((common / "config").read_text(encoding="utf-8").lower().split())
             if (
                 not (gitdir / "HEAD").is_file()
-                or here.stat().st_uid != os.getuid()
+                or (sys.platform != "win32" and here.stat().st_uid != os.getuid())
                 or "worktree" in configuration
                 or "bare=true" in configuration
             ):
