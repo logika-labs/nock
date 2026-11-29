@@ -69,6 +69,18 @@ DEFAULTS: dict[str, Any] = {
         # The port `nock studio` serves on, and the one a notification's link
         # names while no studio runs.
         "port": 8765,
+        # Where the studio's recorder sends what the owner says, to have it
+        # written into the chat: a Whisper server speaking OpenAI's
+        # `/v1/audio/transcriptions` (OpenAI itself, whisper.cpp's server,
+        # faster-whisper-server). Empty turns the recorder off. A bare server, or
+        # one ending in `/v1`, gets `/v1/audio/transcriptions` added.
+        "transcribe_url": "",
+        # The `model` sent with each recording: OpenAI's is "whisper-1"; whisper.cpp
+        # ignores it; faster-whisper-server takes its own ("Systran/faster-whisper-small").
+        "transcribe_model": "whisper-1",
+        # The name of the environment variable holding the server's key, sent as
+        # a bearer token ("OPENAI_API_KEY"); empty sends none. Never the key itself.
+        "transcribe_key_variable": "",
     },
     "inbox": {
         # How long `nock inbox --wait` waits, in seconds: under Claude Code's

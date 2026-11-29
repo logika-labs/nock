@@ -31,6 +31,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+from nock.configuration import with_table_settings
 from nock.errors import ConflictError, Error, NotFoundError, UsageError
 from nock.inbox import listeners
 from nock.notify import ICON, Notifications, Watching
@@ -39,6 +40,7 @@ from nock.runs import Runs
 from nock.shared import kind_of
 from nock.timeline import Timeline
 from nock.topics import WORD, WORDS, Status, Topics, entry_name, pending, target_of
+from nock.transcription import HINT, Transcription
 from nock.usage import QUESTION, Answer, Usage, sharing
 
 PACKAGE = Path(__file__).resolve().parent
@@ -70,6 +72,10 @@ BRIDGE = """<script>
   new ResizeObserver(size).observe(document.documentElement);
 })();
 </script>"""
+# The recorder's settings, under `[studio]`; the key variable names an
+# environment variable, never a key.
+TRANSCRIPTION = ("transcribe_url", "transcribe_model", "transcribe_key_variable")
+VARIABLE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,127}")
 MESSAGE_ID = re.compile(r"^[0-9a-f]{8}$")
 # The largest text file the page is given whole, for a doc, an excerpt or a diff.
 TEXT_LIMIT = 512 * 1024
@@ -301,7 +307,14 @@ class Api:
             "runs": [run for run in self.runs.listing(limit=10) if run.get("kind") == "round"],
             "working": [run for run in self.runs.listing(limit=20) if run["status"] == "running"],
             "listening": listeners(self.project),
+            "transcription": self.transcription(),
         }
+
+    def transcription(self) -> dict[str, Any]:
+        """Whether the recorder can make what the owner says text; how to turn it on."""
+        if Transcription(self.project).enabled:
+            return {"enabled": True}
+        return {"enabled": False, "hint": HINT}
 
     def whole(self, name: str) -> dict[str, Any]:
         """A task whole: its record, its items, its assets (each version's file,
@@ -397,6 +410,9 @@ class Api:
         parts = [part for part in route.split("/") if part]
         if parts == ["upload"]:
             return self.uploads.stage(body)
+        if parts == ["transcribe"]:
+            audio = body.stream.read(body.length)
+            return {"text": Transcription(self.project).transcribe(audio, body.kind)}
         if not isinstance(body, dict):
             raise UsageError("the body is a JSON object")
         if parts == ["upload", "discard"]:
@@ -591,6 +607,7 @@ class Studio(ThreadingHTTPServer):
             f'          <details class="holds"><summary>What it holds</summary><p>{html.escape(QUESTION)}</p></details>\n'
             "          </details>\n"
             f"{self.alerts()}"
+            f"{self.transcription()}"
             "        </div>\n"
             "      </div>"
         )
@@ -615,6 +632,56 @@ class Studio(ThreadingHTTPServer):
             "          </details>\n"
         )
 
+    def transcription(self) -> str:
+        """The recorder's Whisper server, beside the sharing switch: kept in
+        this machine's `.nock/local/config.toml`, never committed."""
+        settings = self.project.configuration
+        value = {
+            key: html.escape(str(settings.get(f"studio.{key}") or "")) for key in TRANSCRIPTION
+        }
+        return (
+            '          <details class="group"><summary><span id="transcription-label">Transcription</span>'
+            ' <span class="state" id="transcription-state">'
+            f"{'On' if value['transcribe_url'] else 'Off'}</span></summary>\n"
+            '          <form class="fields" id="transcription" aria-labelledby="transcription-label">\n'
+            '            <label>Whisper server <input name="transcribe_url" type="url" spellcheck="false"'
+            ' placeholder="https://api.openai.com/v1" autocomplete="off"'
+            f' value="{value["transcribe_url"]}"></label>\n'
+            '            <label>Model <input name="transcribe_model" spellcheck="false" placeholder="whisper-1"'
+            f' autocomplete="off" value="{value["transcribe_model"]}"></label>\n'
+            '            <label>Key variable <input name="transcribe_key_variable" spellcheck="false"'
+            ' placeholder="OPENAI_API_KEY" autocomplete="off" pattern="[A-Za-z_][A-Za-z0-9_]*"'
+            f' value="{value["transcribe_key_variable"]}"></label>\n'
+            '            <p class="hint">The recorder in every chat sends what you say there. The key'
+            " variable names the environment variable holding the key, never the key. Kept on"
+            " this machine, not committed.</p>\n"
+            '            <button type="submit" class="save">Save</button>\n'
+            "          </form></details>\n"
+        )
+
+    def configure(self, body: Any) -> dict[str, Any]:
+        """`POST /settings`: the recorder's settings from the page, written to
+        this machine's `.nock/local/config.toml` under `[studio]`."""
+        if not isinstance(body, dict) or not all(
+            isinstance(body.get(key), str) for key in TRANSCRIPTION
+        ):
+            raise UsageError(f"give {', '.join(TRANSCRIPTION)}, each a string")
+        values = {key: str(body[key]).strip() for key in TRANSCRIPTION}
+        variable = values["transcribe_key_variable"]
+        if variable and not VARIABLE.fullmatch(variable):
+            raise UsageError(
+                "the key variable is the name of an environment variable (OPENAI_API_KEY),"
+                " never the key itself"
+            )
+        url = values["transcribe_url"]
+        if url and not re.match(r"https?://", url):
+            raise UsageError("the Whisper server is an http:// or https:// address")
+        path = self.project.local / "config.toml"
+        text = path.read_text() if path.is_file() else ""
+        path.write_text(with_table_settings(text, "studio", values))
+        self.project.__dict__.pop("configuration", None)
+        return values
+
     def run(self, open_browser: bool) -> None:
         print(f"nock: {self.address} (Ctrl-C to stop)", flush=True)
         if open_browser and not os.environ.pop(RESTARTED, ""):
@@ -636,7 +703,8 @@ class Studio(ThreadingHTTPServer):
 class Handler(BaseHTTPRequestHandler):
     """`GET /` the page; `/icon.png` nock's logo; `/restart` whether the code
     changed, `POST /restart` starts it again in place; `/notifications` the
-    page's poll; `POST /usage` the owner's answer on sharing; `/api/…` the
+    page's poll; `POST /usage` the owner's answer on sharing, `/settings` the
+    recorder's Whisper server; `/api/…` the
     page's JSON (`Api`)."""
 
     @property
@@ -668,7 +736,7 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         address = urllib.parse.urlsplit(self.path)
         body: Any
-        if address.path == "/api/upload":
+        if address.path in ("/api/upload", "/api/transcribe"):
             query = urllib.parse.parse_qs(address.query)
             kind = self.headers.get("Content-Type", "")
             body = Upload(query.get("name", ["file"])[0], kind, length, self.rfile)
@@ -688,6 +756,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if address.path == "/usage":
             self.answer(lambda: self.studio.answer_usage(body))
+            return
+        if address.path == "/settings":
+            self.answer(lambda: self.studio.configure(body))
             return
         if address.path.startswith("/api/"):
             self.answer(lambda: self.studio.api.post(address.path.removeprefix("/api/"), body))

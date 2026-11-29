@@ -470,6 +470,17 @@ document.querySelector("[data-settings]")?.addEventListener("click", event => {
   settings.panel.querySelector("details.holds").open = true;
 });
 settings.gear.addEventListener("click", event => { event.stopPropagation(); settings.open(settings.panel.hidden); });
+// The recorder's Whisper server, saved to this machine's config.
+document.getElementById("transcription")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const body = Object.fromEntries(["transcribe_url", "transcribe_model", "transcribe_key_variable"].map(name => [name, form.elements[name].value.trim()]));
+  const response = await fetch("/settings", { method: "POST", body: JSON.stringify(body) });
+  const answer = await response.json();
+  if (!response.ok) { studio.toast(answer.error); return; }
+  document.getElementById("transcription-state").textContent = answer.transcribe_url ? "On" : "Off";
+  studio.toast(answer.transcribe_url ? "Transcription saved: the recorder in every chat uses it" : "Transcription is off");
+});
 document.getElementById("share-switch").addEventListener("click", event => {
   settings.answer(event.currentTarget.getAttribute("aria-checked") !== "true");
 });
