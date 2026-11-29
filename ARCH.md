@@ -602,7 +602,9 @@ where its chat stands, the two counts' lists, the rounds due, the round
 runs, the runs under way), `topic/NAME` (a task
 whole: its items, its assets with each version's address and small text,
 its review, its chat with each message's notes, its runs), `asset/…` and
-`attachment/…` (files as they are, a byte range when asked), `html/…` (an
+`attachment/…` (files as they are, a byte range when asked; an asset
+version's file, captions, poster and views by name under its address), `view/…` (an asset
+version's view, with `view.css`, the bridge and a base at its files), `html/…` (an
 html block with `view.css` and the bridge, `studio.BRIDGE`: `nock.note`,
 `accept`, `reject`, `open`, its size, posted to the page), `history`,
 `runs`, `run/ID` (a run with its turn's events, live), `rounds`,

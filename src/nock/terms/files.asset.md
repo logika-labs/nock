@@ -9,4 +9,4 @@ description: A topic's asset: a file, versioned, so two versions compare
     {"file": {"kind": "project", "path": "src/schema.sql"}}
     {"file": {"kind": "derived", "name": "receipt.png", "from": ["app.py"], "recipe": {"command": "make shot"}}}
 
-Before and after are versions 1 and 2: the review shows them as a diff. Also `titled`.
+Versions 1 and 2 show as a diff. `"views": [{"name": "sizes.html"}]` beside it lay it out: tabs in the viewer. Also `titled`.

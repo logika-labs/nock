@@ -120,9 +120,11 @@ def asset(
     content: str | bytes = "first\n",
     file_name: str = "notes.md",
     title: str = "Notes",
+    views: dict[str, str] | None = None,
     **entry: Any,
 ) -> None:
-    """An asset's first version, or its next one: a derived file."""
+    """An asset's first version, or its next one: a derived file, with the
+    views laying it out (each file's name and its page)."""
     folder = shared_root(directory) / topic / "assets" / name
     if not (folder / "events").is_dir():
         draft(folder, {"kind": "created", "title": title})
@@ -130,9 +132,11 @@ def asset(
     version.mkdir(parents=True, exist_ok=True)
     data = content.encode() if isinstance(content, str) else content
     (version / file_name).write_bytes(data)
-    (version / "asset.json").write_text(
-        json.dumps({"file": {"kind": "derived", "name": file_name, **entry}})
-    )
+    record: dict[str, Any] = {"file": {"kind": "derived", "name": file_name, **entry}}
+    for view, page in (views or {}).items():
+        (version / view).write_text(page)
+        record.setdefault("views", []).append({"name": view, "title": view.split(".")[0].title()})
+    (version / "asset.json").write_text(json.dumps(record))
     held(directory)
 
 

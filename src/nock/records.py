@@ -227,11 +227,23 @@ ASSET_FILE = {
     },
     "additionalProperties": False,
 }
+# An HTML page laying out an asset's file (at sizes, on backgrounds), beside it
+# in the version: the viewer shows it as a tab, with nock's look.
+VIEW = {
+    "type": "object",
+    "required": ["name"],
+    "properties": {
+        "name": {"type": "string", "pattern": r"^[\w.\- ]+\.html?$"},
+        "title": LINE,
+    },
+    "additionalProperties": False,
+}
 ASSET = {
     "type": "object",
     "required": ["file"],
     "properties": {
         "file": ASSET_FILE,
+        "views": {"type": "array", "items": VIEW},
         "blobs": {
             "type": "object",
             "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"},

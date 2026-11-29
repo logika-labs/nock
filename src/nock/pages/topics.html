@@ -41,7 +41,7 @@
   const state = {
     shown: false, seen: "", topics: [], wholes: new Map(), front: null, search: "", route: "", arrived: null,
     drafts: new Map(), open: new Set(), expanded: new Set(), chats: new Set(), noting: null,
-    modal: null, compare: false, single: null, left: null, right: null, reveal: null,
+    modal: null, compare: false, single: null, left: null, right: null, reveal: null, viewing: null,
     menu: null, zoom: null, focus: null, reveal_to: null, folded: new Set(),
     hits: [], hitAt: 0, found: null, reveal_hit: false, opened: { open: new Set(), expanded: new Set(), folded: new Set() }, drag: null, dragged: false,
     // A composer's files (`attached`, by chat), where each field's cursor was, a picture enlarged.
@@ -367,8 +367,9 @@
   const itemAt = ref => everyItem().find(item => item.ref === ref || (item.aliases || []).includes(ref));
   const last = item => item.versions[item.versions.length - 1];
   const versionOf = (item, number) => item.versions.find(version => version.version === number) || last(item);
-  // An asset version's file is at its address; what goes with it (a video's poster or captions) under it.
-  const fileUrl = (item, version, name) => name === version.files[0]?.name ? version.address : `${version.address}/${name.split("/").map(encodeURIComponent).join("/")}`;
+  // An asset version's file, and what goes with it (a video's poster or captions, its views), under
+  // its address by name: what a view reaches it by, and what says an SVG is one.
+  const fileUrl = (item, version, name) => `${version.address}/${name.split("/").map(encodeURIComponent).join("/")}`;
   // A topic as the page lists it: its decisions and proposals, then its assets (`TOPIC:ASSET`), from
   // what the topic read whole holds when it was opened, else from the list's lighter rows.
   function expand(task, whole) {
@@ -945,8 +946,16 @@
     const pickers = comparing || item.versions.length < 2 ? "" : picker(item, "single", numbers[0]);
     // The file's path on the line with Compare and the notes, at its left, compared or not.
     const path = first ? pathButton(first, 0) : "";
+    // A version's views lay out its file (at sizes, on backgrounds): a tab each, beside the file itself.
+    const shownVersion = versionOf(item, numbers[numbers.length - 1]);
+    const views = comparing ? [] : shownVersion.views || [];
+    const viewing = views.find(view => view.name === state.viewing) || null;
+    const tabs = views.length ? `<span class="view-tabs" role="tablist" aria-label="Show">${[["", "Asset"], ...views.map(view => [view.name, view.title || view.name])].map(([name, label]) =>
+      `<button type="button" role="tab" data-viewing="${escape(name)}" aria-selected="${(viewing?.name || "") === name}">${escape(label)}</button>`).join("")}</span>` : "";
     let content, heads = "";
-    if (comparing && panes.every(entry => entry.file?.type === "text")) {
+    if (viewing) {
+      content = `<div class="panes" data-key="view:${escape(viewing.address)}"><div class="column"><div class="pane"><iframe class="view" src="${escape(viewing.address)}" sandbox="allow-scripts" title="${escape(viewing.title || viewing.name)}"></iframe></div></div></div>`;
+    } else if (comparing && panes.every(entry => entry.file?.type === "text")) {
       const pair = panes.map(entry => fileUrl(item, entry.version, entry.file.name)).join(" ");
       heads = `<div class="heads" data-key="heads">${sides.map((side, index) => `<div class="head">${picker(item, side, numbers[index])}</div>`).join("")}</div>`;
       content = `<div class="panes" data-key="pair:${escape(pair)}" data-own data-pair="${escape(pair)}"><p class="missing">…</p></div>`;
@@ -963,13 +972,13 @@
     // A quiet line over the title says which topic it belongs to, and links to it.
     const crumbs = `<nav class="crumbs" aria-label="Belongs to"><a href="#topics/${escape(item.topic)}" data-go="${escape(item.topic)}">${escape(item.topic)}</a></nav>`;
     // Every asset's viewer is one size, most of the screen, whatever it holds: what it holds scrolls inside.
-    const look = first?.type === "image" || first?.type === "video" ? "image" : first?.type === "text" && !comparing ? "text" : "wide";
+    const look = viewing ? "page" : first?.type === "image" || first?.type === "video" ? "image" : first?.type === "text" && !comparing ? "text" : "wide";
     const description = item.description ? `<p class="description">${titled(item.description)}</p>` : "";
     return `<div class="overlay" data-key="overlay:${escape(item.ref)}" data-backdrop>
       <article class="sheet open viewer ${look}${comparing ? " comparing" : ""}" role="dialog" aria-modal="true" aria-label="${escape(item.title)}">
         <div class="ribbon">${crumbs}<div class="titling"><h2>${titled(item.title)}</h2>${description}</div><span class="side">${time(item.updated)}</span><button type="button" class="close" data-close aria-label="Close (Esc)" title="Close (Esc)">×</button></div>
         <div class="main">
-          <div class="line versions">${pickers ? `<span class="pickers">${pickers}</span>` : ""}${path}<span class="end">${compare}</span></div>
+          <div class="line versions">${pickers ? `<span class="pickers">${pickers}</span>` : ""}${tabs}${viewing ? "" : path}<span class="end">${compare}</span></div>
           ${heads}<div class="content">${content}</div>${notes}</div>
       </article></div>`;
   }
@@ -1381,7 +1390,7 @@
   function view(item, addressed = true) {
     state.modal = item.ref;
     state.compare = false;
-    state.single = state.left = state.right = state.menu = state.zoom = state.reveal = null;
+    state.single = state.left = state.right = state.menu = state.zoom = state.reveal = state.viewing = null;
     if (addressed) address(item.ref);
     if (!topicNamed(item.topic)?.whole) load();
   }
@@ -1708,6 +1717,8 @@
     if (target.closest("[data-close]") || target.matches("[data-backdrop]")) { closeViewer(); return; }
     const menu = target.closest("[data-menu]");
     if (menu) { state.menu = state.menu === menu.dataset.menu ? null : menu.dataset.menu; draw(); return; }
+    const tab = target.closest("[data-viewing]");
+    if (tab) { state.viewing = tab.dataset.viewing || null; state.zoom = state.reveal = null; draw(); return; }
     const pick = target.closest("[data-pick]");
     if (pick) { state[pick.dataset.pick] = Number(pick.dataset.number); state.menu = state.zoom = null; draw(); return; }
     if (target.closest("[data-compare]")) { state.compare = !state.compare; state.left = state.right = state.zoom = state.reveal = null; draw(); return; }

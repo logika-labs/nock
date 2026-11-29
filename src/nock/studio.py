@@ -209,6 +209,13 @@ class Api:
             if len(parts) == 5:
                 return Raw(self.topics.companion(topic, name, found, parts[4]), parts[4])
             return Raw(self.topics.located(topic, name, found), entry_name(found["file"]))
+        if parts[:1] == ["view"] and len(parts) == 5 and parts[3].isdigit():
+            topic, name, version, file = parts[1], parts[2], int(parts[3]), parts[4]
+            found = self.topics.version_of(self.topics.asset(topic, name), version)
+            if file not in [view["name"] for view in found.get("views") or []]:
+                raise NotFoundError(f"asset {name} has no view {file}")
+            base = f"/api/asset/{topic}/{name}/{version}/"
+            return Html(self.html(self.topics.companion(topic, name, found, file), base))
         if parts[:1] == ["html"] and len(parts) == 4 and parts[2].isdigit():
             path = self.topics.html_block(parts[1], int(parts[2]), parts[3])
             return Html(self.html(path))
@@ -359,6 +366,14 @@ class Api:
                 for role in ("captions", "poster"):
                     if entry.get(role):
                         shown[role] = f"{shown['address']}/{entry[role]}"
+                shown["views"] = [
+                    {
+                        "name": view["name"],
+                        "title": view.get("title") or view["name"],
+                        "address": f"/api/view/{name}/{asset['name']}/{version['version']}/{view['name']}",
+                    }
+                    for view in version.get("views") or []
+                ]
                 if (
                     kind in ("text", "html")
                     and path.is_file()
@@ -395,10 +410,14 @@ class Api:
             "listening": listeners(self.project),
         }
 
-    def html(self, path: Path) -> str:
-        """An html block with nock's look and the bridge put in its head."""
+    def html(self, path: Path, base: str = "") -> str:
+        """An html block (or an asset's view) with nock's look and the bridge
+        put in its head; a view's `base` is its version's files, so it
+        reaches them by their names."""
         page = path.read_text(errors="replace")
         head = f"<style>{VIEW_LOOK.read_text()}</style>{BRIDGE}"
+        if base:
+            head = f'<base href="{html.escape(base)}">' + head
         if re.search(r"<head[^>]*>", page, re.IGNORECASE):
             return re.sub(
                 r"(<head[^>]*>)",
