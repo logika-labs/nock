@@ -4,9 +4,15 @@
       <div class="field">
         <input type="text" id="timeline-input" placeholder="search the timeline" autocomplete="off" spellcheck="false" aria-label="Search the timeline">
         <button type="button" class="inside" id="timeline-clear" aria-label="Clear the search" hidden>×</button>
+        <button type="button" class="inside" id="timeline-send" aria-label="Ask" hidden>→</button>
+      </div>
+      <div class="modes" role="group" aria-label="Search or ask">
+        <button type="button" data-timeline-mode="search" aria-pressed="true">Search</button>
+        <button type="button" data-timeline-mode="ask" aria-pressed="false">Ask</button>
       </div>
     </div>
     <div class="sift" id="timeline-sift" role="toolbar" aria-label="Filters"></div>
+    <div class="answer" id="timeline-answer" aria-live="polite" hidden></div>
   </div>
   <main id="timeline-main"></main>
 </div>
@@ -17,7 +23,8 @@
 // are the same events nock's browser and desktop notifications tell (`nock.notify`). Each leads to
 // its topic with the thing opened: an item expanded, an asset in the viewer, the chat open, or with
 // its field ready to write (`~reply`). Search keeps the events holding every word; the filters keep
-// one kind. What came since the owner last left the tab is marked new.
+// one kind; Ask is the Topics tab's question (`/api/ask`), its answer shown here too. What came
+// since the owner last left the tab is marked new.
 (() => {
   const $ = id => document.getElementById(id);
   const escape = studio.escape;
@@ -32,7 +39,7 @@
     topics: { label: "Topics", title: "Topics opened, their state and status, reviews done", kinds: ["opened", "state", "reviewed"] },
   };
   const state = {
-    shown: false, raw: "", all: [], events: [], total: 0, counts: {}, limit: PAGE, query: "",
+    shown: false, raw: "", all: [], events: [], total: 0, counts: {}, limit: PAGE, query: "", mode: "search", ask: null, dismissed: null,
     filter: FILTERS[stored("nock.timeline.filter", "all")] ? stored("nock.timeline.filter", "all") : "all",
     // What the owner had seen when they last left the tab: anything newer is new.
     seen: stored("nock.timeline.seen", ""),
@@ -99,7 +106,27 @@
   }
 
   function drawBar() {
-    $("timeline-clear").hidden = !$("timeline-input").value;
+    for (const button of document.querySelectorAll("[data-timeline-mode]")) button.setAttribute("aria-pressed", String(button.dataset.timelineMode === state.mode));
+    const input = $("timeline-input");
+    input.placeholder = state.mode === "search" ? "search the timeline" : "ask about the topics, the items, what was decided";
+    input.setAttribute("aria-label", state.mode === "search" ? "Search the timeline" : "Ask about the topics");
+    $("timeline-clear").hidden = state.mode !== "search" || !input.value;
+    $("timeline-send").hidden = state.mode !== "ask" || !input.value.trim();
+    $("timeline-send").disabled = !!state.ask?.running;
+  }
+
+  function drawAnswer() {
+    const place = $("timeline-answer"), ask = state.ask;
+    if (!ask || ask.started === state.dismissed) { place.hidden = true; studio.morph(place, ""); return; }
+    place.hidden = false;
+    if (ask.running) {
+      studio.morph(place, `<div class="head"><span class="spinner" aria-hidden="true"></span><span class="question">${escape(ask.question)}</span><span>asking since ${studio.render.time(ask.started)}</span><button type="button" class="button secondary" data-timeline-cancel>Cancel</button></div>`);
+      return;
+    }
+    const cards = (ask.items || []).map(ref => `<a class="mini" data-key="mini:${escape(ref)}" href="#topics/${escape(ref)}"><span class="ref">${escape(ref)}</span></a>`).join("");
+    studio.morph(place, `<div class="head"><span class="question">${escape(ask.question)}</span><button type="button" class="button ghost" data-timeline-dismiss aria-label="Close the answer">×</button></div>
+      ${ask.problem ? `<pre class="problem">${escape(ask.problem)}</pre>` : `<div class="context">${studio.render.markdown(ask.answer)}</div>`}
+      ${cards ? `<div class="cards">${cards}</div>` : ""}`);
   }
 
   function draw() {
@@ -107,6 +134,7 @@
     studio.summary("timeline", state.total ? `${state.total} ${state.total === 1 ? "event" : "events"}${fresh ? ` · ${fresh} new` : ""}` : "nothing yet");
     drawBar();
     drawSift();
+    drawAnswer();
     drawList();
   }
 
@@ -124,11 +152,23 @@
     try {
       const raw = await fetch("/api/history").then(response => response.text());
       if (raw !== state.raw) { state.raw = raw; state.all = JSON.parse(raw).events; }
+      state.ask = (await fetch("/api/ask").then(response => response.json())).ask;
       sift();
       draw();
     } catch {
       studio.summary("timeline", "Lost touch with nock — is `nock studio` still running?");
     }
+  }
+
+  async function ask() {
+    const question = $("timeline-input").value.trim();
+    if (!question || state.ask?.running) return;
+    const response = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
+    const answer = await response.json();
+    if (!response.ok) { studio.toast(answer.error); return; }
+    state.ask = answer.ask;
+    state.dismissed = null;
+    draw();
   }
 
   const root = $("timeline-tab");
@@ -141,15 +181,22 @@
     const filter = target.closest("[data-timeline-filter]");
     if (filter) { state.filter = filter.dataset.timelineFilter; store("nock.timeline.filter", state.filter === "all" ? null : state.filter); state.limit = PAGE; sift(); draw(); return; }
     if (target.closest("#timeline-clear")) { $("timeline-input").value = ""; state.query = ""; sift(); draw(); $("timeline-input").focus(); return; }
-    if (target.closest("[data-more]")) { state.limit += PAGE; sift(); draw(); }
+    if (target.closest("[data-more]")) { state.limit += PAGE; sift(); draw(); return; }
+    const mode = target.closest("[data-timeline-mode]");
+    if (mode) { state.mode = mode.dataset.timelineMode; state.query = state.mode === "search" ? $("timeline-input").value : ""; sift(); draw(); $("timeline-input").focus(); return; }
+    if (target.closest("#timeline-send")) { ask(); return; }
+    if (target.closest("[data-timeline-cancel]")) { fetch("/api/ask/cancel", { method: "POST", body: "{}" }).then(response => response.json()).then(found => { state.ask = found.ask; draw(); }); return; }
+    if (target.closest("[data-timeline-dismiss]")) { state.dismissed = state.ask?.started; draw(); }
   });
   root.addEventListener("input", event => {
     if (event.target.id !== "timeline-input") return;
-    state.query = event.target.value; state.limit = PAGE; sift(); draw();
+    if (state.mode === "search") { state.query = event.target.value; state.limit = PAGE; sift(); }
+    draw();
   });
   document.addEventListener("keydown", event => {
     if (state.shown && event.key === "Enter" && event.target.matches?.("[data-topic-link], [data-reply-link]")) { event.preventDefault(); event.target.click(); return; }
     if (!state.shown || event.target.id !== "timeline-input") return;
+    if (event.key === "Enter" && state.mode === "ask") { event.preventDefault(); ask(); return; }
     if (event.key === "Escape") { event.target.value = ""; state.query = ""; sift(); draw(); event.target.blur(); }
   });
 

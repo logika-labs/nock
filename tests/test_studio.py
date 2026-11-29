@@ -333,3 +333,36 @@ def test_a_recording_is_made_text_by_the_whisper_server_set_in_the_settings(
     status, failed = transcribe(page, b"audio")
     assert status == 400 and "answered 500" in failed["error"]
     assert "model not loaded" in failed["error"]
+
+
+def asked_when_settled(page: str) -> dict[str, Any]:
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        asked = get(page, "ask")["ask"]
+        if not asked["running"]:
+            return asked
+        time.sleep(0.2)
+    raise AssertionError("the question is still being answered")
+
+
+def test_ask_answers_the_owner_s_question_naming_the_items_it_rests_on(
+    project: Project, page: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    submit(project.root)
+    assert get(page, "ask") == {"ask": None}
+    status, empty = post(page, "ask", {"question": "  "})
+    assert status == 400 and "empty" in empty["error"]
+    status, started = post(page, "ask", {"question": "Where do orders live?"})
+    assert status == 200 and started["ask"]["running"]
+    assert started["ask"]["question"] == "Where do orders live?"
+    asked = asked_when_settled(page)
+    assert asked["answer"].startswith("Orders live in SQLite") and asked["items"] == [
+        "orders/sqlite"
+    ]
+    monkeypatch.setenv("FAKE_ANSWER", "slow")
+    post(page, "ask", {"question": "And refunds?"})
+    status, twice = post(page, "ask", {"question": "And refunds?"})
+    assert status == 400 and "running already" in twice["error"]
+    status, cancelled = post(page, "ask/cancel", {})
+    assert status == 200 and not cancelled["ask"]["running"]
+    assert cancelled["ask"]["problem"].startswith("stopped")

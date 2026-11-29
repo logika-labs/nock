@@ -15,7 +15,7 @@ from nock.dispatch import ARGUMENT_LIMIT, BYPASS, SEATS, Dispatcher
 from nock.errors import PolicyError
 from nock.project import Project
 from nock.rounds import named
-from nock.runs import REFLECTOR
+from nock.runs import ASKER, REFLECTOR
 from nock.share import ROLE as SHARER
 from nock.topics import ANSWERER
 
@@ -29,6 +29,7 @@ READING = "Read,Grep,Glob,Bash"
 GIT = ["Bash(git log:*)", "Bash(git show:*)"]
 EXPECTED = {
     SHARER: ["Bash(git log:*)"],
+    ASKER: ["Bash(.nock/nock search:*)", "Bash(.nock/nock docs:*)", *GIT],
     ANSWERER: [
         "Bash(.nock/nock search:*)",
         "Bash(.nock/nock docs:*)",
@@ -63,7 +64,7 @@ EXPECTED = {
     ],
 }
 # What each seat may do in the store: read it and the views, or write it too.
-STORE = {ANSWERER: "write", REFLECTOR: "write"}
+STORE = {ASKER: "read", ANSWERER: "write", REFLECTOR: "write"}
 
 
 def allowed_of(project: Project, role: str) -> list[str]:
@@ -82,6 +83,7 @@ def allowed_of(project: Project, role: str) -> list[str]:
 WRITING_GIT = ["--disallowedTools", "Bash(git * --ou*)"]
 DENIED = {
     SHARER: WRITING_GIT,
+    ASKER: WRITING_GIT,
     ANSWERER: WRITING_GIT,
     REFLECTOR: WRITING_GIT,
 }

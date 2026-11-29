@@ -226,6 +226,8 @@ class Api:
             return {"rounds": listing(self.project)}
         if parts == ["settings"]:
             return self.settings()
+        if parts == ["ask"]:
+            return {"ask": self.runs.asked()}
         raise NotFoundError("no such page")
 
     def front(self) -> dict[str, Any]:
@@ -450,6 +452,14 @@ class Api:
             for token in tokens:
                 shutil.rmtree(self.uploads.directory / token, ignore_errors=True)
             return {"message": message, "run": self.answer(topic)}
+        if parts == ["ask"]:
+            self.runs.ask(text(body, "question"))
+            return {"ask": self.runs.asked()}
+        if parts == ["ask", "cancel"]:
+            asked = self.runs.asked()
+            if asked and asked.get("running"):
+                self.runs.halt("ask", "studio")
+            return {"ask": self.runs.asked()}
         if parts == ["withdraw"]:
             return self.withdraw(text(body, "topic"))
         if parts == ["answer"]:

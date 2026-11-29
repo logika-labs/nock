@@ -10,7 +10,8 @@ sharer it reads the authors and hands back the vetted summary (FAKE_SHARE,
 or a stock one; `nothing` hands back nothing). As the studio's answerer it
 thinks, runs a search, and answers in the task's chat (FAKE_ANSWER_TEXT, or
 what it heard), holding its answer until FAKE_GATE exists; it resumes only a
-session whose transcript is there, as Claude Code does. As a round's
+session whose transcript is there, as Claude Code does. As the studio's
+asker it answers in its last message (FAKE_ANSWER, or a stock one). As a round's
 reflector it starts the round it was asked to run and says so. FAKE_LOG
 collects what each was asked."""
 
@@ -174,6 +175,8 @@ def main() -> int:
         return answer(session, prompt, resumed)
     if os.environ.get("NOCK_ROLE") == "reflector":
         return reflector(session, prompt)
+    if os.environ.get("NOCK_ROLE") == "asker":
+        return asker(session, prompt)
     raise SystemExit(f"no seat for role {os.environ.get('NOCK_ROLE')!r}")
 
 
@@ -254,6 +257,22 @@ def answer(session: str, prompt: str, resumed: bool) -> int:
     target = folder / f"reply-{session[:8]}.json"
     written = act(["write", str(target), json.dumps({"kind": "message", "text": text})])
     assert written.returncode == 0, "the answerer may write the store"
+    say(text)
+    finish(text)
+    return 0
+
+
+def asker(session: str, prompt: str) -> int:
+    """The studio's Ask: reads the topics, answers in its last message
+    (FAKE_ANSWER, or a stock one naming a decision; `slow` waits to be stopped)."""
+    assert "<question>" in prompt, prompt[:400]
+    write_transcript(session, prompt)
+    searched = run(".nock/nock", "search", "orders")
+    assert searched.returncode == 0, searched.stderr
+    given = os.environ.get("FAKE_ANSWER", "")
+    if given == "slow":
+        time.sleep(60)
+    text = given or "Orders live in SQLite: [orders/sqlite]. Nothing else bears on it."
     say(text)
     finish(text)
     return 0
