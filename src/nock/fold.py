@@ -398,6 +398,7 @@ class Fold:
                         **stamp(event),
                         "file": dict(kept.get("file") or {}),
                         "blobs": dict(kept.get("blobs") or {}),
+                        "views": list(kept.get("views") or []),
                     }
                 )
         return record

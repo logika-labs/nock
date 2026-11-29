@@ -21,7 +21,7 @@ import pytest
 from nock.project import Project
 
 from .conftest import get, git, post
-from .store import asset, compose, propose, reply, submit, topics_in
+from .store import asset, compose, propose, reply, settle, submit, topics_in
 
 
 def settled_run(page: str, identifier: str) -> dict[str, Any]:
@@ -442,3 +442,50 @@ def test_tidy_up_lands_as_one_commit_that_undo_reverts(project: Project, page: s
     assert "priority" not in topics_in(root).row("orders")
     status, twice = post(page, "chat/undo", {"id": chat["id"]})
     assert status == 400 and "undone already" in twice["error"]
+
+
+def test_an_asset_version_s_views_lay_out_its_file_with_nock_s_look(
+    project: Project, page: str
+) -> None:
+    root = project.root
+    submit(root)
+    logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>'
+    sizes = '<html><head><title>Sizes</title></head><body><img src="logo.svg" width="16"><img src="logo.svg" width="64"></body></html>'
+    asset(
+        root,
+        "orders",
+        "logo",
+        logo,
+        file_name="logo.svg",
+        title="Logo",
+        views={"sizes.html": sizes},
+    )
+    (logo_asset,) = get(page, "topic/orders")["assets"]
+    (version,) = logo_asset["versions"]
+    (view,) = version["views"]
+    assert view == {
+        "name": "sizes.html",
+        "title": "Sizes",
+        "address": "/api/view/orders/logo/1/sizes.html",
+    }
+    with urllib.request.urlopen(page + view["address"].lstrip("/")) as response:
+        shown = response.read().decode()
+    assert '<base href="/api/asset/orders/logo/1/">' in shown and "window.nock" in shown
+    assert '<img src="logo.svg" width="64">' in shown
+    with urllib.request.urlopen(f"{page}api/asset/orders/logo/1/logo.svg") as response:
+        assert response.read().decode() == logo
+    with pytest.raises(urllib.error.HTTPError):
+        urllib.request.urlopen(f"{page}api/view/orders/logo/1/other.html")
+    # A view the version does not hold is refused, as any file beside it no record names.
+    folder = (
+        root / ".nock" / "shared" / "topics" / "orders" / "assets" / "logo" / "versions" / "next"
+    )
+    folder.mkdir(parents=True)
+    (folder / "logo.svg").write_text(logo)
+    (folder / "asset.json").write_text(
+        json.dumps(
+            {"file": {"kind": "derived", "name": "logo.svg"}, "views": [{"name": "gone.html"}]}
+        )
+    )
+    settled = settle(root)
+    assert any("no view 'gone.html'" in problem for problem in settled.problems)

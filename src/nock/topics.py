@@ -294,9 +294,14 @@ class Topics:
         return self.asset_path(topic, name, version["version"]) / entry_name(entry)
 
     def companion(self, topic: str, name: str, version: dict[str, Any], file: str) -> Path:
-        """A video's captions or poster, beside its version or in media."""
+        """What goes with a version's file: a video's captions or poster, a
+        view laying it out (beside its version or in media), or the file itself
+        by its name, as a view reaches it."""
         entry = version["file"]
-        if file not in (entry.get("captions"), entry.get("poster")):
+        if file == entry_name(entry):
+            return self.located(topic, name, version)
+        views = [view["name"] for view in version.get("views") or []]
+        if file not in (entry.get("captions"), entry.get("poster"), *views):
             raise NotFoundError(f"asset {name} has no file {file}")
         blob = (version.get("blobs") or {}).get(file)
         if blob:

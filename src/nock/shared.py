@@ -892,7 +892,7 @@ class Shared:
         entry, _ = self.collected(record, next_folder, named, where, group, apply=False)
         group.problems += [
             f".nock/shared/{self.relative(next_folder / name)}: a version holds only the file"
-            " its asset.json names (and a video's captions and poster)"
+            " its asset.json names (and a video's captions and poster, and its views)"
             for name in sorted(found - named)
         ]
         if group.problems:
@@ -929,6 +929,10 @@ class Shared:
             if entry.get(role):
                 named.add(entry[role])
                 self.companion(next_folder, entry[role], blobs, where, group, apply)
+        for view in record.get("views") or []:
+            named.add(view["name"])
+            if not (next_folder / view["name"]).is_file():
+                group.problems.append(f"{where}: no view {view['name']!r} beside the version")
         return entry, blobs
 
     def apply_asset(self, version: dict[str, Any]) -> list[str]:
@@ -941,6 +945,8 @@ class Shared:
         record: dict[str, Any] = {"file": entry}
         if blobs:
             record["blobs"] = blobs
+        if version["record"].get("views"):
+            record["views"] = version["record"]["views"]
         write_json(next_folder / ASSET_FILE_NAME, record)
         written += [self.relative(self.media / sha) for sha in blobs.values()]
         if entry.get("sha256") and (self.media / entry["sha256"]).is_file():
