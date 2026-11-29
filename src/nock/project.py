@@ -4,13 +4,12 @@ it is configured to do, its toolbox and its telemetry."""
 from __future__ import annotations
 
 import contextlib
-import fcntl
 import json
 import os
 import sys
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from functools import cached_property
 from pathlib import Path
@@ -21,12 +20,28 @@ from nock.configuration import Configuration
 from nock.errors import PreconditionError, TimedOutError
 from nock.git import Git, GitError
 from nock.store import Store
-from nock.utils import write_json
+from nock.utils import lock_file, unlock_file, write_json
 
 if TYPE_CHECKING:
     from nock.tools import Registry
 
 NOCK_DIRECTORY = ".nock"
+
+
+def vendored(here: Path, environment: Mapping[str, str]) -> tuple[list[str], dict[str, str]]:
+    """The command line that runs the project's vendored nock, and its
+    environment: its shim; on Windows, which runs no shell script, what the
+    shim does there (`nock.cmd`): the core first on PYTHONPATH, or the
+    checkout NOCK_SOURCE names, and UTF-8 mode."""
+    if sys.platform != "win32":
+        return [str(here / NOCK_DIRECTORY / "nock")], dict(environment)
+    core = environment.get("NOCK_SOURCE") or str(here / NOCK_DIRECTORY / "core")
+    inherited = environment.get("PYTHONPATH")
+    path = os.pathsep.join([core, inherited] if inherited else [core])
+    python = environment.get("NOCK_PYTHON") or sys.executable
+    return [python, "-m", "nock"], {**environment, "PYTHONPATH": path, "PYTHONUTF8": "1"}
+
+
 # Set by nock on the sessions it dispatches; Claude Code sets the session's id.
 ROLE_VARIABLE = "NOCK_ROLE"
 SESSION_VARIABLE = "CLAUDE_CODE_SESSION_ID"
@@ -138,7 +153,9 @@ class Project:
         unchanged since; None when that is not known. A hook skips loading the
         toolbox when the event has none."""
         try:
-            recorded = json.loads((self.local / HOOK_EVENTS_FILE).read_text()).get(str(self.here))
+            recorded = json.loads((self.local / HOOK_EVENTS_FILE).read_text(encoding="utf-8")).get(
+                str(self.here)
+            )
             if recorded is None or recorded["stamp"] != self.tools_stamp():
                 return None
             return set(recorded["events"])
@@ -148,7 +165,7 @@ class Project:
     def record_hook_events(self, stamp: list[list[str | int]], events: set[str]) -> None:
         path = self.local / HOOK_EVENTS_FILE
         try:
-            recorded = json.loads(path.read_text())
+            recorded = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             recorded = {}
         entry = {"stamp": stamp, "events": sorted(events)}
@@ -202,11 +219,12 @@ class Project:
                 held[path] -= 1
             return
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("w") as handle:
+        # Appended to, never truncated: Windows refuses to truncate a locked byte.
+        with path.open("a", encoding="utf-8") as handle:
             deadline = None if patience is None else time.monotonic() + patience
             while True:
                 try:
-                    fcntl.flock(handle, fcntl.LOCK_EX | (0 if deadline is None else fcntl.LOCK_NB))
+                    lock_file(handle, wait=deadline is None)
                     break
                 except BlockingIOError:
                     if deadline is not None and time.monotonic() > deadline:
@@ -220,4 +238,4 @@ class Project:
                 yield
             finally:
                 del held[path]
-                fcntl.flock(handle, fcntl.LOCK_UN)
+                unlock_file(handle)

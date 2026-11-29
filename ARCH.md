@@ -8,7 +8,9 @@ guides (`src/nock/docs/guides/`, nock.dev's docs) cover what nock is for and how
 
 - **Vendored.** `nock init` copies `src/nock/` into a project's
   `.nock/core/nock/`, and the `.nock/nock` shim runs it with
-  `PYTHONPATH=.nock/core python3 -m nock`. So the package must run on bare
+  `PYTHONPATH=.nock/core python3 -m nock` (under Git Bash on Windows, a
+  Windows path list, `python` and UTF-8 mode; `.nock/nock.cmd` does the same
+  for cmd.exe and PowerShell). So the package must run on bare
   Python 3.12 with the standard library and nothing else. A project whose
   tools need its own packages names its interpreter (`environment.python`),
   and `environment.Environment` re-executes nock on it first thing — nock
@@ -228,7 +230,10 @@ recorded as agents.
 
 ## Supervised processes
 
-`processes.Supervisor` runs a command in its own process group:
+`processes.Supervisor` runs a command in its own process group (its own
+session on Unix; `CREATE_NEW_PROCESS_GROUP` on Windows, killed as a tree with
+`taskkill /T /F`), its output read by a thread, since Windows cannot wait on a
+pipe with a timeout:
 
 - it streams the output to `.nock/local/logs/run-N.log` as it arrives, so the
   log survives a SIGKILL;
@@ -253,7 +258,12 @@ arrives, the child reads the caller's stdin, and when that is a terminal
 the child's process group is made its foreground (`tcsetpgrp`, as a shell
 does for a job), so it can prompt and Ctrl-C reaches it. On an interrupt
 from elsewhere it gets SIGINT and `INTERRUPT_GRACE` seconds, its output
-still logged, before the group is killed.
+still logged, before the group is killed. On Windows, which has no foreground
+group, a streamed child shares the console, and the console hands it Ctrl-C.
+A string command runs in `sh -c`; on Windows, where `sh` is seldom on PATH,
+Git for Windows' own beside `git`. Locks (`Project.lock`, the check slots)
+are `flock` on Unix and a lock on the file's first byte (`msvcrt.locking`)
+on Windows, both released by the OS when the process dies.
 
 The `sh` fixture wraps the Supervisor for tools. It drops git's location
 variables (`GIT_DIR`, …), which git sets when it runs nock. It sets a quiet environment
@@ -670,7 +680,9 @@ Notes:
 `setup.Installer.install` installs into the working tree it runs in (a
 worktree's install is that branch's change, never the main checkout's):
 
-- copies the core and writes the shim, `.gitignore` (`local/`, `__pycache__/`),
+- copies the core and writes the shims (`nock`, `nock.cmd`), `.gitattributes`
+  (LF everywhere but `nock.cmd`, whatever `core.autocrlf` says: sh fails on a
+  CRLF shim, and upgrades merge the core line by line), `.gitignore` (`local/`, `__pycache__/`),
   `config.toml`, `context.md` (the primer, from the settings) and `tools/`;
 - records the version, the source (`pypi` unless told otherwise) and, from a
   checkout, its commit in `.nock/core/VERSION.json`;

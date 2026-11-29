@@ -182,7 +182,7 @@ def read_record(argument: str | None) -> Any:
             raise UsageError("expected a JSON argument, a path to a JSON file, or JSON on stdin")
         text = sys.stdin.read()
     elif not argument.lstrip().startswith(("{", "[")) and Path(argument).is_file():
-        text = Path(argument).read_text()
+        text = Path(argument).read_text(encoding="utf-8")
     else:
         text = argument
     try:

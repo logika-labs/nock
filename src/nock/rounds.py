@@ -76,7 +76,7 @@ def manifests(project: Project | None) -> dict[str, Manifest]:
     for place in places:
         for path in sorted(place.glob(f"*/*/{MANIFEST}")):
             try:
-                data = tomllib.loads(path.read_text())
+                data = tomllib.loads(path.read_text(encoding="utf-8"))
             except tomllib.TOMLDecodeError as error:
                 raise PreconditionError(f"{path} is not valid TOML: {error}") from error
             manifest = Manifest(path.parent.parent.name, path.parent.name, path.parent, data)
@@ -367,7 +367,12 @@ class Subround:
             return str(function(self))
         if kind == "command":
             done = subprocess.run(
-                str(value), shell=True, cwd=self.project.here, capture_output=True, text=True
+                str(value),
+                shell=True,
+                cwd=self.project.here,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
             )
             return done.stdout + (
                 f"\n(exit {done.returncode})\n{done.stderr}" if done.returncode else ""
@@ -428,7 +433,7 @@ class Subround:
         scratch.mkdir(parents=True, exist_ok=True)
         material = {}
         for part in self.reads():
-            (scratch / f"{part}.md").write_text(self.material(part))
+            (scratch / f"{part}.md").write_text(self.material(part), encoding="utf-8")
             material[part] = str(scratch / f"{part}.md")
         begun = self.hook("begun")
         write_json(
@@ -481,7 +486,8 @@ class Subround:
         return [
             file
             for file in self.files
-            if not (directory / file).is_file() or not (directory / file).read_text().strip()
+            if not (directory / file).is_file()
+            or not (directory / file).read_text(encoding="utf-8").strip()
         ]
 
     def problems(self, finishing: bool) -> list[str]:

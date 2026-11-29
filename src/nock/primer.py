@@ -93,11 +93,11 @@ def refresh(directory: Path) -> list[Path]:
     )
     changed = []
     path = directory / PRIMER
-    if not (path.is_file() and path.read_text() == text):
+    if not (path.is_file() and path.read_text(encoding="utf-8") == text):
         write_atomic(path, text)
         changed.append(path)
     agents = directory.parent / AGENTS
-    held = agents.read_text() if agents.is_file() else ""
+    held = agents.read_text(encoding="utf-8") if agents.is_file() else ""
     if MARK_START in held and with_section(held, text) != held:
         write_atomic(agents, with_section(held, text))
         changed.append(agents)

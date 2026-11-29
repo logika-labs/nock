@@ -10,6 +10,7 @@ import copy
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,9 @@ from nock.reflect import Reflection
 from nock.rounds import Subround, named
 
 from .conftest import git, nock
+
+# The Python a stand-in `logika` runs.
+STAND_IN = "logika_stand_in.py"
 
 LEDGER: dict[str, Any] = {
     "ledger": "shop",
@@ -68,13 +72,22 @@ RECORD = {
 
 @pytest.fixture
 def on_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A stand-in `logika` on PATH: the round only needs it to be there."""
+    """A stand-in `logika` on PATH: the round only needs it to be there. What
+    it does is the Python in `STAND_IN` beside it, nothing until a test says."""
     directory = tmp_path / "bin"
     directory.mkdir()
-    program = directory / "logika"
-    program.write_text("#!/bin/sh\nexit 0\n")
-    program.chmod(0o755)
-    monkeypatch.setenv("PATH", f"{directory}:{os.environ['PATH']}")
+    (directory / STAND_IN).write_text("", encoding="utf-8")
+    if sys.platform == "win32":
+        program = directory / "logika.cmd"
+        program.write_text(f'@"{sys.executable}" "%~dp0{STAND_IN}" %*\r\n', encoding="utf-8")
+    else:
+        program = directory / "logika"
+        program.write_text(
+            f'#!/bin/sh\nexec "{sys.executable}" "$(dirname "$0")/{STAND_IN}" "$@"\n',
+            encoding="utf-8",
+        )
+        program.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{directory}{os.pathsep}{os.environ['PATH']}")
     return program
 
 
@@ -83,7 +96,7 @@ def logika(project: Project, on_path: Path) -> Project:
     """A Logika project: its ledger committed, nock re-initialised for it."""
     write_ledger(project, LEDGER)
     (project.root / "src").mkdir()
-    (project.root / "src" / "shop.py").write_text("def checkout(): ...\n")
+    (project.root / "src" / "shop.py").write_text("def checkout(): ...\n", encoding="utf-8")
     assert nock(project.root, "init").returncode == 0
     git(project.root, "add", "-A")
     git(project.root, "commit", "-qm", "Instrument the shop")
@@ -91,7 +104,7 @@ def logika(project: Project, on_path: Path) -> Project:
 
 
 def write_ledger(project: Project, ledger: dict[str, Any]) -> None:
-    (project.root / "logika.json").write_text(json.dumps(ledger, indent=2) + "\n")
+    (project.root / "logika.json").write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
 
 
 def start(project: Project, name: str) -> dict[str, Any]:
@@ -128,19 +141,19 @@ def test_init_installs_the_logika_skills_in_a_logika_project(logika: Project) ->
         ("logika-instrument", "logika.instrument"),
         ("logika-analytics", "logika.analytics"),
     ):
-        lead = (skills / name / "SKILL.md").read_text()
+        lead = (skills / name / "SKILL.md").read_text(encoding="utf-8")
         assert lead.startswith(f"---\nname: {name}\n")
         assert lead.endswith(f"Run `.nock/nock docs {target}` and do what it says.\n")
         assert {path.name for path in (skills / name).iterdir()} == {"SKILL.md"}
     assert not (skills / "logika-rules").exists()
     agents = logika.root / ".claude" / "agents"
-    instrument = (agents / "logika-instrument.md").read_text()
+    instrument = (agents / "logika-instrument.md").read_text(encoding="utf-8")
     assert instrument.startswith("---\nname: logika-instrument\n")
     assert "tools: Read, Grep, Glob, Edit, Write, Bash\n" in instrument
     assert instrument.endswith(
         "Run `.nock/nock docs reflection.logika.instrument` and do what it says.\n"
     )
-    analytics = (agents / "logika-analytics.md").read_text()
+    analytics = (agents / "logika-analytics.md").read_text(encoding="utf-8")
     assert analytics.endswith(
         "Run `.nock/nock docs reflection.logika.analytics` and do what it says.\n"
     )
@@ -148,10 +161,14 @@ def test_init_installs_the_logika_skills_in_a_logika_project(logika: Project) ->
 
 def test_a_skill_of_the_project_s_own_keeps_its_name_from_a_round(logika: Project) -> None:
     own = logika.root / ".claude" / "skills" / "logika-instrument" / "SKILL.md"
-    own.write_text("---\nname: logika-instrument\ndescription: Ours.\n---\n\nLog it.\n")
+    own.write_text(
+        "---\nname: logika-instrument\ndescription: Ours.\n---\n\nLog it.\n", encoding="utf-8"
+    )
     assert nock(logika.root, "init").returncode == 0
-    assert own.read_text().endswith("Log it.\n")
-    analytics = (logika.root / ".claude" / "skills" / "logika-analytics" / "SKILL.md").read_text()
+    assert own.read_text(encoding="utf-8").endswith("Log it.\n")
+    analytics = (logika.root / ".claude" / "skills" / "logika-analytics" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
     assert analytics.endswith("Run `.nock/nock docs logika.analytics` and do what it says.\n")
 
 
@@ -170,7 +187,7 @@ def test_the_round_s_plan_is_an_agent_per_subround_and_starts_none(logika: Proje
     assert started["write"] == [
         str(logika.local / "reflections" / "logika.analytics" / started["run"] / "report.md")
     ]
-    analytics = Path(started["material"]["analytics"]).read_text()
+    analytics = Path(started["material"]["analytics"]).read_text(encoding="utf-8")
     assert "3 events, 3 params (0 identities, 0 dimensions), 0 funnels" in analytics
     assert "order_id,str,-,-,-,checkout refund" in analytics
     assert "shop,src,,yes,1," in analytics
@@ -193,7 +210,7 @@ def test_the_analytics_part_reads_what_is_measured(logika: Project) -> None:
     ledger["views"] = [{"name": "Checkout", "panels": [{"event": "checkout", "by": "plan"}]}]
     write_ledger(logika, ledger)
     started = start(logika, "logika.analytics")
-    analytics = Path(started["material"]["analytics"]).read_text()
+    analytics = Path(started["material"]["analytics"]).read_text(encoding="utf-8")
     assert "(1 identities, 1 dimensions), 1 funnels, 1 milestones, 1 views" in analytics
     assert "user_id,str,yes,-,yes,checkout signup" in analytics
     assert "plan,str,-,yes,-,checkout" in analytics
@@ -209,8 +226,10 @@ def test_a_logika_run_finishes_and_commits_the_ledger_apart_from_nock_s(
     started = start(logika, "logika.instrument")
     refused = submit(logika, RECORD)
     assert refused.returncode == 42 and "write report.md" in refused.stderr
-    (logika.root / started["write"][0]).write_text("# The run\n\nRefunds are positive.\n")
-    (logika.root / "logika.json").write_text("{ not json")
+    (logika.root / started["write"][0]).write_text(
+        "# The run\n\nRefunds are positive.\n", encoding="utf-8"
+    )
+    (logika.root / "logika.json").write_text("{ not json", encoding="utf-8")
     broken = submit(logika, RECORD)
     assert broken.returncode == 1 and "logika.json does not parse" in broken.stdout
     ledger = copy.deepcopy(LEDGER)
@@ -237,7 +256,7 @@ def test_a_logika_run_finishes_and_commits_the_ledger_apart_from_nock_s(
 
     again = start(logika, "logika.instrument")
     assert again["run"] == f"{started['run']}-2"
-    material = Path(again["material"]["instrument"]).read_text()
+    material = Path(again["material"]["instrument"]).read_text(encoding="utf-8")
     assert "- unread refund — left: the provider refuses a second refund of an order" in material
 
 
@@ -261,7 +280,8 @@ def test_a_logika_round_is_quiet_until_fit_ran_then_due_by_its_measure(logika: P
                 "finished": "2026-01-01T00:00:00Z",
                 "commit": git(logika.root, "rev-parse", "HEAD"),
             }
-        )
+        ),
+        encoding="utf-8",
     )
     analytics = subround(logika, "logika.analytics")
     assert analytics.measure()["value"] == 3 and analytics.due() == ""
@@ -299,14 +319,18 @@ def mapped(logika: Project, on_path: Path) -> Path:
     """The stand-in `logika` prints `map.json` for `logika map --json`, and
     fails as a broken map would while there is none."""
     found = on_path.parent / "map.json"
-    on_path.write_text(
-        "#!/bin/sh\n"
-        'if [ "$1 $2" = "map --json" ]; then\n'
-        f'  [ -f "{found}" ] && exec cat "{found}"\n'
-        "  echo 'logika.json: the ledger does not parse' >&2; exit 3\n"
-        "fi\n"
+    (on_path.parent / STAND_IN).write_text(
+        "import pathlib, sys\n"
+        f"found = pathlib.Path({str(found)!r})\n"
+        "if sys.argv[1:3] == ['map', '--json']:\n"
+        "    if found.is_file():\n"
+        "        print(found.read_text(encoding='utf-8'), end='')\n"
+        "    else:\n"
+        "        print('logika.json: the ledger does not parse', file=sys.stderr)\n"
+        "        sys.exit(3)\n",
+        encoding="utf-8",
     )
-    found.write_text(json.dumps(MAP))
+    found.write_text(json.dumps(MAP), encoding="utf-8")
     return found
 
 
@@ -319,7 +343,7 @@ def test_the_instrument_subround_splits_the_code_and_starts_from_the_map(
     assert started["brief"] == ".nock/nock docs logika.instrument"
     brief = nock(logika.root, "docs", "logika.instrument").stdout
     assert "logika-instrument" in brief and "logika map" in brief
-    material = Path(started["material"]["instrument"]).read_text()
+    material = Path(started["material"]["instrument"]).read_text(encoding="utf-8")
     assert "logika, 12 files, 9 events; open: 2 silent, 1 verdicts, 2 unread." in material
     assert "- app/: 9 events, 5 open" in material
     for item in (
@@ -330,7 +354,9 @@ def test_the_instrument_subround_splits_the_code_and_starts_from_the_map(
         "unread refund.sent",
     ):
         assert f"- {item}\n" in material
-    begun = json.loads((Path(started["material"]["instrument"]).parent / "run.json").read_text())
+    begun = json.loads(
+        (Path(started["material"]["instrument"]).parent / "run.json").read_text(encoding="utf-8")
+    )
     assert begun["open"] == {"silent": 2, "verdicts": 1, "unread": 2}
 
 
@@ -341,13 +367,13 @@ def test_the_instrument_subround_is_due_once_the_map_s_open_items_grew_by_5(
     fit.mkdir(parents=True)
     (fit / "record.json").write_text(
         json.dumps({"subround": "nock.fit", "summary": "set up", "changes": [],
-                    "finished": "2026-01-01T00:00:00Z"})
+                    "finished": "2026-01-01T00:00:00Z"}), encoding="utf-8"
     )  # fmt: skip
     instrument = subround(logika, "logika.instrument")
     assert instrument.measure()["value"] == 3 and instrument.due() == ""
     grown = copy.deepcopy(MAP)
     grown["counts"] = {"silent": 9, "verdicts": 2, "unread": 3}
-    mapped.write_text(json.dumps(grown))
+    mapped.write_text(json.dumps(grown), encoding="utf-8")
     due = subround(logika, "logika.instrument").due()
     assert due == "5 of 5 more open items in logika map in what Instrument looks at", due
 
@@ -356,7 +382,7 @@ def test_an_instrument_run_keeps_its_reasons_for_the_next_one(
     logika: Project, mapped: Path
 ) -> None:
     started = start(logika, "logika.instrument")
-    (logika.root / started["write"][0]).write_text("# The run\n")
+    (logika.root / started["write"][0]).write_text("# The run\n", encoding="utf-8")
     record: dict[str, Any] = {
         "subround": "logika.instrument",
         "summary": "Refunds are logged and ruled.",
@@ -381,7 +407,7 @@ def test_an_instrument_run_keeps_its_reasons_for_the_next_one(
     later = copy.deepcopy(MAP)
     later["counts"] = {"silent": 0, "verdicts": 1, "unread": 1}
     later["open"] = {"silent": [], "verdicts": ["refund.decided"], "unread": ["refund.sent"]}
-    mapped.write_text(json.dumps(later))
+    mapped.write_text(json.dumps(later), encoding="utf-8")
     finished = submit(logika, record)
     assert finished.returncode == 0, finished.stdout + finished.stderr
     (kept,) = subround(logika, "logika.instrument").runs.all()
@@ -390,7 +416,7 @@ def test_an_instrument_run_keeps_its_reasons_for_the_next_one(
     assert kept["ledger"]["events"] == 3
 
     again = start(logika, "logika.instrument")
-    material = Path(again["material"]["instrument"]).read_text()
+    material = Path(again["material"]["instrument"]).read_text(encoding="utf-8")
     assert "- unread refund.sent — left: the provider acknowledges every send\n" in material
     assert "- verdicts refund.decided\n" in material
     assert "silent" not in material.split("# Open items")[1]
@@ -399,7 +425,7 @@ def test_an_instrument_run_keeps_its_reasons_for_the_next_one(
 def test_the_instrument_material_says_when_the_map_fails(logika: Project, mapped: Path) -> None:
     mapped.unlink()
     started = start(logika, "logika.instrument")
-    material = Path(started["material"]["instrument"]).read_text()
+    material = Path(started["material"]["instrument"]).read_text(encoding="utf-8")
     assert (
         "`logika map --json` exited 3: logika.json: the ledger does not parse: run it yourself."
         in material

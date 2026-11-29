@@ -3,7 +3,8 @@ name: gate
 # Nothing runs automatically: run it by hand (`gh workflow run gate --ref BRANCH`, or Actions → gate → Run
 # workflow); the release workflow calls it and publishes only after it passes on the tagged commit.
 # nock is vendored into projects on Python 3.12, so the suite runs on the oldest supported Python and on the
-# newest; a failing run's JUnit report is uploaded.
+# newest on Linux, and on the oldest on macOS and Windows (where the shims, locks and process trees differ);
+# a failing run's JUnit report is uploaded.
 on:
   workflow_dispatch:
   workflow_call:
@@ -24,16 +25,26 @@ jobs:
       - run: uv run ruff check
       - run: uv run ruff format --check
       - run: uv run basedpyright
+      # What only Windows lacks (fcntl, process groups, terminals) type-checks there too.
+      - run: uv run basedpyright --pythonplatform Windows
 
   test:
-    name: test (Python ${{ matrix.python }})
+    name: test (${{ matrix.os }}, Python ${{ matrix.python }})
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         python: ["3.12", "3.14"]
-    runs-on: ubuntu-latest
+        include:
+          - os: macos-latest
+            python: "3.12"
+          - os: windows-latest
+            python: "3.12"
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
+      # The files as the wheel ships them, LF, whatever the runner's core.autocrlf says.
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
@@ -44,7 +55,7 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: pytest (Python ${{ matrix.python }})
+          name: pytest (${{ matrix.os }}, Python ${{ matrix.python }})
           path: reports/
 
   server:

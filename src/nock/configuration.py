@@ -111,7 +111,9 @@ class Configuration:
         for file in files:
             if file.is_file():
                 try:
-                    self.values = merged(self.values, tomllib.loads(file.read_text()))
+                    self.values = merged(
+                        self.values, tomllib.loads(file.read_text(encoding="utf-8"))
+                    )
                 except tomllib.TOMLDecodeError as error:
                     raise PreconditionError(f"{file} is not valid TOML: {error}") from error
 

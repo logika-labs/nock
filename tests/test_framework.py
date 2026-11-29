@@ -164,7 +164,7 @@ def test_long_output_is_capped_and_the_rest_saved(project: Project) -> None:
     lines = result.stdout.splitlines()
     assert lines[0] == "n,square" and "… 140 more rows" in result.stdout
     saved = lines[-1].split(": ", 1)[1].split(",")[0]
-    assert (project.root / saved).read_text().count("\n") == 201
+    assert (project.root / saved).read_text(encoding="utf-8").count("\n") == 201
     assert len(nock(project.root, "many", "--full").stdout.splitlines()) == 201
 
 
@@ -309,7 +309,10 @@ def outer(sh):
 def test_a_nock_call_made_while_another_runs_is_not_recorded(project: Project) -> None:
     write_tool(project, "nested", NESTED)
     path = project.root / ".nock" / "config.toml"
-    path.write_text(path.read_text() + '\n[checks.suite]\ncommand = ".nock/nock outer"\n')
+    path.write_text(
+        path.read_text(encoding="utf-8") + '\n[checks.suite]\ncommand = ".nock/nock outer"\n',
+        encoding="utf-8",
+    )
     assert nock(project.root, "outer").returncode == 0
     assert nock(project.root, "check", "suite").returncode == 0
     assert nock(project.root, "run", "--", ".nock/nock", "inner").returncode == 0

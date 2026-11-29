@@ -64,12 +64,12 @@ class Sharing:
         return runs[-1]
 
     def text(self, name: str) -> str:
-        return (self.reflection.runs.scratch / name / SHARE).read_text().strip()
+        return (self.reflection.runs.scratch / name / SHARE).read_text(encoding="utf-8").strip()
 
     def brief(self) -> str:
         """The sharer's brief: the project's own `.nock/briefs/share.md`, else nock's."""
         own = self.project.code_path("briefs", "share.md")
-        return (own if own.is_file() else BRIEFS / "share.md").read_text()
+        return (own if own.is_file() else BRIEFS / "share.md").read_text(encoding="utf-8")
 
     def vetted(self, name: str, again: bool) -> str:
         """The summary as it would be sent: vetted by an agent — again only
@@ -171,7 +171,7 @@ class Sharing:
         path = self.reflection.runs.scratch / name / SHARE
         if not path.is_file():
             return []
-        return self.problems_in(path.read_text(), str(path))
+        return self.problems_in(path.read_text(encoding="utf-8"), str(path))
 
     def problems_in(self, text: str, place: str) -> list[Problem]:
         loose, exact = self.identifiers()
