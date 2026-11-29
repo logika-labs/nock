@@ -569,7 +569,7 @@ def layout(
     footer; previewed by `image` when linked, the site's own by default."""
     image = image or (OG_IMAGE, OG_IMAGE_ALT)
     return (
-        LAYOUT.read_text()
+        LAYOUT.read_text(encoding="utf-8")
         .replace("{{ title }}", html.escape(title))
         .replace("{{ description }}", html.escape(description))
         .replace("{{ seo }}", seo_head(url) + "\n" + social_head(url, title, description, image))
@@ -598,7 +598,7 @@ def coming_soon() -> str:
         "</div>"
     )
     return (
-        LAYOUT.read_text()
+        LAYOUT.read_text(encoding="utf-8")
         .replace("{{ title }}", html.escape(title))
         .replace("{{ description }}", html.escape(description))
         .replace("{{ seo }}", seo_head("/") + "\n" + social_head("/", title, description))
@@ -611,7 +611,7 @@ def coming_soon() -> str:
 
 def blocks() -> dict[str, str]:
     """landing/copy.html's blocks by name: the words the story pages share."""
-    text = (LANDING / "copy.html").read_text()
+    text = (LANDING / "copy.html").read_text(encoding="utf-8")
     return dict(re.findall(r"<!-- block (\S+) -->\n(.*?)\n<!-- end -->", text, re.S))
 
 
@@ -621,7 +621,7 @@ PLACEHOLDER = re.compile(r"\{\{ (copy|url):(\S+) \}\}")
 def story_page(path: str, copy: dict[str, str]) -> str:
     """A story page: its template with the shared words and the addresses filled in."""
     name = STORY[path][2]
-    filled = (LANDING / f"{name}.html").read_text()
+    filled = (LANDING / f"{name}.html").read_text(encoding="utf-8")
 
     def fill(match: re.Match[str]) -> str:
         kind, key = match.group(1), match.group(2)
@@ -644,12 +644,12 @@ def legal_page(name: str) -> tuple[str, str]:
     """The page's title, and its main: the title with the switch at the right end of its line, the
     summary alone while the switch is on (the default), the full text alone while it is off; without
     script, both."""
-    text = (HERE / "legal" / f"{name}.md").read_text()
+    text = (HERE / "legal" / f"{name}.md").read_text(encoding="utf-8")
     title = re.match(r"# (.+)\n", text)
     assert title, f"legal/{name}.md starts with its title"
     body = Converter(text).convert()
     heading, rest = body.split("\n", 1)
-    summary = Converter((HERE / "legal" / f"{name}-plain.md").read_text()).convert()
+    summary = Converter((HERE / "legal" / f"{name}-plain.md").read_text(encoding="utf-8")).convert()
     main = f"""<div class="frame legal">
 <article class="card article">
 <div class="legal-head">
@@ -891,7 +891,12 @@ def llms_full(docs: Docs, pages: list[Page], located: dict[str, str]) -> str:
 
 
 def legal_title(name: str) -> str:
-    return (HERE / "legal" / f"{name}.md").read_text().splitlines()[0].removeprefix("# ")
+    return (
+        (HERE / "legal" / f"{name}.md")
+        .read_text(encoding="utf-8")
+        .splitlines()[0]
+        .removeprefix("# ")
+    )
 
 
 def build(site: Path, terms: Path | None = None, today: str | None = None) -> list[Path]:
@@ -959,7 +964,7 @@ def build(site: Path, terms: Path | None = None, today: str | None = None) -> li
     for relative, text in written.items():
         path = site / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
+        path.write_text(text, encoding="utf-8")
         paths.append(path)
     return paths
 

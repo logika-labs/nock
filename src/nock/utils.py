@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import sys
 import time
 from datetime import UTC, datetime
@@ -175,3 +176,34 @@ def cache_bytecode() -> None:
             )
         except (OSError, py_compile.PyCompileError):
             continue
+
+
+def posix_shell() -> list[str]:
+    """What runs a command line: `sh -c`, as the commands projects configure
+    are written for it; on Windows, where it is seldom on PATH, Git for
+    Windows' own beside `git`."""
+    if sys.platform == "win32" and not shutil.which("sh") and (git := shutil.which("git")):
+        bundled = Path(git).resolve().parent.parent / "bin" / "sh.exe"
+        if bundled.is_file():
+            return [str(bundled), "-c"]
+    return ["sh", "-c"]
+
+
+def terminal(stream: IO[str]) -> bool:
+    """Whether `stream` is a terminal someone can answer on. Windows' `isatty`
+    says so of NUL too (a character device, as services and test runners hand
+    stdin over), so there the console must know the handle."""
+    try:
+        descriptor = stream.fileno()
+    except (OSError, ValueError, AttributeError):
+        return False
+    if not os.isatty(descriptor):
+        return False
+    if sys.platform != "win32":
+        return True
+    import ctypes
+    import msvcrt
+
+    mode = ctypes.c_ulong()
+    handle = msvcrt.get_osfhandle(descriptor)
+    return bool(ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)))

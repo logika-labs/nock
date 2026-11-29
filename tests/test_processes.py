@@ -8,6 +8,7 @@ import signal
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -177,7 +178,16 @@ def test_a_streamed_command_prints_as_it_goes_and_takes_the_caller_s_input(
         env={**os.environ, "NOCK_PYTHON": sys.executable},
     )
     assert process.stdout is not None and process.stdin is not None
-    assert process.stdout.readline() == "ready\n"
+    # Read on a thread, so a child that never says it is ready fails the test instead of hanging it.
+    with ThreadPoolExecutor(1) as reader:
+        first = reader.submit(process.stdout.readline)
+        try:
+            ready = first.result(timeout=30)
+        except TimeoutError:
+            kill_group(process)
+            process.kill()
+            raise
+    assert ready == "ready\n", process.stderr.read() if process.stderr else ""
     assert process.poll() is None
     rest, _ = process.communicate("hello\n", timeout=30)
     assert rest == "got hello\n" and process.returncode == 3

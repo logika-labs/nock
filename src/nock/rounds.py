@@ -36,7 +36,7 @@ from nock.git import Git, GitError
 from nock.reflect import RECORD_FILE, RUN_FILE, Record, Runs, schema
 from nock.schema import validate
 from nock.sessions import Sessions
-from nock.utils import now, read_json, write_json
+from nock.utils import now, posix_shell, read_json, write_json
 
 if TYPE_CHECKING:
     from nock.project import Project
@@ -367,8 +367,7 @@ class Subround:
             return str(function(self))
         if kind == "command":
             done = subprocess.run(
-                str(value),
-                shell=True,
+                [*posix_shell(), str(value)],
                 cwd=self.project.here,
                 capture_output=True,
                 text=True,
@@ -652,7 +651,7 @@ def commit(project: Project, message: str, paths: list[str], record: Path) -> No
         for path in paths
         if (project.here / path).exists() or Git(project.here)("ls-files", "--", path)
     ]
-    store = str(record.relative_to(project.root))
+    store = record.relative_to(project.root).as_posix()
     if project.root == project.here:
         places.append((project.root, [*here, store]))
     else:
