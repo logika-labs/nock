@@ -254,7 +254,7 @@ def home_page() -> str:
     return filled
 
 
-HOME_HEAD = '<script src="/tabs.js" defer></script>'
+HOME_HEAD = '<script src="/tabs.js" defer></script>\n<script src="/tldr.js" defer></script>'
 
 
 def legal_page(name: str) -> tuple[str, str]:
