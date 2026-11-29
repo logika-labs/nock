@@ -154,8 +154,8 @@ class Usage:
         team = self.project.root / SHARED / SETTINGS
         setting = local if sets(local, "share") else team
         setting.parent.mkdir(parents=True, exist_ok=True)
-        text = setting.read_text() if setting.is_file() else ""
-        setting.write_text(with_setting(text, "share", share))
+        text = setting.read_text(encoding="utf-8") if setting.is_file() else ""
+        setting.write_text(with_setting(text, "share", share), encoding="utf-8")
         self.project.__dict__.pop("configuration", None)
         state = self.state()
         state["answered"] = {"share": share, "at": now(), "via": via, "prompt": QUESTION_VERSION}
@@ -341,6 +341,6 @@ class Usage:
 def sets(path: Path, key: str) -> bool:
     """Whether the TOML file at `path` sets `key` at its top level."""
     try:
-        return key in tomllib.loads(path.read_text())
+        return key in tomllib.loads(path.read_text(encoding="utf-8"))
     except (tomllib.TOMLDecodeError, OSError):
         return False

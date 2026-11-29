@@ -330,7 +330,7 @@ class Reflection:
         except GitError:
             commits = 0
         path = memory_path(self.project)
-        memory = path.read_text() if path.is_file() else ""
+        memory = path.read_text(encoding="utf-8") if path.is_file() else ""
         return {
             "days": round(self.days(window), 1),
             "sessions": len(window.sessions),
@@ -765,7 +765,7 @@ class Knowledge:
 
     def render(self) -> str:
         path = memory_path(self.project)
-        current = path.read_text() if path.is_file() else ""
+        current = path.read_text(encoding="utf-8") if path.is_file() else ""
         lines = ["# The memory as it stands", "", current.strip() or "Empty.", ""]
         problems = memory_problems(self.project)
         if problems:

@@ -32,7 +32,7 @@ def memory_path(project: Project) -> Path:
 def memory_problems(project: Project) -> list[Problem]:
     """The `nock-memory` check: the memory small enough to read every time."""
     path = memory_path(project)
-    text = path.read_text() if path.is_file() else ""
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
     if len(text) <= MEMORY_LIMIT:
         return []
     return [

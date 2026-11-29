@@ -17,8 +17,9 @@ uvx nock init
 (Or `pipx run nock init`; from a checkout of nock, `uv run --project
 ~/path/to/nock nock init`.) It:
 
-- vendors nock into `.nock/core/` and writes the `.nock/nock` shim (a core
-  already vendored is kept, since `nock upgrade` is what changes it);
+- vendors nock into `.nock/core/` and writes the `.nock/nock` shim, and
+  `.nock/nock.cmd` for cmd.exe and PowerShell on Windows (a core already
+  vendored is kept, since `nock upgrade` is what changes it);
 - writes `.nock/config.toml` and an empty `.nock/tools/`;
 - finds the coding agents the repository uses: Claude Code always; Codex
   when there is a `.codex/` directory or `codex` on PATH; Cursor when there

@@ -31,6 +31,7 @@ def release(source: Path, *arguments: str, answer: str = "") -> subprocess.Compl
         input=answer,
         capture_output=True,
         text=True,
+        encoding="utf-8",
     )
 
 
@@ -43,9 +44,13 @@ def test_a_release_bumps_tags_and_pushes_only_when_everything_holds_and_the_owne
     (source / "scripts").mkdir(parents=True)
     (source / "src" / "nock").mkdir(parents=True)
     shutil.copy(ROOT / "scripts" / "release.py", source / "scripts" / "release.py")
-    (source / "pyproject.toml").write_text('[project]\nname = "nock"\nversion = "1.2.0"\n')
-    (source / "src" / "nock" / "releases.py").write_text('VERSION = "1.2.0"\nNAME = "nock"\n')
-    (source / "uv.lock").write_text(LOCK)
+    (source / "pyproject.toml").write_text(
+        '[project]\nname = "nock"\nversion = "1.2.0"\n', encoding="utf-8"
+    )
+    (source / "src" / "nock" / "releases.py").write_text(
+        'VERSION = "1.2.0"\nNAME = "nock"\n', encoding="utf-8"
+    )
+    (source / "uv.lock").write_text(LOCK, encoding="utf-8")
     git(source, "init", "-q", "-b", "main")
     git(source, "add", "-A")
     git(source, "commit", "-q", "-m", "nock 1.2.0")
@@ -56,7 +61,7 @@ def test_a_release_bumps_tags_and_pushes_only_when_everything_holds_and_the_owne
     assert refused.returncode != 0 and "is not a version" in refused.stderr
     refused = release(source, "1.1.9")
     assert "1.1.9 is older than the 1.2.0 pyproject.toml declares" in refused.stderr
-    (source / "notes.txt").write_text("unfinished\n")
+    (source / "notes.txt").write_text("unfinished\n", encoding="utf-8")
     refused = release(source)
     assert "uncommitted changes" in refused.stderr
     (source / "notes.txt").unlink()
@@ -72,9 +77,13 @@ def test_a_release_bumps_tags_and_pushes_only_when_everything_holds_and_the_owne
     assert accepted.returncode == 0, accepted.stderr
     assert "pushed main and v1.2.1 to origin" in accepted.stdout
     assert git(source, "log", "-1", "--format=%s") == "nock 1.2.1"
-    assert 'version = "1.2.1"' in (source / "pyproject.toml").read_text()
-    assert (source / "src" / "nock" / "releases.py").read_text().startswith('VERSION = "1.2.1"')
-    assert (source / "uv.lock").read_text() == LOCK.replace('"1.2.0"', '"1.2.1"')
+    assert 'version = "1.2.1"' in (source / "pyproject.toml").read_text(encoding="utf-8")
+    assert (
+        (source / "src" / "nock" / "releases.py")
+        .read_text(encoding="utf-8")
+        .startswith('VERSION = "1.2.1"')
+    )
+    assert (source / "uv.lock").read_text(encoding="utf-8") == LOCK.replace('"1.2.0"', '"1.2.1"')
     assert git(origin, "tag") == "v1.2.1" and git(origin, "cat-file", "-t", "v1.2.1") == "tag"
     assert git(origin, "rev-parse", "v1.2.1^{commit}") == git(source, "rev-parse", "HEAD")
     assert git(origin, "rev-parse", "main") == git(source, "rev-parse", "HEAD")
@@ -96,7 +105,7 @@ def test_every_file_the_release_bumps_declares_this_version_once() -> None:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     declared = module.DECLARED
-    pyproject = (ROOT / "pyproject.toml").read_text()
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     for name, pattern in declared.items():
-        found = pattern.findall((ROOT / name).read_text())
+        found = pattern.findall((ROOT / name).read_text(encoding="utf-8"))
         assert len(found) == 1 and f'version = "{found[0][1]}"' in pyproject, name

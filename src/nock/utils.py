@@ -1,4 +1,4 @@
-"""The plumbing every module shares: time, atomic files, JSON and slugs."""
+"""The plumbing every module shares: time, atomic files, file locks, JSON and slugs."""
 
 from __future__ import annotations
 
@@ -7,14 +7,52 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 from nock.errors import PreconditionError, UsageError
 
 SLUG_CHARACTER = re.compile(r"[^a-z0-9]+")
 PACKAGE = Path(__file__).parent
+# Tries at replacing a file another process holds open, a twentieth of a second apart.
+REPLACE_ATTEMPTS = 40
+
+if sys.platform == "win32":
+    import msvcrt
+
+    def lock_file(handle: IO[str], wait: bool) -> None:
+        """Take the exclusive lock on the open file `handle`, which the OS
+        releases when the process dies; BlockingIOError when another holds it
+        and `wait` is false. Windows has no whole-file lock: every taker locks
+        the first byte."""
+        handle.seek(0)
+        mode = msvcrt.LK_LOCK if wait else msvcrt.LK_NBLCK
+        while True:
+            try:
+                msvcrt.locking(handle.fileno(), mode, 1)
+                return
+            except OSError:
+                # LK_LOCK gives up after ten seconds; waiting means until it is free.
+                if not wait:
+                    raise BlockingIOError(f"{handle.name} is locked") from None
+
+    def unlock_file(handle: IO[str]) -> None:
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+
+else:
+    import fcntl
+
+    def lock_file(handle: IO[str], wait: bool) -> None:
+        """Take the exclusive lock on the open file `handle`, which the OS
+        releases when the process dies; BlockingIOError when another holds it
+        and `wait` is false."""
+        fcntl.flock(handle, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+
+    def unlock_file(handle: IO[str]) -> None:
+        fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 def now() -> str:
@@ -38,19 +76,25 @@ def slug(text: str, limit: int = 48) -> str:
 
 
 def write_atomic(path: Path, text: str | bytes) -> None:
-    """Replace `path` so that a reader never sees half a file."""
+    """Replace `path` so that a reader never sees half a file; text is written
+    as UTF-8 with its line endings as given, on every platform."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    if isinstance(text, bytes):
-        temporary.write_bytes(text)
-    else:
-        temporary.write_text(text)
-    temporary.replace(path)
+    temporary.write_bytes(text if isinstance(text, bytes) else text.encode())
+    for attempt in range(REPLACE_ATTEMPTS):
+        try:
+            temporary.replace(path)
+            return
+        except PermissionError:
+            # Windows refuses to replace a file another process has open, for as long as it does.
+            if sys.platform != "win32" or attempt == REPLACE_ATTEMPTS - 1:
+                raise
+            time.sleep(0.05)
 
 
 def read_json(path: Path) -> Any:
     try:
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise
     except (json.JSONDecodeError, OSError) as error:
@@ -69,7 +113,7 @@ def payload(argument: str | None, stdin_text: str | None = None) -> Any:
             raise UsageError("expected a JSON argument, a path to a JSON file, or JSON on stdin")
         text = stdin_text
     elif not argument.lstrip().startswith(("{", "[")) and Path(argument).is_file():
-        text = Path(argument).read_text()
+        text = Path(argument).read_text(encoding="utf-8")
     else:
         text = argument
     try:
