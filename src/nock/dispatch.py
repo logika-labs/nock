@@ -131,7 +131,7 @@ class Dispatcher:
             Sessions(self.project).ingest(transcript)
         denied = denials(output.raw)
         if denied:
-            with output.log.open("a") as log:
+            with output.log.open("a", encoding="utf-8") as log:
                 log.write("".join(f"nock: Claude Code refused {line}\n" for line in denied))
         return Session(
             session, output.run, output.code, final_result(output.raw), output.log, denied
@@ -190,7 +190,7 @@ class Dispatcher:
             return brief, ()
         path = self.project.local / "briefs" / f"{session}.md"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(brief)
+        path.write_text(brief, encoding="utf-8")
         return (
             f"Your brief is {len(brief.encode())} bytes, too long for a command line: read {path} in full before anything else.",
             (f"Read(/{path.resolve()})",),

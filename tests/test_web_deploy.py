@@ -27,7 +27,7 @@ def load() -> ModuleType:
 
 
 DEPLOY = load()
-CADDY_SITE = (WEB / "nock.dev.caddy").read_text()
+CADDY_SITE = (WEB / "nock.dev.caddy").read_text(encoding="utf-8")
 
 
 class Box:
@@ -49,7 +49,8 @@ class Box:
             stub = stubs / tool
             stub.write_text(
                 f'#!/bin/sh\necho "{tool} $*" >> {self.log}\n'
-                f'[ "{tool}" != caddy ] || [ ! -e {self.refuse} ]\n'
+                f'[ "{tool}" != caddy ] || [ ! -e {self.refuse} ]\n',
+                encoding="utf-8",
             )
             stub.chmod(0o755)
         self.path = f"{stubs}:{os.environ['PATH']}"
@@ -59,6 +60,7 @@ class Box:
             ["sh", "-c", script],
             capture_output=True,
             text=True,
+            encoding="utf-8",
             check=False,
             env={**os.environ, "PATH": self.path},
         )
@@ -68,8 +70,8 @@ class Box:
     ) -> subprocess.CompletedProcess[str]:
         staged = self.local / name
         (staged / "docs").mkdir(parents=True)
-        (staged / "index.html").write_text(text)
-        (staged / "docs" / "index.html").write_text("docs")
+        (staged / "index.html").write_text(text, encoding="utf-8")
+        (staged / "docs" / "index.html").write_text("docs", encoding="utf-8")
         tarball = self.local / f"{name}.tar.gz"
         subprocess.run(["tar", "-C", str(self.local), "-czf", str(tarball), name], check=True)
         shutil.rmtree(staged)
@@ -85,10 +87,10 @@ class Box:
         )
 
     def served(self) -> str:
-        return (self.sites / "nock.dev" / "current" / "index.html").read_text()
+        return (self.sites / "nock.dev" / "current" / "index.html").read_text(encoding="utf-8")
 
     def calls(self) -> list[str]:
-        return self.log.read_text().splitlines() if self.log.exists() else []
+        return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
 
 
 def test_a_release_installs_the_caddy_site_once_and_switches_current(tmp_path: Path) -> None:
@@ -96,7 +98,7 @@ def test_a_release_installs_the_caddy_site_once_and_switches_current(tmp_path: P
     first = box.release("20261101T000000Z-a", "first")
     assert first.returncode == 0, first.stderr
     assert box.served() == "first"
-    assert (box.caddy / "nock.dev.caddy").read_text() == CADDY_SITE
+    assert (box.caddy / "nock.dev.caddy").read_text(encoding="utf-8") == CADDY_SITE
     assert box.calls() == [
         "caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile",
         "systemctl reload caddy.service",
@@ -118,7 +120,7 @@ def test_a_caddy_site_caddy_refuses_is_taken_back_and_nothing_switches(tmp_path:
     box.refuse.touch()
     refused = box.release("20261102T000000Z-b", "second", CADDY_SITE + "broken {\n")
     assert refused.returncode == 1 and "Caddy refuses the new site" in refused.stderr
-    assert (box.caddy / "nock.dev.caddy").read_text() == CADDY_SITE
+    assert (box.caddy / "nock.dev.caddy").read_text(encoding="utf-8") == CADDY_SITE
     assert box.served() == "first"
     assert box.calls()[-1].startswith("caddy validate")
 
@@ -131,12 +133,12 @@ def test_a_standby_gets_the_release_with_caddys_site_kept_aside_for_a_takeover(
     released = box.release("20261101T000000Z-a", "first")
     assert released.returncode == 0, released.stderr
     assert box.served() == "first"
-    assert (box.sites / "nock.dev" / "nock.dev.caddy").read_text() == CADDY_SITE
+    assert (box.sites / "nock.dev" / "nock.dev.caddy").read_text(encoding="utf-8") == CADDY_SITE
     assert list(box.caddy.iterdir()) == [] and box.calls() == []
     # Promoted, the box is no standby: the next release installs the site and reloads Caddy.
     box.standby_signal.unlink()
     assert box.release("20261102T000000Z-b", "second").returncode == 0
-    assert (box.caddy / "nock.dev.caddy").read_text() == CADDY_SITE
+    assert (box.caddy / "nock.dev.caddy").read_text(encoding="utf-8") == CADDY_SITE
     assert box.calls()[-1] == "systemctl reload caddy.service"
 
 
@@ -191,6 +193,7 @@ def test_the_release_is_staged_from_the_committed_tree_and_switched_last(tmp_pat
         check=True,
         capture_output=True,
         text=True,
+        encoding="utf-8",
     ).stdout.split()
     assert "20261105T120000Z-abc/index.html" in listed
     assert not [name for name in listed if Path(name).name.startswith("._")]
@@ -205,7 +208,12 @@ def test_a_release_ships_the_videos_the_pages_play_and_names_the_ones_not_render
     staged = tmp_path / "release" / "20261105T120000Z-abc"
     DEPLOY.stage(staged)
     played = sorted(
-        set(re.findall(r'<source src="/videos/([^"]+)"', (staged / "index.html").read_text()))
+        set(
+            re.findall(
+                r'<source src="/videos/([^"]+)"',
+                (staged / "index.html").read_text(encoding="utf-8"),
+            )
+        )
     )
     assert played == [f"{name}.{kind}" for name in ("reflection",) for kind in ("mp4", "webm")]
     renders = tmp_path / "renders"
@@ -224,14 +232,14 @@ def test_a_release_ships_the_videos_the_pages_play_and_names_the_ones_not_render
 def test_a_closed_site_is_the_coming_soon_page_and_the_legal_pages(tmp_path: Path) -> None:
     staged = tmp_path / "release" / "20261105T120000Z-abc"
     DEPLOY.stage(staged)
-    terms = (staged / "terms" / "index.html").read_text()
+    terms = (staged / "terms" / "index.html").read_text(encoding="utf-8")
     DEPLOY.close(staged)
     assert sorted(entry.name for entry in staged.iterdir()) == sorted(DEPLOY.OPEN_WHILE_CLOSED)
-    assert (staged / "terms" / "index.html").read_text() == terms
+    assert (staged / "terms" / "index.html").read_text(encoding="utf-8") == terms
     assert (staged / "privacy" / "index.html").is_file() and (
         staged / "fonts" / "OFL.txt"
     ).is_file()
-    home = (staged / "index.html").read_text()
+    home = (staged / "index.html").read_text(encoding="utf-8")
     assert "<title>nock — coming soon</title>" in home
     assert '<h1 id="coming-soon-title">Coming soon</h1>' in home
     assert "<p>A self-improving toolbox for coding agents.</p>" in home

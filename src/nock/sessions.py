@@ -366,7 +366,7 @@ class Sessions:
     def note_dispatch(self, session: str, role: str) -> None:
         path = self.project.local / "dispatched" / f"{session}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"role": role}))
+        path.write_text(json.dumps({"role": role}), encoding="utf-8")
 
     def role(self, session: str, entrypoint: str | None) -> str:
         """The role nock dispatched it as, else headless or interactive."""
