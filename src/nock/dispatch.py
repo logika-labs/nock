@@ -113,6 +113,18 @@ SEATS = {
     # The studio's Ask: answers the owner's question from the topics, the code
     # and its history, in its last message; changes nothing.
     "asker": Seat(READING, (nock("search"), nock("docs"), *GIT_READING), GIT_WRITING, READS),
+    # The studio's chat: talks with the owner, reading what the asker reads;
+    # changes nothing.
+    "chatter": Seat(READING, (nock("search"), nock("docs"), *GIT_READING), GIT_WRITING, READS),
+    # The studio's Tidy up: puts the topics in order by writing events in the
+    # store (states, statuses, priorities, descriptions; never a verdict),
+    # which land as one commit when it ends.
+    "tidier": Seat(
+        (*READING, "Write", "Edit"),
+        (nock("search"), nock("docs"), *GIT_READING),
+        GIT_WRITING,
+        WRITES,
+    ),
     # A reflection round the owner started from the studio: its lead runs
     # `nock reflect NAME`, dispatches the round's own subagents and submits;
     # nock's reading commands, the checks and the tests, edits in the project.

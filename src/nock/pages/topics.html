@@ -19,6 +19,7 @@
   <div id="topics-modal"></div>
   <div class="tip" id="topics-tip" role="tooltip" hidden></div>
   <div id="topics-lightbox"></div>
+  <div id="topics-global" data-everywhere></div>
 </div>
 <script>
 // The topics tab (its look is pages/topics.css): `GET /api/topics` every topic with its items and
@@ -78,6 +79,7 @@
     pencil: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.75 4.25 15.75 7.25 7.5 15.5H4.5v-3zM11 6l3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
   };
 
+  const BROOM = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.5 2.5 9.7 9.2M6.2 9.4l5.6 3.2-1.1 2c-.9 1.6-2.6 2.6-4.4 2.6H3.4l.6-1.4M6.2 9.4l-1 1.8c-.6 1.1-1.3 2.5-1.8 3.9M6.2 9.4c.9-1.6 2.8-2.1 4.3-1.3l.2.1c1.5.9 2 2.8 1.1 4.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.3 13.4 6.4 15M9.6 14 9 15.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
   const REPLY = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5 3.5 9.5 8 14M3.5 9.5H11c3 0 5.5 2.3 5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   // --- time: short, "21m", "3h", "2d" -------------------------------------------------------------
@@ -568,10 +570,10 @@
 
   // The field the chat writes in, with its files; closed while the agent answers. Unsent notes go
   // with the next message: the field says how many.
-  function composer(key, waiting, unsent = 0) {
+  function composer(key, waiting, unsent = 0, frozen = { data: "withdraw", label: "Withdraw it, to edit" }) {
     // Waiting, the button takes the message back to edit (stopping an answer under way).
     const button = waiting
-      ? `<button type="button" class="send" data-withdraw="${escape(key)}" aria-label="Withdraw it, to edit" title="Withdraw it, to edit">${ICONS.cancel}</button>`
+      ? `<button type="button" class="send" data-${frozen.data}="${escape(key)}" aria-label="${escape(frozen.label)}" title="${escape(frozen.label)}">${ICONS.cancel}</button>`
       : `<button type="button" class="send" data-send="${escape(key)}" aria-label="Send" title="Send">${ICONS.send}</button>`;
     const clip = `<button type="button" class="tool" data-attach="${escape(key)}" ${waiting ? "disabled" : ""} aria-label="Attach files" title="${waiting ? "Waiting for the agent's answer" : "Attach files (or drop them here)"}">${ICONS.clip}</button>`;
     const placeholder = waiting ? "Waiting for the agent's answer" : unsent ? `Write to the agent: your ${unsent} ${unsent === 1 ? "note goes" : "notes go"} with it` : "Write to the agent";
@@ -1270,7 +1272,7 @@
   // to its topic, and Stop.
   function drawWorking() {
     const toast = document.getElementById("working");
-    const working = (state.front?.working || []).filter(run => run.kind !== "ask");
+    const working = (state.front?.working || []).filter(run => !["ask", "chat"].includes(run.kind));
     const run = working[0];
     toast.hidden = !run;
     if (!run) return;
@@ -1436,6 +1438,7 @@
   }
 
   async function send(key) {
+    if (key === GLOBAL) { sendGlobal(); return; }
     const written = (state.drafts.get(`reply:${key}`) || "").trim();
     const files = state.attached.get(key) || [];
     if (!written && !files.length) return;
@@ -1626,6 +1629,9 @@
     if (state.menu && !target.closest(".select")) { state.menu = null; draw(); if (!target.closest("button")) return; }
     if (state.reveal !== null && !target.closest(".path-anchor")) { state.reveal = null; draw(); if (!target.closest("button")) return; }
     if (state.hint && !target.closest(".tidy-anchor")) { state.hint = null; draw(); if (!target.closest("button")) return; }
+    if (state.tidying && !target.closest(".tidy-anchor")) { state.tidying = false; draw(); if (!target.closest("button")) return; }
+    const globally = target.closest("[data-global]");
+    if (globally) { globalAction(globally); return; }
     const sifting = target.closest("[data-sift]");
     if (sifting) { siftAction(sifting); return; }
     const hinting = target.closest("[data-round]");
@@ -1724,6 +1730,7 @@
   });
   root.addEventListener("input", event => {
     const field = event.target;
+    if (field.matches("[data-chat-search]")) { talk.search = field.value; if (!talk.search.trim()) talk.found = null; findChats(); return; }
     if (field.id === "topics-input") { if (state.mode === "search") { state.search = field.value; find(true); } draw(); return; }
     if (field.dataset.round === "threshold") return;
     if (field.dataset.draft) { state.drafts.set(field.dataset.draft, field.value); grow(field); caret(field); }
@@ -1905,7 +1912,7 @@
     }
   });
 
-  // --- the filters beside the bar, and the rounds due ---------------------------------------------
+  // --- the filters beside the bar, the rounds due, and Tidy up ---------------------------------------------
 
   // One filter at a time, with the search: what needs the owner (open proposals, a review not yet
   // done, answers they have not seen), what waits on an agent (the owner wrote last), what is to do
@@ -1926,6 +1933,7 @@
   state.closed = stored("nock.work.closed", "") === "1";
   // Assets as a grid of cards or a list of rows: kept per browser.
   state.layout = stored("nock.topics.layout", "grid") === "list" ? "list" : "grid";
+  state.tidying = false;
 
   // What a topic shows under the filters: its items that pass, or null to leave it out.
   function sifted(topic, sift = state.sift, closed = state.closed) {
@@ -1965,17 +1973,33 @@
     const closedCount = state.topics.filter(topic => CLOSED_STATES.includes(topic.state)).length
       + state.topics.flatMap(topic => topic.items).filter(item => item.status === "rejected").length;
     const closed = `<button type="button" class="chip closed" data-sift="closed" data-key="sift:closed" aria-pressed="${state.closed}" title="${state.closed ? "Hide" : "Show"} done and abandoned topics, and rejected proposals">Show closed <span class="count">${closedCount}</span></button>`;
-    studio.morph($("topics-sift"), `<div class="chips" role="group" aria-label="Filter" data-key="sifts">${chips}${closed}</div>${roundHint()}`);
+    const confirm = state.tidying ? `<div class="tidy-confirm" role="dialog" aria-label="Tidy up" data-key="tidy-confirm">
+        <p><strong>Tidy up sends an agent to put the topics in order.</strong> It sets each topic's state from what is there (done, abandoned, in review), puts the open ones in the order they need you, a reason in each status, and rewrites a description that drifted. It never gives a verdict.</p>
+        <p>You watch it in the chat. Everything lands as one commit, which Undo there reverts.</p>
+        <div class="buttons"><button type="button" class="button secondary" data-sift="tidy-cancel">Cancel</button><button type="button" class="button primary" data-sift="tidy-go">Tidy up</button></div></div>` : "";
+    const tidy = `<span class="tidy-anchor" data-key="tidy"><button type="button" class="tidy" data-sift="tidy" aria-expanded="${state.tidying}" title="Send an agent to tidy the topics: their states, their order, their descriptions">${BROOM}<span>Tidy up</span></button>${confirm}</span>`;
+    studio.morph($("topics-sift"), `<div class="chips" role="group" aria-label="Filter" data-key="sifts">${chips}${closed}</div>${roundHint()}${tidy}`);
   }
   function siftAction(button) {
     const what = button.dataset.sift;
     if (what === "closed") { state.closed = !state.closed; store("nock.work.closed", state.closed ? "1" : null); }
+    else if (what === "tidy") { state.tidying = !state.tidying; state.hint = null; }
+    else if (what === "tidy-cancel") state.tidying = false;
+    else if (what === "tidy-go") { state.tidying = false; tidyUp(); }
     else if (SIFTS[what]) { state.sift = what; store("nock.work.sift", what === "all" ? null : what); }
     draw();
   }
+  // Tidy up: its chat opens in the global chat, where it ends with its commit and Undo.
+  async function tidyUp() {
+    let started;
+    try { started = await api("/api/chat/tidy", {}); } catch (error) { studio.toast(error.message); return; }
+    talk.id = started.id; talk.chat = started; talk.listing = false; talk.list = null;
+    store("nock.chat.current", talk.id);
+    openGlobal(true);
+  }
   async function roundAction(button) {
     const { round: what, name } = button.dataset;
-    if (what === "open") { state.hint = state.hint === name ? null : name; draw(); return; }
+    if (what === "open") { state.hint = state.hint === name ? null : name; state.tidying = false; draw(); return; }
     if (what === "threshold") return;
     state.hint = null;
     try {
@@ -1985,6 +2009,228 @@
     } catch (error) { studio.toast(error.message); }
     await reload();
   }
+
+
+  // --- the global chat: a headless agent in the project, from the button beside the settings ---------
+
+  // It floats under its button, or is pinned to the right half of the screen (kept per browser), on
+  // every tab: the panel is the topics tab's, so it writes with the same composer as every chat. A
+  // new chat starts empty, titled by its first words; the list holds every chat, any of them
+  // continued. The agent's words come in as it writes (`GET /api/chat/ID`, often while it answers).
+  // A Tidy up chat ends with its summary and Undo.
+  const GLOBAL = "global";
+  const talk = {
+    open: stored("nock.chat.open", "") === "1", pinned: stored("nock.chat.pinned", "") === "1",
+    id: stored("nock.chat.current", "") || null, chat: null, list: null, listing: false, raw: "", timer: null, follow: true,
+    // The Chats list's search, as the topics': the chats holding every word (`GET chat/search/QUERY`),
+    // the words marked; until the first answer comes, every chat.
+    search: "", found: null,
+  };
+  const searchWords = () => talk.search.toLowerCase().split(/\s+/).filter(Boolean);
+  async function findChats() {
+    const query = talk.search.trim();
+    if (!query) { talk.found = null; drawGlobal(); return; }
+    let answer;
+    try { answer = await (await fetch(`/api/chat/search/${encodeURIComponent(query)}`)).json(); } catch { return; }
+    if (talk.search.trim() !== query) return;
+    talk.found = new Set(answer.chats);
+    drawGlobal();
+  }
+  const CHAT_ICONS = {
+    list: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5.5h12M4 10h12M4 14.5h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    add: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    pin: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5h13v11h-13zM11.5 4.5v11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+    close: ICONS.cancel,
+    search: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m12.75 12.75 3.75 3.75" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  };
+  const ranOf = activity => activity?.length ? `<details class="ran"><summary>Ran ${activity.length} ${activity.length === 1 ? "command" : "commands"}</summary><ol>${activity.map(line => `<li><code>${escape(line)}</code></li>`).join("")}</ol></details>` : "";
+
+  function globalMessages(chat) {
+    const said = chat.messages.map(entry => ({ ...entry, attachments: (entry.attachments || []).map(file => ({ ...file, address: `/api/chat/file/${encodeURIComponent(chat.id)}/${file.path.split("/").map(encodeURIComponent).join("/")}` })) })).map((entry, index) => `<div class="message ${entry.author}" data-key="said:${index}">
+        ${entry.text ? `<div class="context">${markdown(entry.text)}</div>` : ""}${carried(GLOBAL, entry)}${entry.author === "agent" ? ranOf(entry.activity) : ""}
+        ${entry.problem ? `<p class="problem">${escape(entry.problem === "stopped" ? "Stopped." : entry.problem)}</p>` : ""}
+        <span class="when">${time(entry.moment)}</span></div>`).join("");
+    const live = chat.live;
+    const working = live ? `<div class="message agent live" data-key="live">${live.text ? `<div class="context">${markdown(live.text)}</div>` : ""}
+        <p class="working"><span class="spinner" aria-hidden="true"></span><span>${live.doing ? `<code>${escape(live.doing)}</code>` : live.text ? "Writing…" : "Thinking…"}</span></p>
+        ${ranOf(live.activity)}</div>` : "";
+    // The owner's last message got no answer: the studio stopped while the agent wrote.
+    const lost = !live && chat.messages.length && chat.messages[chat.messages.length - 1].author === "owner"
+      ? '<p class="nothing" data-key="lost">No answer came: the studio stopped while the agent wrote. Write again.</p>' : "";
+    return said + working + lost;
+  }
+  function tidyFoot(chat) {
+    if (chat.running) return `<div class="tidy-foot" data-key="foot"><span>Tidying… your changes land as one commit.</span><button type="button" class="button secondary" data-global="stop">Stop</button></div>`;
+    const done = chat.tidy || {};
+    const short = sha => `<code>${escape(sha.slice(0, 8))}</code>`;
+    const said = done.reverted ? `Undone: ${short(done.reverted)} reverts ${short(done.commit)}.`
+      : done.commit ? `Committed as ${short(done.commit)}.` : done.problem ? escape(done.problem) : "Nothing changed: nothing to commit.";
+    const undo = done.commit && !done.reverted ? '<button type="button" class="button primary" data-global="undo">Undo</button>' : "";
+    return `<div class="tidy-foot" data-key="foot"><span>${said}</span>${undo}</div>`;
+  }
+  function globalList() {
+    const kept = (talk.list || []).filter(row => !talk.search.trim() || !talk.found || talk.found.has(row.id));
+    const rows = kept.map(row => `<button type="button" class="chat-row${row.id === talk.id ? " current" : ""}" data-global="pick" data-id="${escape(row.id)}" data-key="row:${escape(row.id)}">
+        <span class="title">${row.kind === "tidy" ? `<span class="broom" aria-label="Tidy up">${BROOM}</span>` : ""}<span class="name">${escape(row.title)}</span>${row.running ? ' <span class="spinner" aria-hidden="true"></span>' : ""}</span>
+        <span class="when">${time(row.updated)}</span>
+        <span class="summary">${escape(row.summary)}</span></button>`).join("");
+    const none = talk.list?.length ? '<p class="nothing">No chat holds that.</p>' : '<p class="nothing">No chats yet.</p>';
+    return `<div class="chat-list" data-key="list">${talk.list === null ? '<p class="nothing">…</p>' : rows || none}</div>`;
+  }
+  function globalPanel() {
+    if (!talk.open) return "";
+    const chat = talk.id && talk.chat?.id === talk.id ? talk.chat : null;
+    // Listing, a search over the chats where the title was; a new chat, untitled until named, shows none.
+    const middle = talk.listing
+      ? `<span class="chat-search search" data-key="chat-search">${CHAT_ICONS.search}<input type="search" data-chat-search placeholder="Search chats" aria-label="Search chats" autocomplete="off" spellcheck="false"></span>`
+      : `<span class="label" data-key="chat-title" title="${escape(chat?.summary || "")}">${escape(chat?.title || (chat?.messages[0]?.text || "").split(/\s+/).join(" ").slice(0, 60))}</span>`;
+    const head = `<div class="chat-head">
+        <button type="button" class="head-button" data-global="list" aria-pressed="${talk.listing}" aria-label="Previous chats" title="Previous chats">${CHAT_ICONS.list}</button>
+        ${middle}
+        <button type="button" class="head-button new" data-global="new" aria-label="New chat" title="New chat">${CHAT_ICONS.add}<span>New chat</span></button>
+        <button type="button" class="head-button" data-global="pin" aria-pressed="${talk.pinned}" aria-label="${talk.pinned ? "Unpin" : "Pin to the right"}" title="${talk.pinned ? "Unpin: float it again" : "Pin it to the right half"}">${CHAT_ICONS.pin}</button>
+        <button type="button" class="head-button" data-global="close" aria-label="Close the chat" title="Close (Esc)">${CHAT_ICONS.close}</button></div>`;
+    let body;
+    if (talk.listing) body = globalList();
+    else if (!chat && talk.id) body = '<div class="messages" data-log="global"><p class="nothing">…</p></div>';
+    else body = `<div class="messages" data-log="global">${chat ? globalMessages(chat) : '<p class="nothing" data-key="hello">Ask the agent anything about the project: it reads the topics, the code and its history, and answers here.</p>'}</div>`;
+    const foot = talk.listing ? "" : chat?.kind === "tidy" ? tidyFoot(chat)
+      : composer(GLOBAL, !!chat?.running, 0, { data: "global-stop", label: "Stop the answer" });
+    const drops = !talk.listing && chat?.kind !== "tidy" && !chat?.running;
+    return `<aside class="chat global${talk.pinned ? " pinned" : ""}${state.dropping === GLOBAL ? " dropping" : ""}" data-key="chat:global"${drops ? ` data-drop="${GLOBAL}"` : ""} aria-label="Chat with the agent">${head}${body}${foot}
+      <div class="drop-veil" aria-hidden="true"><span>Drop to attach</span></div></aside>`;
+  }
+  function drawGlobal() {
+    const place = $("topics-global");
+    const log = place.querySelector('[data-log="global"]');
+    // Following the newest words unless the owner scrolled up to read.
+    if (log) talk.follow = log.scrollTop + log.clientHeight >= log.scrollHeight - 24;
+    studio.morph(place, globalPanel());
+    const field = place.querySelector("[data-chat-search]");
+    if (field && document.activeElement !== field && field.value !== talk.search) field.value = talk.search;
+    const list = place.querySelector(".chat-list");
+    if (list) markWords(list, searchWords());
+    placeGlobal();
+    document.documentElement.classList.toggle("chat-pinned", talk.open && talk.pinned);
+    const button = document.getElementById("chat-button");
+    if (button) {
+      button.setAttribute("aria-expanded", String(talk.open));
+      button.classList.toggle("running", !!talk.chat?.running || !!talk.list?.some(row => row.running));
+    }
+    const shown = place.querySelector('[data-log="global"]');
+    if (shown && (talk.follow || shown !== log)) shown.scrollTop = shown.scrollHeight;
+    restoreDrafts();
+  }
+
+  async function loadGlobal() {
+    clearTimeout(talk.timer);
+    if (!talk.open) return;
+    try {
+      const [chat, list] = await Promise.all([
+        talk.id ? fetch(`/api/chat/${encodeURIComponent(talk.id)}`).then(response => response.ok ? response.json() : null) : null,
+        talk.listing || talk.list === null || talk.list.some(row => row.running) ? fetch("/api/chat").then(response => response.json()) : null,
+      ]);
+      if (talk.id && chat === null) { talk.id = null; store("nock.chat.current", null); }
+      const raw = JSON.stringify([chat, list]);
+      if (raw !== talk.raw) {
+        talk.raw = raw;
+        talk.chat = chat;
+        if (list) talk.list = list.chats;
+        drawGlobal();
+      }
+    } catch { /* the studio is gone: the tab says so */ }
+    const busy = talk.chat?.running || talk.list?.some(row => row.running);
+    talk.timer = setTimeout(loadGlobal, busy ? 350 : 3000);
+  }
+  function openGlobal(shown) {
+    talk.open = shown;
+    store("nock.chat.open", shown ? "1" : null);
+    if (shown && !talk.chat?.running && !(talk.chat?.kind === "tidy")) state.focus = `reply:${GLOBAL}`;
+    drawGlobal();
+    if (shown) { talk.raw = ""; loadGlobal(); } else clearTimeout(talk.timer);
+  }
+  async function sendGlobal() {
+    const written = (state.drafts.get(`reply:${GLOBAL}`) || "").trim();
+    const files = state.attached.get(GLOBAL) || [];
+    if ((!written && !files.length) || talk.chat?.running) return;
+    if (files.some(file => file.uploading)) { studio.toast("Still uploading: send once the files are up."); return; }
+    let shown;
+    const body = { ...(talk.id ? { id: talk.id } : {}), text: written, ...(files.length ? { attachments: files.map(file => file.token) } : {}) };
+    try { shown = await api("/api/chat/send", body); } catch (error) { studio.toast(error.message); return; }
+    for (const file of files) if (file.preview?.startsWith("blob:")) URL.revokeObjectURL(file.preview);
+    state.attached.delete(GLOBAL);
+    state.drafts.delete(`reply:${GLOBAL}`);
+    talk.id = shown.id; talk.chat = shown; talk.follow = true;
+    store("nock.chat.current", talk.id);
+    drawGlobal();
+    talk.raw = "";
+    loadGlobal();
+  }
+  async function globalAction(button) {
+    const what = button.dataset.global;
+    if (what === "close") { openGlobal(false); return; }
+    if (what === "pin") { talk.pinned = !talk.pinned; store("nock.chat.pinned", talk.pinned ? "1" : null); drawGlobal(); return; }
+    if (what === "list") {
+      talk.listing = !talk.listing; talk.raw = ""; talk.search = ""; talk.found = null;
+      drawGlobal(); loadGlobal();
+      if (talk.listing) $("topics-global").querySelector("[data-chat-search]")?.focus();
+      return;
+    }
+    if (what === "new") {
+      talk.id = null; talk.chat = null; talk.listing = false; talk.list = null;
+      store("nock.chat.current", null);
+      state.focus = `reply:${GLOBAL}`;
+      drawGlobal(); loadGlobal();
+      return;
+    }
+    if (what === "pick") {
+      const picked = button.dataset.id;
+      talk.id = picked; talk.listing = false; talk.chat = null; talk.follow = true;
+      store("nock.chat.current", picked);
+      drawGlobal(); talk.raw = ""; loadGlobal();
+      return;
+    }
+    if (what === "stop" && talk.id) { api("/api/chat/stop", { id: talk.id }).catch(error => studio.toast(error.message)); return; }
+    if (what === "undo" && talk.id) {
+      try { talk.chat = await api("/api/chat/undo", { id: talk.id }); studio.toast("Tidy up undone."); } catch (error) { studio.toast(error.message); }
+      reload(); drawGlobal();
+    }
+  }
+  // Floating, it hangs under the band with its button while the band is in sight, then from the top.
+  function placeGlobal() {
+    const band = document.querySelector(".band");
+    // Well over the band's foot, nearer its button.
+    const below = band ? band.getBoundingClientRect().bottom - 26 : 16;
+    $("topics-global").style.setProperty("--chat-top", `${Math.max(16, below)}px`);
+  }
+  addEventListener("scroll", placeGlobal, { passive: true });
+  addEventListener("resize", placeGlobal);
+  root.addEventListener("click", event => {
+    const stopping = event.target.closest("[data-global-stop]");
+    if (stopping && talk.id) api("/api/chat/stop", { id: talk.id }).catch(error => studio.toast(error.message));
+  });
+  document.getElementById("chat-button")?.addEventListener("click", () => openGlobal(!talk.open));
+  // Off the topics tab the tab's keys are off; the chat's field keeps its own.
+  $("topics-global").addEventListener("keydown", event => {
+    if (state.shown || !event.target.dataset?.draft) return;
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); sendGlobal(); }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    if (state.tidying) { state.tidying = false; draw(); return; }
+    // In the Chats list's search, Escape empties it first.
+    if (event.target.matches?.("[data-chat-search]") && event.target.value) { event.target.value = ""; talk.search = ""; talk.found = null; drawGlobal(); return; }
+    if (talk.open && event.target.closest?.("#topics-global")) openGlobal(false);
+  });
+  // A Tidy up or an Address my comments that ends changes the topics: the list is read again.
+  let tidied = null;
+  setInterval(() => {
+    const running = !!talk.chat?.running;
+    if (tidied && !running) reload();
+    tidied = ["tidy", "address"].includes(talk.chat?.kind) && running ? talk.chat.id : null;
+  }, 1000);
+  drawGlobal();
+  if (talk.open) loadGlobal();
 
   // The work-under-way toast (after this tab in the page): Open goes to its topic, Stop stops it.
   document.addEventListener("click", event => {

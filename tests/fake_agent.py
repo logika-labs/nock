@@ -11,6 +11,8 @@ or a stock one; `nothing` hands back nothing). As the studio's answerer it
 thinks, runs a search, and answers in the task's chat (FAKE_ANSWER_TEXT, or
 what it heard), holding its answer until FAKE_GATE exists; it resumes only a
 session whose transcript is there, as Claude Code does. As the studio's
+chatter it answers what it heard; as its tidier it puts the first topic
+first. As the studio's
 asker it answers in its last message (FAKE_ANSWER, or a stock one). As a round's
 reflector it starts the round it was asked to run and says so. FAKE_LOG
 collects what each was asked."""
@@ -177,6 +179,10 @@ def main() -> int:
         return reflector(session, prompt)
     if os.environ.get("NOCK_ROLE") == "asker":
         return asker(session, prompt)
+    if os.environ.get("NOCK_ROLE") == "chatter":
+        return chatter(session, prompt, resumed)
+    if os.environ.get("NOCK_ROLE") == "tidier":
+        return tidier(session, prompt)
     raise SystemExit(f"no seat for role {os.environ.get('NOCK_ROLE')!r}")
 
 
@@ -273,6 +279,55 @@ def asker(session: str, prompt: str) -> int:
     if given == "slow":
         time.sleep(60)
     text = given or "Orders live in SQLite: [orders/sqlite]. Nothing else bears on it."
+    say(text)
+    finish(text)
+    return 0
+
+
+def chatter(session: str, prompt: str, resumed: bool) -> int:
+    """The studio's chat: answers what it heard (FAKE_ANSWER_TEXT, or "You
+    said: …"), holding its answer until FAKE_GATE exists; resumed, the prompt
+    is the owner's message alone."""
+    if resumed and not transcript_of(session).is_file():
+        print(f"No conversation found with session ID: {session}", file=sys.stderr, flush=True)
+        return 1
+    heard = prompt if resumed else prompt.split("<message>\n", 1)[1].split("\n</message>", 1)[0]
+    write_transcript(session, prompt)
+    tool = {
+        "type": "tool_use",
+        "id": "t1",
+        "name": "Bash",
+        "input": {"command": ".nock/nock search orders"},
+    }
+    print(json.dumps({"type": "assistant", "message": {"content": [tool]}}), flush=True)
+    run(".nock/nock", "search", "orders")
+    gate = os.environ.get("FAKE_GATE")
+    if gate:
+        deadline = time.monotonic() + 30
+        while not Path(gate).exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+    text = os.environ.get("FAKE_ANSWER_TEXT") or f"You said: {heard}"
+    say(text)
+    finish(text)
+    return 0
+
+
+def tidier(session: str, prompt: str) -> int:
+    """Tidy up: puts the first topic first, in one state event (none, nothing)."""
+    assert "# Tidy up the topics" in prompt, prompt[:400]
+    write_transcript(session, prompt)
+    topics = Path(".nock/shared/topics").resolve()
+    names = (
+        sorted(path.name for path in topics.iterdir() if path.is_dir()) if topics.is_dir() else []
+    )
+    if not names:
+        finish("Nothing to tidy.")
+        return 0
+    first = names[0]
+    record = {"kind": "state", "priority": 1, "status": "first: the most open"}
+    written = act(["write", str(topics / first / "events" / "tidy.json"), json.dumps(record)])
+    assert written.returncode == 0, "the tidier may write the store"
+    text = f"Put {first} first.\n\n- {first}: priority 1"
     say(text)
     finish(text)
     return 0

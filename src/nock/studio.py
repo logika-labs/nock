@@ -31,6 +31,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+from nock.chats import Chats
 from nock.configuration import with_table_settings
 from nock.errors import ConflictError, Error, NotFoundError, UsageError
 from nock.inbox import listeners
@@ -176,6 +177,7 @@ class Api:
         self.topics = Topics(project)
         self.runs = runs
         self.uploads = Uploads(project)
+        self.chats = Chats(project, runs)
 
     # --- reading ------------------------------------------------------------------
 
@@ -228,6 +230,15 @@ class Api:
             return self.settings()
         if parts == ["ask"]:
             return {"ask": self.runs.asked()}
+        if parts == ["chat"]:
+            return {"chats": self.chats.listing()}
+        if parts[:2] == ["chat", "search"] and len(parts) == 3:
+            return {"chats": self.chats.search(parts[2])}
+        if parts[:2] == ["chat", "file"] and len(parts) >= 4:
+            path = "/".join(parts[3:])
+            return Raw(self.chats.attachment(parts[2], path), path)
+        if parts[:1] == ["chat"] and len(parts) == 2:
+            return self.chats.shown(parts[1])
         raise NotFoundError("no such page")
 
     def front(self) -> dict[str, Any]:
@@ -460,6 +471,22 @@ class Api:
             if asked and asked.get("running"):
                 self.runs.halt("ask", "studio")
             return {"ask": self.runs.asked()}
+        if parts == ["chat", "send"]:
+            tokens = body.get("attachments") or []
+            files = [self.uploads.path(token) for token in tokens]
+            identifier = body.get("id")
+            shown = self.chats.send(
+                str(identifier) if identifier else None, text(body, "text", required=False), files
+            )
+            for token in tokens:
+                shutil.rmtree(self.uploads.directory / token, ignore_errors=True)
+            return shown
+        if parts == ["chat", "stop"]:
+            return self.chats.stop(text(body, "id"))
+        if parts == ["chat", "tidy"]:
+            return self.chats.tidy()
+        if parts == ["chat", "undo"]:
+            return self.chats.undo(text(body, "id"))
         if parts == ["withdraw"]:
             return self.withdraw(text(body, "topic"))
         if parts == ["answer"]:
