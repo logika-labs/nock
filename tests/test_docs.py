@@ -224,9 +224,9 @@ def test_every_shipped_round_and_subround_has_its_lead_s_brief_and_one_for_each_
 
 
 def test_a_brief_is_printed_whole_however_long(project: Project) -> None:
-    printed = nock(project.root, "docs", "reflection.logika.instrument")
+    printed = nock(project.root, "docs", "guide.reflection")
     assert printed.returncode == 0, printed.stderr
-    article = Docs().find("reflection.logika.instrument").article  # pyright: ignore[reportOptionalMemberAccess]
+    article = Docs().find("guide.reflection").article  # pyright: ignore[reportOptionalMemberAccess]
     assert len(article) > 8000 and printed.stdout.strip() == article
 
 
