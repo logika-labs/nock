@@ -524,12 +524,19 @@
         <span class="when">${time(entry.moment)}</span></div>`;
     }).join("");
     const unsent = topic.notes.filter(note => !note.sent && note.text).length;
-    const answering = shown.answering ? `<div class="address-now working" data-key="address-now"><span class="spinner" aria-hidden="true"></span><span>An agent is answering…</span></div>` : "";
+    const answering = shown.answering ? `<div class="address-now working" data-key="address-now"><span class="spinner" aria-hidden="true"></span><span>An agent is answering…</span></div>`
+      : shown.pending ? addressNow(key) : "";
     const loading = topic.whole ? "" : '<p class="nothing">…</p>';
     return `<aside class="chat${state.dropping === key ? " dropping" : ""}" data-key="chat:${escape(key)}" data-drop="${escape(key)}" aria-label="Chat"><div class="chat-head"><span class="label">Chat</span></div>
       <div class="messages" data-log="${escape(key)}">${loading || messages || '<p class="nothing">Nothing said yet.</p>'}</div>
       ${answering}${composer(key, shown.pending || shown.answering, unsent)}
       <div class="drop-veil" aria-hidden="true"><span>Drop to attach</span></div></aside>`;
+  }
+
+  // Your message waits and no agent is answering it (none was free, or the answer stopped): Address
+  // now sends one to answer it at once.
+  function addressNow(key) {
+    return `<div class="address-now" data-key="address-now"><button type="button" class="address-button" data-address-now="${escape(key)}" title="Send an agent to answer this message now: a reply, a new version, a change to the code">${REPLY}<span>Address now</span></button></div>`;
   }
 
   // The field the chat writes in, with its files; closed while the agent answers. Unsent notes go
@@ -1395,6 +1402,14 @@
     await reload();
   }
 
+  // Address now: an agent answers the owner's waiting message in this one chat, at once.
+  async function addressNowFor(key) {
+    let answer;
+    try { answer = await api("/api/answer", { topic: topicOf(key) }); } catch (error) { studio.toast(error.message); return; }
+    studio.toast(answer.run?.listening ? "The agent waiting on its inbox has your message first." : "An agent is answering your message.");
+    await reload();
+  }
+
   // --- what a composer carries: files ---------------------------------------------------------------
 
   // Each file is uploaded at once, shown meanwhile from the browser's own copy.
@@ -1483,6 +1498,8 @@
     if (hopping) { jump(Number(hopping.dataset.hit)); return; }
     const chatting = target.closest("[data-chat]");
     if (chatting) { toggleChat(chatting.dataset.chat); return; }
+    const addressing = target.closest("[data-address-now]");
+    if (addressing) { addressNowFor(addressing.dataset.addressNow); return; }
     const sending = target.closest("[data-send]");
     if (sending) { send(sending.dataset.send); return; }
     const attaching = target.closest("[data-attach]");

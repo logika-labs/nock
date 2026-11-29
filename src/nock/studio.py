@@ -426,6 +426,8 @@ class Api:
             for token in tokens:
                 shutil.rmtree(self.uploads.directory / token, ignore_errors=True)
             return {"message": message, "run": self.answer(topic)}
+        if parts == ["answer"]:
+            return {"run": self.runs.answer(text(body, "topic"))}
         if parts == ["verdict"]:
             item = self.topics.judge(text(body, "ref"), text(body, "verdict"))
             return {"item": item}

@@ -167,3 +167,24 @@ def test_a_round_runs_from_its_hint_and_is_snoozed_or_set(project: Project, page
     assert status == 200 and changed["round"]["measure"]["threshold"] == 50
     rounds = {row["protocol"]: row for row in get(page, "rounds")["rounds"]}
     assert rounds["audit.tests"]["measure"]["threshold"] == 50
+
+
+def test_address_now_answers_a_message_left_waiting(
+    project: Project, page: str, monkeypatch: Any
+) -> None:
+    root = project.root
+    monkeypatch.setenv("FAKE_SHARED", str(root / ".nock" / "shared"))
+    submit(root)
+    status, refused = post(page, "answer", {"topic": "orders"})
+    assert status == 400 and "no message of yours waits" in refused["error"]
+    waiting = topics_in(root).send("orders", "Why SQLite?", [])
+    (task,) = get(page, "topics")["tasks"]
+    assert task["chat"]["pending"]
+    status, started = post(page, "answer", {"topic": "orders"})
+    assert status == 200 and started["run"]["status"] == "running"
+    assert settled_run(page, started["run"]["id"])["status"] == "done"
+    thread = topics_in(root).topic("orders")["thread"]
+    assert thread[-1]["text"] == "You said: Why SQLite?"
+    assert thread[-1]["author"] == "agent" and waiting["id"] != thread[-1]["id"]
+    (task,) = get(page, "topics")["tasks"]
+    assert not task["chat"]["pending"]
