@@ -65,7 +65,7 @@ def parse(path: Path, limit: int = LIMIT) -> Term:
     def fail(problem: str) -> TermError:
         return TermError(f"{path.name}: {problem}")
 
-    source = path.read_text()
+    source = path.read_text(encoding="utf-8")
     if not source.startswith("---\n") or "\n---\n" not in source[3:]:
         raise fail("no front matter: `---`, `term`, `aliases`, `description`, `---`")
     front, _, body = source[4:].partition("\n---\n")

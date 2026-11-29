@@ -35,7 +35,7 @@ def flags(arguments: list[str]) -> list[str]:
     assert not any(argument in BYPASS for argument in arguments), arguments
     assert arguments[arguments.index("--permission-mode") + 1] == "dontAsk", arguments
     if os.environ.get("FAKE_ARGUMENTS"):
-        Path(os.environ["FAKE_ARGUMENTS"]).write_text(json.dumps(arguments))
+        Path(os.environ["FAKE_ARGUMENTS"]).write_text(json.dumps(arguments), encoding="utf-8")
     return listed(arguments, "--allowedTools")
 
 
@@ -70,7 +70,7 @@ def run(*arguments: str) -> subprocess.CompletedProcess[str]:
     if not allows(shown):
         DENIED.append({"tool_name": "Bash", "tool_input": {"command": shown}})
         return subprocess.CompletedProcess(list(arguments), 1, "", "Permission denied")
-    return subprocess.run(list(arguments), capture_output=True, text=True)
+    return subprocess.run(list(arguments), capture_output=True, text=True, encoding="utf-8")
 
 
 def finish(text: str) -> None:
@@ -104,7 +104,7 @@ def write_transcript(session: str, prompt: str) -> None:
         },
     ]
     (root / f"{session}.jsonl").write_text(
-        "\n".join(json.dumps(record) for record in records) + "\n"
+        "\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8"
     )
 
 
@@ -116,7 +116,7 @@ def main() -> int:
     session = arguments[arguments.index("--resume" if resumed else "--session-id") + 1]
     prompt = arguments[-1]
     if os.environ.get("FAKE_LOG"):
-        with open(os.environ["FAKE_LOG"], "a") as log:
+        with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as log:
             said = {"role": os.environ.get("NOCK_ROLE"), "session": session, "resumed": resumed}
             log.write(json.dumps({**said, "prompt": prompt}) + "\n")
     if os.environ.get("FAKE_TRY"):

@@ -21,7 +21,9 @@ def built(site: Path) -> dict[str, str]:
     pages = {}
     for path in site.rglob("*.html"):
         folder = "/".join(["", *path.parent.relative_to(site).parts, ""]).replace("//", "/")
-        pages[folder if path.name == "index.html" else folder + path.name] = path.read_text()
+        pages[folder if path.name == "index.html" else folder + path.name] = path.read_text(
+            encoding="utf-8"
+        )
     return pages
 
 
@@ -131,7 +133,7 @@ def test_the_story_pages_are_one_layout_with_a_minute_of_video_per_tab(tmp_path:
         "home.html",
         "start.html",
     ]
-    assert "LAYOUTS" not in (WEB / "build.py").read_text()
+    assert "LAYOUTS" not in (WEB / "build.py").read_text(encoding="utf-8")
     assert not (WEB / "site" / "demo.js").exists() and not (WEB / "site" / "demo.css").exists()
     assert not (tmp_path / "studio").exists()
     assert 'data-tabs-for="films"' in home
@@ -184,7 +186,7 @@ def test_no_page_or_source_names_a_community_channel(tmp_path: Path) -> None:
         *(WEB / "landing").glob("*.html"),
         *(ROOT / "src" / "nock" / "docs").rglob("*.md"),
     ]
-    for text in [*pages.values(), *(path.read_text() for path in sources)]:
+    for text in [*pages.values(), *(path.read_text(encoding="utf-8") for path in sources)]:
         assert not re.search(r"telegram|t\.me/", text, re.I)
     community = pages["/"].split('id="community"')[1].split("</section>")[0]
     assert "coming soon" in community
@@ -194,11 +196,16 @@ def test_the_legal_pages_show_their_summary_or_their_unchanged_full_text(
     tmp_path: Path,
 ) -> None:
     pages = built(tmp_path)
-    style = (WEB / "site" / "style.css").read_text()
+    style = (WEB / "site" / "style.css").read_text(encoding="utf-8")
     assert '[data-tldr="on"] .full, [data-tldr="off"] .plain { display: none; }' in style
     for name in ("privacy", "terms"):
         text = pages[f"/{name}/"]
-        title = (WEB / "legal" / f"{name}.md").read_text().splitlines()[0].removeprefix("# ")
+        title = (
+            (WEB / "legal" / f"{name}.md")
+            .read_text(encoding="utf-8")
+            .splitlines()[0]
+            .removeprefix("# ")
+        )
         assert "<h1" in text and title in text
         assert "{{" not in text
         assert "github.com/logika-labs/nock/blob/main//" not in text
@@ -208,13 +215,13 @@ def test_the_legal_pages_show_their_summary_or_their_unchanged_full_text(
         assert text.index('class="plain"') < text.index('class="full"')
         assert "nock.legal.tldr" in text.split("</head>")[0]
         full = html.unescape(re.sub(r"<[^>]+>", "", text.split('<section class="full"')[1]))
-        for line in (WEB / "legal" / f"{name}.md").read_text().splitlines()[2:]:
+        for line in (WEB / "legal" / f"{name}.md").read_text(encoding="utf-8").splitlines()[2:]:
             words = re.sub(
                 r"[`*\[\]]|\(mailto:[^)]*\)|\(http[^)]*\)|\(/[^)]*\)|^[-|#\d. ]+", "", line
             )
             for phrase in re.findall(r"[A-Za-z][A-Za-z ,;]{24,}", words)[:2]:
                 assert phrase in full, (name, phrase)
-    privacy = (WEB / "legal" / "privacy.md").read_text()
+    privacy = (WEB / "legal" / "privacy.md").read_text(encoding="utf-8")
     assert "local storage" in privacy and "keeps nothing in your browser" not in privacy
     for url in pages:
         text = pages[url]
@@ -228,11 +235,11 @@ def test_the_sitemap_lists_every_page_at_its_canonical_address_with_its_date(
     tmp_path: Path,
 ) -> None:
     pages = built(tmp_path)
-    sitemap = (tmp_path / "sitemap.xml").read_text()
+    sitemap = (tmp_path / "sitemap.xml").read_text(encoding="utf-8")
     listed = re.findall(r"<loc>https://nock\.dev(/[^<]*)</loc>", sitemap)
     assert sorted(listed) == sorted(pages) and len(set(listed)) == len(listed)
     assert len(re.findall(r"<lastmod>\d{4}-\d\d-\d\d</lastmod>", sitemap)) == len(pages)
-    assert (tmp_path / "robots.txt").read_text() == (
+    assert (tmp_path / "robots.txt").read_text(encoding="utf-8") == (
         "User-agent: *\nAllow: /\n\nSitemap: https://nock.dev/sitemap.xml\n"
     )
     for url, text in pages.items():
@@ -295,9 +302,9 @@ def test_nock_is_named_by_its_one_line_wherever_it_is_summed_up(tmp_path: Path) 
         re.findall(r'<script type="application/ld\+json">([^<]*)</script>', home)[1]
     )
     assert software["description"] == tagline
-    summary = (tmp_path / "llms.txt").read_text().split("\n> ", 1)[1]
+    summary = (tmp_path / "llms.txt").read_text(encoding="utf-8").split("\n> ", 1)[1]
     assert summary.startswith(f"{tagline} ")
-    assert (ROOT / "README.md").read_text().split("\n")[2] == tagline
+    assert (ROOT / "README.md").read_text(encoding="utf-8").split("\n")[2] == tagline
 
 
 def test_the_preview_image_is_committed_at_1200_by_630_and_small() -> None:
@@ -337,7 +344,7 @@ def test_llms_txt_links_every_page_with_a_line_and_resolves_to_built_pages(
     tmp_path: Path,
 ) -> None:
     pages = built(tmp_path)
-    text = (tmp_path / "llms.txt").read_text()
+    text = (tmp_path / "llms.txt").read_text(encoding="utf-8")
     lines = text.splitlines()
     assert lines[0] == "# nock" and lines[2].startswith("> ")
     assert [line for line in lines if line.startswith("## ")] == [
@@ -357,7 +364,7 @@ def test_llms_txt_links_every_page_with_a_line_and_resolves_to_built_pages(
 
 def test_llms_full_txt_is_every_guide_and_every_term_as_markdown(tmp_path: Path) -> None:
     built(tmp_path)
-    text = (tmp_path / "llms-full.txt").read_text()
+    text = (tmp_path / "llms-full.txt").read_text(encoding="utf-8")
     docs = Docs()
     for guide in docs.terms:
         if guide.term.startswith("guide."):

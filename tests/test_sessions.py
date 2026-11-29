@@ -80,7 +80,7 @@ def place(project: Project, session: str, text: str) -> Path:
     directory = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "projects" / encoded(project.root)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{session}.jsonl"
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
     return path
 
 
@@ -154,12 +154,12 @@ def test_a_growing_transcript_read_twice_counts_each_thing_once(project: Project
     early = kept(project, "long")
     assert early["session"]["prompts"] == 1 and early["session"]["input_tokens"] == 100
     assert [event["output_bytes"] for event in early["events"]] == [0, 0]
-    with path.open("a") as handle:
+    with path.open("a", encoding="utf-8") as handle:
         handle.write(late[20:] + rest)
     assert sessions.catch_up() == 1
     assert sessions.catch_up() == 0
     grown = kept(project, "long")
-    whole = place(project, "whole", path.read_text())
+    whole = place(project, "whole", path.read_text(encoding="utf-8"))
     sessions.ingest(whole)
     assert grown == kept(project, "whole")
     assert grown["session"]["input_tokens"] == 300 and grown["session"]["prompts"] == 2
@@ -206,7 +206,7 @@ def test_a_session_costs_its_tokens_at_the_table_s_api_prices(project: Project) 
     (row,) = project.store.rows("SELECT cost FROM sessions")
     # Twice 100 input, 20 output and 1000 cache-read tokens at 4, 20 and 0.2 dollars per million.
     assert row["cost"] == pytest.approx(2 * (100 * 4e-6 + 20 * 2e-5 + 1000 * 2e-7))
-    cached = json.loads((project.local / "prices.json").read_text())
+    cached = json.loads((project.local / "prices.json").read_text(encoding="utf-8"))
     assert cached["models"]["claude-opus-5-5"]["cache_read"] == 2e-7
     metrics = Reflection(project).metrics(Reflection(project).window())
     assert metrics["api_cost"] == pytest.approx(0.002) and metrics["unpriced_sessions"] == 0
@@ -223,7 +223,7 @@ def test_an_unpriced_session_is_unknown_never_zero_and_priced_once_it_can_be(
     project: Project,
 ) -> None:
     offline = {"tried": time.time()}
-    (project.local / "prices.json").write_text(json.dumps(offline))
+    (project.local / "prices.json").write_text(json.dumps(offline), encoding="utf-8")
     transcript(project, "offline", ["work"], [("a", 1, False)], model="claude-opus-5-5")
     transcript(project, "unknown", ["work"], [("a", 1, False)], model="claude-test")
     Sessions(project).catch_up()
