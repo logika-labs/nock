@@ -48,14 +48,14 @@ rem nock, vendored: the code is in .nock\\core and belongs to this project.\r
 rem It needs Python 3.12 or newer and nothing else; NOCK_PYTHON picks the interpreter.\r
 rem NOCK_SOURCE runs nock from elsewhere, such as a checkout's src\\.\r
 setlocal\r
-set "nock_path=%~dp0core"\r
-if defined NOCK_SOURCE set "nock_path=%NOCK_SOURCE%"\r
-if defined PYTHONPATH set "nock_path=%nock_path%;%PYTHONPATH%"\r
-set "PYTHONPATH=%nock_path%"\r
+set "shim_path=%~dp0core"\r
+if defined NOCK_SOURCE set "shim_path=%NOCK_SOURCE%"\r
+if defined PYTHONPATH set "shim_path=%shim_path%;%PYTHONPATH%"\r
+set "PYTHONPATH=%shim_path%"\r
 set "PYTHONUTF8=1"\r
-set "nock_python=python"\r
-if defined NOCK_PYTHON set "nock_python=%NOCK_PYTHON%"\r
-"%nock_python%" -m nock %*\r
+set "shim_python=python"\r
+if defined NOCK_PYTHON set "shim_python=%NOCK_PYTHON%"\r
+"%shim_python%" -m nock %*\r
 exit /b %ERRORLEVEL%\r
 """
 
@@ -234,7 +234,7 @@ class Report:
 def core_files(root: Path) -> dict[str, bytes]:
     """The core's files under `root`, by relative path, caches left out."""
     return {
-        str(path.relative_to(root)): path.read_bytes()
+        path.relative_to(root).as_posix(): path.read_bytes()
         for path in sorted(root.rglob("*"))
         if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
     }
@@ -299,7 +299,7 @@ class Installer:
         self.start(f"{nock}/tools/.gitkeep", "", "where the project's own tools go")
         primed = (self.directory / PRIMER).exists()
         for path in refresh(self.directory):
-            relative = str(path.relative_to(self.root))
+            relative = path.relative_to(self.root).as_posix()
             outcome = "created" if path.name == PRIMER and not primed else "updated"
             self.changes.append(Change(relative, PRIMER_WHAT, outcome))
         if {Harness.CODEX, Harness.CURSOR} & set(self.harnesses):

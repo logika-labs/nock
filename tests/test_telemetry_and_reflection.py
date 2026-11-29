@@ -333,7 +333,7 @@ def test_a_round_is_submitted_with_its_report_its_summary_and_its_numbers(
     assert begun["brief"] == ".nock/nock docs nock.fit"
     assert nock(project.root, "docs", "nock.fit").stdout.startswith("# The nock.fit subround")
     (agent,) = begun["agents"]
-    assert agent["type"] == "nock-fit" and agent["brief"].endswith("agents/fit.md")
+    assert agent["type"] == "nock-fit" and Path(agent["brief"]).parts[-2:] == ("agents", "fit.md")
     assert agent["reads"] == [
         begun["material"][part] for part in ("evidence", "catalogue", "knowledge")
     ]

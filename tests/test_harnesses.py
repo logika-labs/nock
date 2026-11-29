@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -45,8 +46,10 @@ def hooks_of(path: Path) -> dict[str, list[str]]:
 def on_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str) -> None:
     directory = tmp_path / "bin"
     directory.mkdir(exist_ok=True)
-    (directory / command).write_text("#!/bin/sh\n", encoding="utf-8")
-    (directory / command).chmod(0o755)
+    # On Windows a command is found by its PATHEXT extension, as npm installs one: `cursor-agent.cmd`.
+    stub = directory / (f"{command}.cmd" if sys.platform == "win32" else command)
+    stub.write_text("#!/bin/sh\n", encoding="utf-8")
+    stub.chmod(0o755)
     monkeypatch.setenv("PATH", f"{directory}{os.pathsep}{os.environ['PATH']}")
 
 

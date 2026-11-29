@@ -17,7 +17,7 @@ from nock.project import Project
 from nock.rounds import named
 from nock.share import ROLE as SHARER
 
-from .conftest import FAKE_AGENT, nock, write_tool
+from .conftest import FAKE_AGENT, nock, toml_string, write_tool
 from .test_telemetry_and_reflection import RECORD
 from .test_telemetry_and_reflection import submit as submit_round
 
@@ -96,7 +96,7 @@ def test_an_agent_command_that_sets_permissions_itself_is_refused(
     local = project.root / ".nock" / "local" / "config.toml"
     local.write_text(
         local.read_text(encoding="utf-8").replace(
-            f'"{FAKE_AGENT}"]', f'"{FAKE_AGENT}", "{flag}"]', 1
+            f"{toml_string(FAKE_AGENT)}]", f'{toml_string(FAKE_AGENT)}, "{flag}"]', 1
         ),
         encoding="utf-8",
     )

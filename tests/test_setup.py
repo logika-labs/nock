@@ -111,9 +111,11 @@ def test_init_from_a_checkout_rewires_and_keeps_the_vendored_core(
 ) -> None:
     source = checkout_of(project, tmp_path)
     ours = project.root / ".nock" / "core" / "nock" / "utils.py"
+    # LF, as the core is written: Windows' text mode would make every line differ from the base.
     ours.write_text(
         ours.read_text(encoding="utf-8") + "\n\ndef local_helper() -> int:\n    return 1\n",
         encoding="utf-8",
+        newline="\n",
     )
     vendored = core_files(ours.parent)
     skill = project.root / ".claude" / "skills" / "nock-work" / "SKILL.md"
@@ -182,15 +184,18 @@ def test_upgrade_merges_upstream_into_a_locally_edited_core(
         json.dumps({"version": "0.1.0", "source": str(upstream), "commit": base}), encoding="utf-8"
     )
     ours = core / "nock" / "utils.py"
+    # LF, as the core is written: Windows' text mode would make every line differ from the base.
     ours.write_text(
         ours.read_text(encoding="utf-8") + "\n\ndef local_helper() -> int:\n    return 1\n",
         encoding="utf-8",
+        newline="\n",
     )
     theirs = upstream / "src" / "nock" / "utils.py"
     theirs.write_text(
         '"""Upstream changed the docstring."""\n'
         + theirs.read_text(encoding="utf-8").split("\n", 1)[1],
         encoding="utf-8",
+        newline="\n",
     )
     (upstream / "src" / "nock" / "new_module.py").write_text("VALUE = 2\n", encoding="utf-8")
     git(upstream, "add", "-A")
@@ -276,9 +281,11 @@ def test_upgrade_merges_the_latest_release_from_pypi_and_rewires(project: Projec
     index.releases["9.0.0"] = theirs
     use(project, index, check=False)
     ours = project.root / ".nock" / "core" / "nock" / "utils.py"
+    # LF, as the core is written: Windows' text mode would make every line differ from the base.
     ours.write_text(
         ours.read_text(encoding="utf-8") + "\n\ndef local_helper() -> int:\n    return 1\n",
         encoding="utf-8",
+        newline="\n",
     )
     (project.root / ".claude" / "skills" / "nock-work" / "SKILL.md").unlink()
     result = nock(project.root, "upgrade")
@@ -511,3 +518,25 @@ def test_init_writes_a_shim_for_windows_and_keeps_each_shim_s_line_endings(
     ]
     again = "\n".join(Installer(repository).install())
     assert "nock.cmd" not in again and ".gitattributes" not in again
+
+
+def test_nock_python_picks_the_interpreter_the_shim_runs(repository: Path, tmp_path: Path) -> None:
+    Installer(repository).install()
+    # A stand-in interpreter that says how it was called; cmd's variables ignore case, so the
+    # Windows shim's own must not be NOCK_PYTHON's.
+    if sys.platform == "win32":
+        picked = tmp_path / "picked.cmd"
+        picked.write_text("@echo picked %*\r\n", encoding="utf-8")
+    else:
+        picked = tmp_path / "picked"
+        picked.write_text('#!/bin/sh\necho picked "$@"\n', encoding="utf-8")
+        picked.chmod(0o755)
+    result = subprocess.run(
+        [str(repository / LAUNCHER), "status"],
+        cwd=repository,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env={**os.environ, "NOCK_PYTHON": str(picked)},
+    )
+    assert result.stdout.strip() == "picked -m nock status", result.stderr
