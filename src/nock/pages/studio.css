@@ -92,6 +92,8 @@
 }
 /* The heading holds the settings' popover: it stays above the cards after it. */
 :root .heading { position: relative; z-index: 5; }
+/* Open, it stays above an open chat too, which floats over the cards. */
+:root .heading:has(.popover:not([hidden])) { z-index: 30; }
 :root .notice {
   padding: 6px 14px; border-radius: 14px; font-size: 12.5px; color: var(--muted);
   background: rgb(255 255 255 / .62); box-shadow: none; border-color: rgb(255 255 255 / .7);

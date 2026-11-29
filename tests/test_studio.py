@@ -8,9 +8,15 @@ settings; the page itself, the Topics and Timeline tabs."""
 from __future__ import annotations
 
 import json
+import threading
 import time
+import urllib.error
 import urllib.request
+from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
+
+import pytest
 
 from nock.project import Project
 
@@ -227,3 +233,103 @@ def test_withdraw_stops_the_answer_and_gives_the_message_back_to_edit(
         {"topic": "orders", "text": "Backed up daily?", "attachments": [file["token"]]},
     )
     assert status == 200 and resent["message"]["notes"] and resent["message"]["attachments"]
+
+
+class Whisper(BaseHTTPRequestHandler):
+    """A stand-in for a Whisper server: what it was sent, and its answer."""
+
+    asked: list[dict[str, Any]] = []
+    status = 200
+    answer = b'{"text": " Orders live in Postgres. "}'
+
+    def do_POST(self) -> None:
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        Whisper.asked.append({"path": self.path, "headers": dict(self.headers), "body": body})
+        self.send_response(Whisper.status)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(Whisper.answer)
+
+    def log_message(self, format: str, *arguments: Any) -> None:
+        pass
+
+
+@pytest.fixture
+def whisper() -> Iterator[str]:
+    Whisper.asked, Whisper.status = [], 200
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Whisper)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_address[1]}"
+    server.shutdown()
+    server.server_close()
+
+
+def transcribe(page: str, audio: bytes) -> tuple[int, Any]:
+    request = urllib.request.Request(
+        f"{page}api/transcribe",
+        data=audio,
+        headers={"Content-Type": "audio/webm;codecs=opus"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request) as response:
+            return response.status, json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        return error.code, json.loads(error.read())
+
+
+def configure(page: str, settings: dict[str, str]) -> tuple[int, Any]:
+    """The recorder's settings, saved from the gear's popover."""
+    request = urllib.request.Request(
+        f"{page}settings", data=json.dumps(settings).encode(), method="POST"
+    )
+    try:
+        with urllib.request.urlopen(request) as response:
+            return response.status, json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        return error.code, json.loads(error.read())
+
+
+def test_a_recording_is_made_text_by_the_whisper_server_set_in_the_settings(
+    project: Project, page: str, whisper: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    off = get(page, "topics")["transcription"]
+    assert off["enabled"] is False and "transcribe_url" in off["hint"]
+    status, refused = transcribe(page, b"audio")
+    assert status == 400 and "transcribe_url" in refused["error"] and Whisper.asked == []
+    html = urllib.request.urlopen(page).read().decode()
+    assert 'id="transcription"' in html and 'name="transcribe_url"' in html
+
+    status, wrong = configure(
+        page,
+        {"transcribe_url": whisper, "transcribe_model": "", "transcribe_key_variable": "sk-123"},
+    )
+    assert status == 400 and "never the key itself" in wrong["error"]
+    status, saved = configure(
+        page,
+        {
+            "transcribe_url": whisper,
+            "transcribe_model": "",
+            "transcribe_key_variable": "WHISPER_KEY",
+        },
+    )
+    assert status == 200 and saved["transcribe_url"] == whisper
+    assert f'transcribe_url = "{whisper}"' in (project.local / "config.toml").read_text()
+    status, unset = transcribe(page, b"audio")
+    assert status == 400 and "WHISPER_KEY" in unset["error"] and Whisper.asked == []
+    monkeypatch.setenv("WHISPER_KEY", "sk-test")
+    status, said = transcribe(page, b"OggS-recorded-audio")
+    assert status == 200 and said == {"text": "Orders live in Postgres."}
+    (asked,) = Whisper.asked
+    assert asked["path"] == "/v1/audio/transcriptions"
+    assert asked["headers"]["Authorization"] == "Bearer sk-test"
+    body = asked["body"]
+    assert b'name="model"\r\n\r\nwhisper-1\r\n' in body
+    assert b'name="file"; filename="recording.webm"\r\nContent-Type: audio/webm\r\n\r\n' in body
+    assert b"OggS-recorded-audio" in body
+    assert get(page, "topics")["transcription"] == {"enabled": True}
+
+    Whisper.status, Whisper.answer = 500, b'{"error": "model not loaded"}'
+    status, failed = transcribe(page, b"audio")
+    assert status == 400 and "answered 500" in failed["error"]
+    assert "model not loaded" in failed["error"]

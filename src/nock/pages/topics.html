@@ -39,6 +39,9 @@
     hits: [], hitAt: 0, found: null, reveal_hit: false, opened: { open: new Set(), expanded: new Set(), folded: new Set() }, drag: null, dragged: false,
     // A composer's files (`attached`, by chat), where each field's cursor was, a picture enlarged.
     attached: new Map(), carets: new Map(), caretAt: null, picture: null, dropping: null,
+    // The recording under way, the one being made text, one that failed (by chat), and whether
+    // the recorder can make text at all (`transcription`, from the front).
+    recording: null, transcribing: null, failed: new Map(), transcription: null,
     // The messages being sent, and the id each unsent one keeps for its next try, by chat.
     sending: new Set(), sendIds: new Map(),
     // The round whose hint is open, and the open topics' answers seen.
@@ -509,6 +512,22 @@
     }).join("")}</div>`;
   }
 
+  const elapsed = started => { const seconds = Math.max(0, Math.floor((Date.now() - started) / 1000)); return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`; };
+
+  // The recorder: a microphone; while recording, a pulsing foil dot and the time, a click stopping
+  // it; a spinner while the words are made text. Without a Whisper server it says how to set one.
+  function recorder(key, waiting) {
+    const off = !state.transcription?.enabled;
+    if (state.recording?.key === key) {
+      return `<button type="button" class="tool recorder recording" data-record="${escape(key)}" aria-label="Stop recording" title="Stop: write what was said"><span class="dot" aria-hidden="true"></span><span class="elapsed" data-elapsed>${elapsed(state.recording.started)}</span>${ICONS.stop}</button>`;
+    }
+    if (state.transcribing === key) {
+      return `<button type="button" class="tool recorder transcribing" disabled aria-label="Writing what was said" title="Writing what was said"><span class="spinner" aria-hidden="true"></span></button>`;
+    }
+    const title = off ? (state.transcription?.hint || "Transcription is off").replaceAll("`", "") : waiting ? "Waiting for the agent's answer" : "Record: what you say is written here, to edit";
+    return `<button type="button" class="tool recorder${off ? " off" : ""}" data-record="${escape(key)}" ${off ? 'aria-disabled="true"' : ""} ${waiting ? "disabled" : ""} aria-label="${escape(off ? "Record (off)" : "Record")}" title="${escape(title)}">${ICONS.mic}</button>`;
+  }
+
   // The topic's one chat: the agent's messages and the owner's, each owner message with the notes it
   // carried; an answer being written shows as the old "answering" line.
   function chat(key, topic, shown) {
@@ -548,8 +567,10 @@
       : `<button type="button" class="send" data-send="${escape(key)}" aria-label="Send" title="Send">${ICONS.send}</button>`;
     const clip = `<button type="button" class="tool" data-attach="${escape(key)}" ${waiting ? "disabled" : ""} aria-label="Attach files" title="${waiting ? "Waiting for the agent's answer" : "Attach files (or drop them here)"}">${ICONS.clip}</button>`;
     const placeholder = waiting ? "Waiting for the agent's answer" : unsent ? `Write to the agent: your ${unsent} ${unsent === 1 ? "note goes" : "notes go"} with it` : "Write to the agent";
-    return `<div class="composer${waiting ? " frozen" : ""}">${chips(key)}<div class="line">${clip}<textarea data-draft="reply:${escape(key)}" rows="1" ${waiting ? "disabled" : ""}
-        placeholder="${escape(placeholder)}" aria-label="Message"></textarea>${button}</div></div>`;
+    const failed = state.failed.get(key);
+    const problem = failed ? `<div class="recorded-problem" role="alert"><span>${escape(failed.error)}</span><span class="choices"><button type="button" data-retry="${escape(key)}">Try again</button><button type="button" class="quiet" data-forget="${escape(key)}">Discard</button></span></div>` : "";
+    return `<div class="composer${waiting ? " frozen" : ""}">${chips(key)}${problem}<div class="line">${clip}<textarea data-draft="reply:${escape(key)}" rows="1" ${waiting ? "disabled" : ""}
+        placeholder="${escape(placeholder)}" aria-label="Message"></textarea>${recorder(key, waiting)}${button}</div></div>`;
   }
 
   // A proposal's verdict: Reject or Accept while it is open.
@@ -1279,6 +1300,7 @@
       await Promise.all([...wanted].filter(name => names.has(name) && !state.wholes.has(name)).map(async name => {
         try { state.wholes.set(name, await api(`/api/topic/${encodeURIComponent(name)}`)); } catch { /* gone meanwhile */ }
       }));
+      state.transcription = state.front.transcription || null;
       state.topics = state.front.tasks.map(task => expand(task, state.wholes.get(task.name)));
       if (said().length) find(false);
       draw();
@@ -1461,6 +1483,65 @@
     document.body.append(input);
     input.click();
   }
+  // One recording at a time: the microphone asked for on the first, the text written where the
+  // cursor was in that chat's field, for the owner to edit and send.
+  async function record(key) {
+    if (!state.transcription?.enabled) { studio.toast(state.transcription?.hint || "Transcription is off."); return; }
+    if (state.recording) {
+      if (state.recording.key === key) state.recording.recorder.stop();
+      else studio.toast("A recording is under way in another chat: stop it first.");
+      return;
+    }
+    if (state.transcribing) { studio.toast("Still writing the last recording."); return; }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (error) {
+      studio.toast(`No microphone: ${error.message}`);
+      return;
+    }
+    const taken = new MediaRecorder(stream);
+    const chunks = [];
+    taken.addEventListener("dataavailable", event => { if (event.data.size) chunks.push(event.data); });
+    taken.addEventListener("stop", () => {
+      for (const track of stream.getTracks()) track.stop();
+      clearInterval(state.recording?.ticker);
+      state.recording = null;
+      transcribe(key, new Blob(chunks, { type: taken.mimeType || "audio/webm" }));
+    });
+    taken.start();
+    const ticker = setInterval(() => { for (const place of document.querySelectorAll("#topics-tab [data-elapsed]")) place.textContent = elapsed(state.recording?.started ?? Date.now()); }, 250);
+    state.recording = { key, recorder: taken, started: Date.now(), ticker };
+    state.failed.delete(key);
+    draw();
+  }
+  async function transcribe(key, audio) {
+    state.transcribing = key;
+    state.failed.delete(key);
+    draw();
+    try {
+      const response = await fetch("/api/transcribe", { method: "POST", headers: { "Content-Type": audio.type || "audio/webm" }, body: audio });
+      const answer = await response.json();
+      if (!response.ok) throw new Error(answer.error);
+      insert(key, answer.text || "");
+    } catch (error) {
+      state.failed.set(key, { audio, error: `Not transcribed: ${error.message}` });
+    } finally {
+      state.transcribing = null;
+      draw();
+    }
+  }
+  // The words go where the cursor was (the end, if it never was), set apart by a space.
+  function insert(key, words) {
+    words = words.trim();
+    if (!words) { studio.toast("Nothing was heard."); return; }
+    const draft = state.drafts.get(`reply:${key}`) || "";
+    const [start, end] = state.carets.get(key) || [draft.length, draft.length];
+    const before = draft.slice(0, start), after = draft.slice(end);
+    const spaced = `${before && !/\s$/.test(before) ? " " : ""}${words}${after && !/^\s/.test(after) ? " " : ""}`;
+    state.drafts.set(`reply:${key}`, before + spaced + after);
+    state.carets.set(key, [start + spaced.length, start + spaced.length]);
+    state.focus = `reply:${key}`;
+    state.caretAt = start + spaced.length;
+  }
   const keyOfDraft = field => field?.dataset?.draft?.startsWith("reply:") ? field.dataset.draft.slice(6) : null;
   function caret(field) {
     const key = keyOfDraft(field);
@@ -1511,6 +1592,12 @@
     if (hopping) { jump(Number(hopping.dataset.hit)); return; }
     const chatting = target.closest("[data-chat]");
     if (chatting) { toggleChat(chatting.dataset.chat); return; }
+    const recording = target.closest("[data-record]");
+    if (recording) { record(recording.dataset.record); return; }
+    const retrying = target.closest("[data-retry]");
+    if (retrying) { const failed = state.failed.get(retrying.dataset.retry); if (failed) transcribe(retrying.dataset.retry, failed.audio); return; }
+    const forgetting = target.closest("[data-forget]");
+    if (forgetting) { state.failed.delete(forgetting.dataset.forget); draw(); return; }
     const withdrawing = target.closest("[data-withdraw]");
     if (withdrawing) { withdraw(withdrawing.dataset.withdraw); return; }
     const addressing = target.closest("[data-address-now]");

@@ -89,6 +89,8 @@ src/nock/
   studio.py          the owner's page (`nock studio`): a local server, `Api` the page's JSON;
                      `code_moment`, so a studio older than its code offers to restart
                      in place (`POST /restart`, a re-exec on the same port)
+  transcription.py   Transcription: a chat's recording made text by the Whisper server
+                     `studio.transcribe_url` names (OpenAI's `/v1/audio/transcriptions` form)
   pages/             studio.html, the shell (the band, the menu, the settings with the
                      notifications, the toasts); studio.css, its look; topics.html with
                      topics.css and chat.css, the Topics tab (each topic opening in place on
@@ -602,10 +604,10 @@ html block with `view.css` and the bridge, `studio.BRIDGE`: `nock.note`,
 `settings`, and `stamp`, which the page polls to read again when
 the store, the runs or the notifications moved. `POST note`, `send` (then
 an answer now), `answer` (Address now: the message left waiting, answered
-now), `withdraw` (the waiting message taken back to edit, its answer stopped), `verdict`, `done`, `upload`, `runs/stop`, `rounds/run`, `rounds/snooze`, `rounds/set`. `GET
+now), `withdraw` (the waiting message taken back to edit, its answer stopped), `verdict`, `done`, `upload`, `transcribe` (a recording made text), `runs/stop`, `rounds/run`, `rounds/snooze`, `rounds/set`. `GET
 /notifications` is the page's poll for what to tell the owner (in the page,
 or through the browser's notifications), `POST /usage` their answer on
-sharing, `/restart` whether the code changed and a restart in place.
+sharing, `/settings` the recorder's Whisper server (this machine's config), `/restart` whether the code changed and a restart in place.
 
 `runs.Runs` keeps the studio's headless sessions, one per task or round at a
 time, in `.nock/local/runs/ID.json` with each turn's stream-json beside it
