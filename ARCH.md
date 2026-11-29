@@ -601,7 +601,8 @@ html block with `view.css` and the bridge, `studio.BRIDGE`: `nock.note`,
 `runs`, `run/ID` (a run with its turn's events, live), `rounds`,
 `settings`, and `stamp`, which the page polls to read again when
 the store, the runs or the notifications moved. `POST note`, `send` (then
-an answer now), `verdict`, `done`, `upload`, `runs/stop`, `rounds/run`, `rounds/snooze`, `rounds/set`. `GET
+an answer now), `answer` (Address now: the message left waiting, answered
+now), `verdict`, `done`, `upload`, `runs/stop`, `rounds/run`, `rounds/snooze`, `rounds/set`. `GET
 /notifications` is the page's poll for what to tell the owner (in the page,
 or through the browser's notifications), `POST /usage` their answer on
 sharing, `/restart` whether the code changed and a restart in place.

@@ -58,6 +58,7 @@ STANDING_PREFACE = (
 # A bad store is said in a few lines: its full list once flooded agents' context.
 PROBLEMS_SHOWN = 5
 
+
 class Block(Exception):
     """Raised by a `stop` hook to refuse the end of a turn, with the reason."""
 
