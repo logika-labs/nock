@@ -25,6 +25,7 @@ import re
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -243,8 +244,10 @@ class Runs:
         topic: str,
         allowed: tuple[str, ...] = (),
         resume: str | None = None,
+        then: Callable[[dict[str, Any]], None] | None = None,
     ) -> dict[str, Any]:
-        """A run in the background; refused while one for the same task or round runs."""
+        """A run in the background; refused while one for the same task or round runs.
+        `then` is given the run once it ended (a chat keeps its answer)."""
         with self.lock:
             busy = self.running(kind, subject)
             if busy is not None:
@@ -265,13 +268,14 @@ class Runs:
                 "problem": None,
                 "said": "",
                 "message": None,
+                "commit": None,
             }
             self.save(record)
             progress = Progress(self.stream_of(record["id"]))
             self.progress[record["id"]] = progress
         threading.Thread(
             target=self.run,
-            args=(record["id"], role, prompt, allowed, progress, resume),
+            args=(record["id"], role, prompt, allowed, progress, resume, then),
             daemon=True,
         ).start()
         return self.load(record["id"])
@@ -284,6 +288,7 @@ class Runs:
         allowed: tuple[str, ...],
         progress: Progress,
         resume: str | None,
+        then: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         session: Session | None = None
         problem = None
@@ -320,22 +325,26 @@ class Runs:
                     )
                     if session.denied:
                         problem += "; refused: " + "; ".join(session.denied)
-            settled, message = self.settled(role, session)
+            settled, message, commit = self.settled(role, session)
             if settled:
                 problem = (problem + "; " if problem else "") + settled
             record["problem"] = problem
             record["message"] = message
+            record["commit"] = commit
             record["status"] = "failed" if problem else "done"
             if record["kind"] == "answer" and session is not None:
                 sessions = self.sessions()
                 sessions[record["subject"]] = session.id
                 write_json(self.project.local / SESSIONS, sessions)
             self.save(record)
+            if then is not None:
+                then({**record, "events": list(progress.events)})
             self.progress.pop(identifier, None)
 
-    def settled(self, role: str, session: Session | None) -> tuple[str, str | None]:
+    def settled(self, role: str, session: Session | None) -> tuple[str, str | None, str | None]:
         """What the agent wrote in the store, settled as its own: the problems,
-        said, and the id of its reply in the chat, if it wrote one."""
+        said, the id of its reply in the chat, if it wrote one, and the commit
+        it landed in."""
         writer = {
             "session": session.id if session is not None else None,
             "role": role,
@@ -350,10 +359,12 @@ class Runs:
         ]
         message = replies[-1] if replies else None
         if result.problems:
-            return "what it wrote in .nock/shared/ does not hold: " + "; ".join(
-                result.problems
-            ), message
-        return "", message
+            return (
+                "what it wrote in .nock/shared/ does not hold: " + "; ".join(result.problems),
+                message,
+                result.commit,
+            )
+        return "", message, result.commit
 
     def halt(self, kind: str, subject: str, patience: float = 30.0) -> None:
         """Stop the run of this kind for this subject, if one runs, and wait
@@ -368,6 +379,11 @@ class Runs:
         deadline = time.monotonic() + patience
         while run["id"] in self.progress and time.monotonic() < deadline:
             time.sleep(0.05)
+
+    def live(self, identifier: str) -> list[dict[str, Any]] | None:
+        """A running run's events so far; None once it ended."""
+        progress = self.progress.get(identifier)
+        return list(progress.events) if progress is not None else None
 
     def stop(self, identifier: str) -> dict[str, Any]:
         progress = self.progress.get(identifier)

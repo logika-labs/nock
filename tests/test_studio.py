@@ -366,3 +366,79 @@ def test_ask_answers_the_owner_s_question_naming_the_items_it_rests_on(
     status, cancelled = post(page, "ask/cancel", {})
     assert status == 200 and not cancelled["ask"]["running"]
     assert cancelled["ask"]["problem"].startswith("stopped")
+
+
+def chat_when_answered(page: str, identifier: str) -> dict[str, Any]:
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        chat = get(page, f"chat/{identifier}")
+        if not chat["running"]:
+            return chat
+        time.sleep(0.2)
+    raise AssertionError("the chat's agent is still answering")
+
+
+def test_the_studio_s_chat_talks_with_an_agent_turn_by_turn_in_one_session(
+    project: Project, page: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+) -> None:
+    submit(project.root)
+    assert get(page, "chat") == {"chats": []}
+    status, empty = post(page, "chat/send", {"text": " "})
+    assert status == 400 and "empty" in empty["error"]
+    token = uploaded(page, "plan.txt", b"the plan\n")
+    status, shown = post(
+        page, "chat/send", {"text": "Where do orders live?", "attachments": [token]}
+    )
+    assert status == 200 and shown["running"] and shown["kind"] == "chat"
+    chat = chat_when_answered(page, shown["id"])
+    owner, agent = chat["messages"]
+    assert owner["attachments"][0]["name"] == "plan.txt"
+    with urllib.request.urlopen(
+        f"{page}api/chat/file/{chat['id']}/{owner['attachments'][0]['path']}"
+    ) as response:
+        assert response.read() == b"the plan\n"
+    assert agent["author"] == "agent" and agent["text"].startswith(
+        "You said: Where do orders live?"
+    )
+    assert "attached these files" in agent["text"]
+    assert agent["activity"] == ["Bash: .nock/nock search orders"]
+    # The next message resumes the chat's session, the message alone.
+    status, _ = post(page, "chat/send", {"id": chat["id"], "text": "And refunds?"})
+    assert status == 200
+    chat = chat_when_answered(page, chat["id"])
+    assert chat["messages"][-1]["text"] == "You said: And refunds?"
+    (row,) = get(page, "chat")["chats"]
+    assert row["title"] == "Where do orders live?" and row["messages"] == 4
+    assert get(page, "chat/search/refunds")["chats"] == [chat["id"]]
+    assert get(page, "chat/search/invoices")["chats"] == []
+    # An answer under way shows as it is written, and stops.
+    monkeypatch.setenv("FAKE_GATE", str(tmp_path / "never"))
+    post(page, "chat/send", {"id": chat["id"], "text": "Slowly?"})
+    status, busy = post(page, "chat/send", {"id": chat["id"], "text": "Again?"})
+    assert status == 400 and "still answering" in busy["error"]
+    live = get(page, f"chat/{chat['id']}")["live"]
+    assert live is not None
+    post(page, "chat/stop", {"id": chat["id"]})
+    chat = chat_when_answered(page, chat["id"])
+    assert chat["messages"][-1]["problem"].startswith("stopped")
+
+
+def test_tidy_up_lands_as_one_commit_that_undo_reverts(project: Project, page: str) -> None:
+    root = project.root
+    submit(root)
+    before = git(root, "rev-parse", "HEAD")
+    status, shown = post(page, "chat/tidy", {})
+    assert status == 200 and shown["kind"] == "tidy" and shown["title"] == "Tidy up"
+    chat = chat_when_answered(page, shown["id"])
+    commit = chat["tidy"]["commit"]
+    assert commit and git(root, "rev-parse", "HEAD") == commit
+    assert git(root, "rev-parse", f"{commit}^") == before
+    assert chat["summary"].startswith("Put orders first.")
+    assert topics_in(root).row("orders")["priority"] == 1
+    status, sent = post(page, "chat/send", {"id": chat["id"], "text": "More?"})
+    assert status == 400 and "takes no messages" in sent["error"]
+    status, undone = post(page, "chat/undo", {"id": chat["id"]})
+    assert status == 200 and undone["tidy"]["reverted"]
+    assert "priority" not in topics_in(root).row("orders")
+    status, twice = post(page, "chat/undo", {"id": chat["id"]})
+    assert status == 400 and "undone already" in twice["error"]
