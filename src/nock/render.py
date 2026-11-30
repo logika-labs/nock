@@ -211,6 +211,6 @@ def names_in(code: str) -> list[str]:
 
 def shorten(filename: str) -> str:
     try:
-        return str(Path(filename).relative_to(Path.cwd()))
+        return Path(filename).relative_to(Path.cwd()).as_posix()
     except ValueError:
         return filename

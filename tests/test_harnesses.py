@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -27,7 +28,7 @@ CURSOR_COMMAND = '"$(git rev-parse --show-toplevel)"/.nock/nock hook {event} cur
 
 def hooks_of(path: Path) -> dict[str, list[str]]:
     """Each event's commands in a hooks file, Cursor's or the others'."""
-    hooks = json.loads(path.read_text())["hooks"]
+    hooks = json.loads(path.read_text(encoding="utf-8"))["hooks"]
     return {
         event: [
             command
@@ -45,8 +46,10 @@ def hooks_of(path: Path) -> dict[str, list[str]]:
 def on_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str) -> None:
     directory = tmp_path / "bin"
     directory.mkdir(exist_ok=True)
-    (directory / command).write_text("#!/bin/sh\n")
-    (directory / command).chmod(0o755)
+    # On Windows a command is found by its PATHEXT extension, as npm installs one: `cursor-agent.cmd`.
+    stub = directory / (f"{command}.cmd" if sys.platform == "win32" else command)
+    stub.write_text("#!/bin/sh\n", encoding="utf-8")
+    stub.chmod(0o755)
     monkeypatch.setenv("PATH", f"{directory}{os.pathsep}{os.environ['PATH']}")
 
 
@@ -90,12 +93,18 @@ def test_codex_found_by_its_directory_gets_its_skill_hooks_and_the_agents_md_sec
     for path in (".agents/skills/nock-work/SKILL.md", ".codex/hooks.json", "AGENTS.md"):
         assert f"  {path}" in printed, path
     assert "Codex runs a project's hooks once you trust them: `/hooks` in Codex." in printed
-    work = (repository / ".claude" / "skills" / "nock-work" / "SKILL.md").read_text()
-    assert (repository / ".agents" / "skills" / "nock-work" / "SKILL.md").read_text() == work
+    work = (repository / ".claude" / "skills" / "nock-work" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    assert (repository / ".agents" / "skills" / "nock-work" / "SKILL.md").read_text(
+        encoding="utf-8"
+    ) == work
     assert hooks_of(repository / ".codex" / "hooks.json") == {
         event: [CODEX_COMMAND.format(event=event)] for event in ("SessionStart", "Stop")
     }
-    stop = json.loads((repository / ".codex" / "hooks.json").read_text())["hooks"]["Stop"]
+    stop = json.loads((repository / ".codex" / "hooks.json").read_text(encoding="utf-8"))["hooks"][
+        "Stop"
+    ]
     assert stop == [
         {
             "hooks": [
@@ -103,11 +112,11 @@ def test_codex_found_by_its_directory_gets_its_skill_hooks_and_the_agents_md_sec
             ]
         }
     ]
-    primer = (repository / ".nock" / "context.md").read_text()
-    assert (
-        repository / "AGENTS.md"
-    ).read_text() == f"{MARK_START}\n{primer.rstrip()}\n{MARK_END}\n"
-    assert (repository / "CLAUDE.md").read_text() == "@.nock/context.md\n"
+    primer = (repository / ".nock" / "context.md").read_text(encoding="utf-8")
+    assert (repository / "AGENTS.md").read_text(
+        encoding="utf-8"
+    ) == f"{MARK_START}\n{primer.rstrip()}\n{MARK_END}\n"
+    assert (repository / "CLAUDE.md").read_text(encoding="utf-8") == "@.nock/context.md\n"
     assert not (repository / ".cursor").exists()
 
 
@@ -115,10 +124,10 @@ def test_cursor_found_on_path_gets_hooks_and_the_section_but_no_copy_of_a_skill(
     repository: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     on_path(tmp_path, monkeypatch, "cursor-agent")
-    (repository / "AGENTS.md").write_text("# Rules\n\nBe kind.\n")
+    (repository / "AGENTS.md").write_text("# Rules\n\nBe kind.\n", encoding="utf-8")
     said = Installer(repository).install()
     assert said[0] == "Found agent harnesses: Claude Code, Cursor."
-    wired = json.loads((repository / ".cursor" / "hooks.json").read_text())
+    wired = json.loads((repository / ".cursor" / "hooks.json").read_text(encoding="utf-8"))
     assert wired == {
         "version": 1,
         "hooks": {
@@ -128,7 +137,7 @@ def test_cursor_found_on_path_gets_hooks_and_the_section_but_no_copy_of_a_skill(
     }
     assert not (repository / ".cursor" / "skills").exists()
     assert not (repository / ".agents").exists(), "Cursor reads .claude/skills"
-    agents = (repository / "AGENTS.md").read_text()
+    agents = (repository / "AGENTS.md").read_text(encoding="utf-8")
     assert agents.startswith(f"# Rules\n\nBe kind.\n\n{MARK_START}\n## nock\n")
     assert agents.endswith(f"{MARK_END}\n")
     assert "  AGENTS.md" in "\n".join(said) and "(updated)" in "\n".join(said)
@@ -140,15 +149,18 @@ def test_hooks_files_keep_everyone_else_s_entries_and_replace_nock_s(repository:
     codex.parent.mkdir()
     mine = {"hooks": [{"type": "command", "command": "./mine.sh"}]}
     stale = {"hooks": [{"type": "command", "command": ".nock/nock hook PreToolUse codex"}]}
-    codex.write_text(json.dumps({"model": "x", "hooks": {"Stop": [mine], "PreToolUse": [stale]}}))
+    codex.write_text(
+        json.dumps({"model": "x", "hooks": {"Stop": [mine], "PreToolUse": [stale]}}),
+        encoding="utf-8",
+    )
     Installer(repository).install()
-    wired = json.loads(codex.read_text())
+    wired = json.loads(codex.read_text(encoding="utf-8"))
     assert wired["model"] == "x"
     assert "PreToolUse" not in wired["hooks"], "nock's stale entry is gone, and with it the event"
     assert hooks_of(codex)["Stop"] == ["./mine.sh", CODEX_COMMAND.format(event="Stop")]
-    before = codex.read_text()
+    before = codex.read_text(encoding="utf-8")
     again = "\n".join(Installer(repository).install())
-    assert codex.read_text() == before and ".codex/hooks.json" not in again
+    assert codex.read_text(encoding="utf-8") == before and ".codex/hooks.json" not in again
 
 
 def test_a_project_hook_is_wired_into_codex_but_not_into_cursor(
@@ -159,7 +171,8 @@ def test_a_project_hook_is_wired_into_codex_but_not_into_cursor(
     Installer(repository).install()
     tool = repository / ".nock" / "tools" / "guard.py"
     tool.write_text(
-        "import nock\n\n\n@nock.hook('after-tool')\ndef guard(payload):\n    return 'seen'\n"
+        "import nock\n\n\n@nock.hook('after-tool')\ndef guard(payload):\n    return 'seen'\n",
+        encoding="utf-8",
     )
     Installer(repository).install()
     assert hooks_of(repository / ".codex" / "hooks.json")["PostToolUse"] == [
@@ -178,36 +191,41 @@ def test_a_skill_copy_no_harness_found_reads_is_taken_out_unless_edited(reposito
     assert not (repository / ".agents").exists()
     assert ".agents/skills/nock-work/SKILL.md" in said and "(removed)" in said
     skill.parent.mkdir(parents=True)
-    skill.write_text("our own version\n")
+    skill.write_text("our own version\n", encoding="utf-8")
     Installer(repository).install()
-    assert skill.read_text() == "our own version\n"
+    assert skill.read_text(encoding="utf-8") == "our own version\n"
 
 
 def test_a_claude_md_importing_agents_md_reads_the_primer_once(repository: Path) -> None:
-    (repository / "CLAUDE.md").write_text("@AGENTS.md\n\n@.nock/context.md\n")
+    (repository / "CLAUDE.md").write_text("@AGENTS.md\n\n@.nock/context.md\n", encoding="utf-8")
     (repository / ".codex").mkdir()
     said = "\n".join(Installer(repository).install())
-    assert (repository / "CLAUDE.md").read_text() == "@AGENTS.md\n"
+    assert (repository / "CLAUDE.md").read_text(encoding="utf-8") == "@AGENTS.md\n"
     assert "imports AGENTS.md, which holds the primer" in said
-    assert MARK_START in (repository / "AGENTS.md").read_text()
+    assert MARK_START in (repository / "AGENTS.md").read_text(encoding="utf-8")
     shutil.rmtree(repository / ".codex")
     Installer(repository).install()
-    assert (repository / "CLAUDE.md").read_text() == "@AGENTS.md\n", "AGENTS.md still holds it"
+    assert (repository / "CLAUDE.md").read_text(encoding="utf-8") == "@AGENTS.md\n", (
+        "AGENTS.md still holds it"
+    )
 
 
 def test_the_agents_md_section_follows_the_committed_settings(repository: Path) -> None:
     (repository / ".codex").mkdir()
     Installer(repository).install()
     agents = repository / "AGENTS.md"
-    agents.write_text(agents.read_text() + "\n## Ours\n\nKept.\n")
+    agents.write_text(agents.read_text(encoding="utf-8") + "\n## Ours\n\nKept.\n", encoding="utf-8")
     config = repository / ".nock" / "shared" / "settings.toml"
-    config.write_text(config.read_text().replace("reminders = true", "reminders = false"))
+    config.write_text(
+        config.read_text(encoding="utf-8").replace("reminders = true", "reminders = false"),
+        encoding="utf-8",
+    )
     git(repository, "add", "-A")
     git(repository, "commit", "-qm", "Quiet nock")
     HookRunner(Project.discover(repository), {"session_id": "s1"}, Harness.CODEX).handle(
         "SessionStart"
     )
-    text = agents.read_text()
+    text = agents.read_text(encoding="utf-8")
     assert "It stays quiet here" in text and "Consult before you change code" not in text
     assert text.endswith(f"{MARK_END}\n\n## Ours\n\nKept.\n")
     assert text.count(MARK_START) == 1

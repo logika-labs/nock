@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import subprocess
 import sys
 import venv
@@ -13,7 +14,7 @@ from pathlib import Path
 
 from nock.project import Project
 
-from .conftest import git, nock, write_tool
+from .conftest import LAUNCHER, git, nock, toml_string, write_tool
 
 TOOLS = '''\
 import os
@@ -54,20 +55,21 @@ def project_environment(project: Project) -> Path:
     and a `bin/` of the project's own commands."""
     environment = project.root / ".venv"
     venv.create(environment, with_pip=False, symlinks=True)
-    site = next(environment.glob("lib/python3*/site-packages"))
-    (site / "projectlib.py").write_text("VALUE = 'from the project'\n")
+    # `lib/python3.X/site-packages` on Unix, `Lib/site-packages` on Windows.
+    site = next(environment.glob("[Ll]ib/**/site-packages"))
+    (site / "projectlib.py").write_text("VALUE = 'from the project'\n", encoding="utf-8")
     bin_directory = project.root / "bin"
     bin_directory.mkdir()
     greet = bin_directory / "greet"
-    greet.write_text("#!/bin/sh\necho hello from bin\n")
+    greet.write_text("#!/bin/sh\necho hello from bin\n", encoding="utf-8")
     greet.chmod(0o755)
-    (project.root / ".gitignore").write_text(".venv/\n.env\n")
+    (project.root / ".gitignore").write_text(".venv/\n.env\n", encoding="utf-8")
     return environment
 
 
 def configure(project: Project, text: str) -> None:
     path = project.root / ".nock" / "config.toml"
-    path.write_text(path.read_text() + "\n" + text)
+    path.write_text(path.read_text(encoding="utf-8") + "\n" + text, encoding="utf-8")
     git(project.root, "add", "-A")
     git(project.root, "commit", "-qm", "configure")
 
@@ -79,7 +81,9 @@ def test_tools_run_on_the_project_s_interpreter_with_its_path_and_dotenv(
     project: Project,
 ) -> None:
     environment = project_environment(project)
-    (project.root / ".env").write_text("# secrets\nexport TOKEN='s3cret'\nOTHER=1\n")
+    (project.root / ".env").write_text(
+        "# secrets\nexport TOKEN='s3cret'\nOTHER=1\n", encoding="utf-8"
+    )
     write_tool(project, "where", TOOLS)
     configure(project, ENVIRONMENT)
     result = nock(project.root, "where", "--json")
@@ -93,14 +97,15 @@ def test_tools_run_on_the_project_s_interpreter_with_its_path_and_dotenv(
 
 def test_a_variable_already_set_wins_over_the_dotenv(project: Project) -> None:
     project_environment(project)
-    (project.root / ".env").write_text("TOKEN=from-file\n")
+    (project.root / ".env").write_text("TOKEN=from-file\n", encoding="utf-8")
     write_tool(project, "where", TOOLS)
     configure(project, ENVIRONMENT)
     result = subprocess.run(
-        [str(project.root / ".nock" / "nock"), "where", "--json"],
+        [str(project.root / LAUNCHER), "where", "--json"],
         cwd=project.root,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         env={**os.environ, "NOCK_PYTHON": sys.executable, "TOKEN": "mine"},
     )
     assert json.loads(result.stdout)["token"] == "mine"
@@ -110,7 +115,7 @@ def test_a_worktree_uses_its_own_interpreter_and_the_main_checkout_s_dotenv(
     project: Project,
 ) -> None:
     project_environment(project)
-    (project.root / ".env").write_text("TOKEN=main\n")
+    (project.root / ".env").write_text("TOKEN=main\n", encoding="utf-8")
     write_tool(project, "where", TOOLS)
     configure(project, ENVIRONMENT)
     worktree = project.root.with_name("feature")
@@ -121,8 +126,8 @@ def test_a_worktree_uses_its_own_interpreter_and_the_main_checkout_s_dotenv(
     assert nock(worktree, "where").returncode == 50
     own = venv.EnvBuilder(with_pip=False, symlinks=True)
     own.create(worktree / ".venv")
-    site = next((worktree / ".venv").glob("lib/python3*/site-packages"))
-    (site / "projectlib.py").write_text("VALUE = 'the worktree'\n")
+    site = next((worktree / ".venv").glob("[Ll]ib/**/site-packages"))
+    (site / "projectlib.py").write_text("VALUE = 'the worktree'\n", encoding="utf-8")
     result = nock(worktree, "where", "--json")
     assert result.returncode == 0, result.stderr
     found = json.loads(result.stdout)
@@ -149,10 +154,11 @@ def test_children_of_sh_never_inherit_git_s_location(project: Project) -> None:
         "    return sh('env | grep ^GIT_ | cut -d= -f1 | sort', check=False).text\n",
     )
     result = subprocess.run(
-        [str(project.root / ".nock" / "nock"), "gitenv"],
+        [str(project.root / LAUNCHER), "gitenv"],
         cwd=project.root,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         env={
             **os.environ,
             "NOCK_PYTHON": sys.executable,
@@ -171,15 +177,18 @@ def test_a_missing_interpreter_is_set_up_first_when_the_project_says_how(
     make.write_text(
         "import pathlib, venv\n"
         "venv.create('.venv', with_pip=False, symlinks=True)\n"
-        "site = next(pathlib.Path('.venv').glob('lib/python3*/site-packages'))\n"
+        "site = next(pathlib.Path('.venv').glob('[Ll]ib/**/site-packages'))\n"
         "(site / 'projectlib.py').write_text(\"VALUE = 'set up'\\n\")\n"
-        "print('made it')\n"
+        "print('made it')\n",
+        encoding="utf-8",
     )
-    (project.root / ".gitignore").write_text(".venv/\n")
+    (project.root / ".gitignore").write_text(".venv/\n", encoding="utf-8")
     write_tool(project, "where", TOOLS)
     configure(
         project,
-        f'[environment]\npython = ".venv/bin/python"\nsetup = "{sys.executable} make_environment.py"\n',
+        f'[environment]\npython = ".venv/bin/python"\n'
+        # Quoted for sh, which runs it: a Windows path's backslashes would be escapes.
+        f"setup = {toml_string(f'{shlex.quote(sys.executable)} make_environment.py')}\n",
     )
     nock(project.root, "hook", "SessionStart", stdin=json.dumps({"cwd": str(project.root)}))
     assert not (project.root / ".venv").exists()

@@ -34,7 +34,9 @@ class Refused(Exception):
 
 
 def git(*arguments: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", *arguments], cwd=ROOT, text=True, capture_output=True)
+    return subprocess.run(
+        ["git", *arguments], cwd=ROOT, text=True, encoding="utf-8", capture_output=True
+    )
 
 
 def run(*arguments: str) -> None:
@@ -65,10 +67,10 @@ def bump(version: str) -> list[str]:
         path = ROOT / name
         if not path.is_file():
             continue
-        bumped, count = pattern.subn(rf"\g<1>{version}\g<3>", path.read_text())
+        bumped, count = pattern.subn(rf"\g<1>{version}\g<3>", path.read_text(encoding="utf-8"))
         if count != 1:
             raise Refused(f"{name} does not declare nock's version exactly once")
-        path.write_text(bumped)
+        path.write_text(bumped, encoding="utf-8")
         found.append(name)
     return found
 

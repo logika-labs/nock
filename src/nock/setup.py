@@ -33,7 +33,30 @@ SHIM = """\
 # It needs Python 3.12 or newer and nothing else; NOCK_PYTHON picks the interpreter.
 # NOCK_SOURCE runs nock from elsewhere, such as a checkout's src/.
 here="$(cd "$(dirname "$0")" && pwd -P)"
-PYTHONPATH="${NOCK_SOURCE:-$here/core}${PYTHONPATH:+:$PYTHONPATH}" exec "${NOCK_PYTHON:-python3}" -m nock "$@"
+separator=: python=python3
+case "${OSTYPE:-}" in
+# Git Bash on Windows: Windows' Python reads a Windows path list, and has no python3 of its own.
+msys*) here="$(cd "$here" && pwd -W)" separator=';' python=python && export PYTHONUTF8=1 ;;
+esac
+PYTHONPATH="${NOCK_SOURCE:-$here/core}${PYTHONPATH:+$separator$PYTHONPATH}" exec "${NOCK_PYTHON:-$python}" -m nock "$@"
+"""
+
+# The shim for cmd.exe and PowerShell, which find it as `.nock\nock`.
+WINDOWS_SHIM = """\
+@echo off\r
+rem nock, vendored: the code is in .nock\\core and belongs to this project.\r
+rem It needs Python 3.12 or newer and nothing else; NOCK_PYTHON picks the interpreter.\r
+rem NOCK_SOURCE runs nock from elsewhere, such as a checkout's src\\.\r
+setlocal\r
+set "shim_path=%~dp0core"\r
+if defined NOCK_SOURCE set "shim_path=%NOCK_SOURCE%"\r
+if defined PYTHONPATH set "shim_path=%shim_path%;%PYTHONPATH%"\r
+set "PYTHONPATH=%shim_path%"\r
+set "PYTHONUTF8=1"\r
+set "shim_python=python"\r
+if defined NOCK_PYTHON set "shim_python=%NOCK_PYTHON%"\r
+"%shim_python%" -m nock %*\r
+exit /b %ERRORLEVEL%\r
 """
 
 CONFIG = """\
@@ -65,6 +88,10 @@ confirm = "ask"
 """
 
 GITIGNORE = "local/\n__pycache__/\n"
+
+# Line endings as nock writes them whatever `core.autocrlf` says: sh fails on a
+# CRLF shim, and an upgrade merges the core line by line.
+GITATTRIBUTES = "* text=auto eol=lf\nnock.cmd text eol=crlf\n"
 
 SETTINGS_STUB = """\
 # The team's settings: whatever the people working on this project share,
@@ -207,7 +234,7 @@ class Report:
 def core_files(root: Path) -> dict[str, bytes]:
     """The core's files under `root`, by relative path, caches left out."""
     return {
-        str(path.relative_to(root)): path.read_bytes()
+        path.relative_to(root).as_posix(): path.read_bytes()
         for path in sorted(root.rglob("*"))
         if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
     }
@@ -259,6 +286,10 @@ class Installer:
             )
         nock = NOCK_DIRECTORY
         self.put(f"{nock}/nock", SHIM, "runs the vendored core", executable=True)
+        self.put(f"{nock}/nock.cmd", WINDOWS_SHIM, "runs the vendored core from cmd and PowerShell")
+        self.put(
+            f"{nock}/.gitattributes", GITATTRIBUTES, "keeps the shims' and the core's line endings"
+        )
         self.start(
             f"{nock}/.gitignore",
             GITIGNORE,
@@ -268,7 +299,7 @@ class Installer:
         self.start(f"{nock}/tools/.gitkeep", "", "where the project's own tools go")
         primed = (self.directory / PRIMER).exists()
         for path in refresh(self.directory):
-            relative = str(path.relative_to(self.root))
+            relative = path.relative_to(self.root).as_posix()
             outcome = "created" if path.name == PRIMER and not primed else "updated"
             self.changes.append(Change(relative, PRIMER_WHAT, outcome))
         if {Harness.CODEX, Harness.CURSOR} & set(self.harnesses):
@@ -300,7 +331,7 @@ class Installer:
     def put(self, relative: str, text: str, what: str, executable: bool = False) -> None:
         """`text` at `relative` (to the repository) unless it is there already."""
         path = self.root / relative
-        if path.is_file() and path.read_text() == text:
+        if path.is_file() and path.read_bytes() == text.encode():
             return
         outcome = "updated" if path.exists() else "created"
         write_atomic(path, text)
@@ -340,7 +371,7 @@ class Installer:
         ]
         for name in SKILLS:
             for source in sorted((briefs / name).glob("*.md")):
-                text = source.read_text()
+                text = source.read_text(encoding="utf-8")
                 self.put(
                     f".claude/skills/{name}/{source.name}",
                     text,
@@ -397,7 +428,9 @@ class Installer:
             for agent in subround.manifest.data.get("agents", []):
                 kind = rounds.agent_type(subround.manifest, agent["name"])
                 source = subround.manifest.folder / "agents" / f"{agent['name']}.md"
-                text = source.read_text().replace("---\n", f"---\nname: {kind}\n", 1)
+                text = source.read_text(encoding="utf-8").replace(
+                    "---\n", f"---\nname: {kind}\n", 1
+                )
                 self.put(f".claude/agents/{kind}.md", text, f"the {kind} subagent, for Claude Code")
         for relative in RETIRED_ROUND_FILES:
             if (self.root / relative).is_file():
@@ -407,11 +440,11 @@ class Installer:
         """A skill the project wrote itself, which a round's of the same name
         must not replace: Logika's own repository has a `logika` skill."""
         path = self.root / relative
-        return path.is_file() and "Run `.nock/nock " not in path.read_text()
+        return path.is_file() and "Run `.nock/nock " not in path.read_text(encoding="utf-8")
 
     def ours(self, relative: str, text: str) -> bool:
         path = self.root / relative
-        return path.is_file() and path.read_text() == text
+        return path.is_file() and path.read_text(encoding="utf-8") == text
 
     def start_map(self) -> None:
         """The memory with its subjects, so an agent told to read it finds it,
@@ -444,13 +477,13 @@ class Installer:
         primer without nock ever editing CLAUDE.md again — unless it imports
         AGENTS.md and AGENTS.md holds the primer, which it would read twice."""
         claude = self.root / "CLAUDE.md"
-        text = claude.read_text() if claude.is_file() else ""
+        text = claude.read_text(encoding="utf-8") if claude.is_file() else ""
         agents = self.root / AGENTS
         lines = text.splitlines()
         if (
             any(word in ("@AGENTS.md", "@./AGENTS.md") for word in text.split())
             and agents.is_file()
-            and MARK_START in agents.read_text()
+            and MARK_START in agents.read_text(encoding="utf-8")
         ):
             if IMPORT_LINE in lines:
                 kept = "\n".join(line for line in lines if line != IMPORT_LINE).rstrip("\n")
@@ -468,8 +501,8 @@ class Installer:
         """The primer in AGENTS.md, between nock's markers: Codex and Cursor
         read AGENTS.md and follow no import. `refresh` keeps it current."""
         agents = self.root / AGENTS
-        text = agents.read_text() if agents.is_file() else ""
-        primer_text = (self.directory / PRIMER).read_text()
+        text = agents.read_text(encoding="utf-8") if agents.is_file() else ""
+        primer_text = (self.directory / PRIMER).read_text(encoding="utf-8")
         self.put(
             AGENTS,
             with_section(text, primer_text),
@@ -664,6 +697,7 @@ class Upgrader:
             ["git", "clone", "--quiet", source, str(scratch / "upstream")],
             capture_output=True,
             text=True,
+            encoding="utf-8",
         )
         if result.returncode != 0:
             raise PreconditionError(f"cannot clone {source}: {result.stderr.strip()}")
@@ -726,7 +760,7 @@ class Upgrader:
     def upstream_version(self, upstream: Path) -> str:
         pyproject = upstream / "pyproject.toml"
         if pyproject.is_file():
-            for line in pyproject.read_text().splitlines():
+            for line in pyproject.read_text(encoding="utf-8").splitlines():
                 if line.startswith("version"):
                     return json.loads(line.split("=", 1)[1].strip())
         return "unknown"

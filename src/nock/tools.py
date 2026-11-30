@@ -255,7 +255,9 @@ class Registry:
     def import_module(self, path: Path, project: Project) -> None:
         name = f"nock_tools.{path.stem}"
         source = (
-            str(path.relative_to(project.here)) if path.is_relative_to(project.here) else str(path)
+            path.relative_to(project.here).as_posix()
+            if path.is_relative_to(project.here)
+            else str(path)
         )
         CURRENT_SOURCE.append(source)
         try:
