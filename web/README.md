@@ -6,7 +6,7 @@ Standard library only, like nock.
 
 ```
 layout.html        every page's frame: the band and its menu, the main column, the footer
-home.html          the one page: the idea, getting started, the rounds in tabs, GitHub
+home.html          the one page: the idea, getting started, the rounds in tabs
 legal/             privacy.md and terms.md, each with its plain-words summary (NAME-plain.md)
 site/              style.css, tabs.js (the rounds' tabs), tldr.js (the TL;DR switches of the idea and Get started), fonts/, the icons (favicon.svg,
                    favicon-32.png, favicon-16.png, favicon.ico, apple-touch-icon.png), og.jpg (the
@@ -34,8 +34,8 @@ shows is one `nock --help` lists, every round one in `src/nock/rounds/`, and eve
 documentation is nock's own, `src/nock/docs/`, read with `nock docs`; the page links to the
 repository for it rather than repeating it.
 
-**The rounds** are a tab each (`data-tabs-for`): Reflection, open by default, then Logika, Audit, Fuzz
-and nock. The address can name one (`/#audit`). Without script, every panel shows. `site/tabs.js`
+**The rounds** are a tab each (`data-tabs-for`), on a pill track like the band's menu: Reflection, open by
+default and set apart by a rule, then Logika, Audit, Fuzz and nock. The address can name one (`/#audit`). Without script, every panel shows. `site/tabs.js`
 does it.
 
 **The icons** are a black lowercase n with nock's pink (#ff9ad5) offset up-left and cyan (#8fe9ff)

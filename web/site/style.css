@@ -69,7 +69,9 @@ a:hover { text-decoration-color: var(--pink); text-decoration-thickness: 2px; }
 button { font: inherit; }
 button:not(:disabled), label[for] { cursor: pointer; }
 code { font: 500 .86em var(--mono); background: var(--code); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
-h1, h2, h3, h4 { text-wrap: balance; margin: 0; }
+h1, h2, h3, h4 { text-wrap: pretty; margin: 0; }
+/* Wherever a link or the address lands, it stops 10px short of it (the band does not stick). */
+[id] { scroll-margin-top: 10px; }
 p { margin: 0; }
 .frame {
   max-width: calc(var(--column) + 32px); margin: 0 auto;
@@ -319,18 +321,30 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
 .story .card > * { max-width: 100%; }
 .story h1 { font: 800 clamp(28px, 4.4vw, 44px)/1.08 var(--display); letter-spacing: -.035em; }
 .story h2 { font: 700 22px/1.25 var(--display); letter-spacing: -.025em; }
-.story .lead { font-size: 17px; line-height: 1.55; color: var(--foreground); max-width: 62ch; }
-.story .card p { color: var(--muted); max-width: 66ch; }
+.story .lead { font-size: 17px; line-height: 1.55; color: var(--foreground); }
+.story .card p { color: var(--muted); }
 .story .card p.lead { color: var(--foreground); }
 .story .note { font-size: 13px; color: var(--muted); }
-.story .install { max-width: 34rem; }
-.story .community { box-shadow: 3px 3px 0 0 var(--cyan), -3px -3px 0 0 var(--pink), var(--lift); border: 1px solid rgb(17 17 22 / .14); }
-.story .community p code, .story .prose code { white-space: nowrap; }
+.story .prose code { white-space: nowrap; }
 .prose { display: grid; gap: 12px; }
 .prose h2 { margin-top: 6px; }
-.idea blockquote, .prose blockquote { margin: 4px 0; padding: 14px 18px; border-radius: 14px; background: var(--wash), #fff; border: 1px solid var(--border); }
-.idea blockquote p, .prose blockquote p { color: var(--foreground) !important; }
-.principles { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; color: var(--muted); max-width: 66ch; }
+.prose blockquote { margin: 4px 0; padding: 14px 18px; border-radius: 14px; background: var(--wash), #fff; border: 1px solid var(--border); }
+.prose blockquote p { color: var(--foreground) !important; }
+/* The idea's line: the field's foil, pooled in four corners over a pale lavender, with its grain. */
+.idea blockquote {
+  position: relative; width: 100%; margin: 6px 0; padding: 22px 26px; border-radius: 16px; overflow: hidden;
+  border: 1px solid rgb(255 255 255 / .9); box-shadow: inset 0 0 0 1px rgb(17 17 22 / .06), 0 10px 26px -14px rgb(120 60 200 / .45);
+  background:
+    var(--noise),
+    radial-gradient(60% 120% at 0% 0%, rgb(255 154 213 / .95), transparent 65%),
+    radial-gradient(55% 130% at 100% 0%, rgb(143 233 255 / .95), transparent 65%),
+    radial-gradient(50% 120% at 75% 100%, rgb(255 242 160 / .95), transparent 70%),
+    radial-gradient(50% 120% at 20% 100%, rgb(195 178 255 / .9), transparent 70%),
+    linear-gradient(115deg, #f3ecff, #fff6fb);
+  background-blend-mode: soft-light, normal, normal, normal, normal, normal;
+}
+.story .idea blockquote p { color: var(--foreground); font: 700 clamp(17px, 2.2vw, 22px)/1.3 var(--display); letter-spacing: -.02em; }
+.principles { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; color: var(--muted); }
 .principles strong { color: var(--foreground); }
 .principles li::marker { color: #7a64e8; font-weight: 700; }
 
@@ -346,12 +360,22 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
   display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; background: #111116; color: #ecebf3;
   font: 12.5px/1.6 var(--mono); overflow-x: auto; box-shadow: 0 14px 30px -16px rgb(17 17 22 / .5);
 }
-.terminal span { white-space: pre; }
-.terminal .prompt::before { content: "$ "; color: #8d8ba0; }
-.terminal .prompt { color: #fff; }
-.terminal .out { color: #b8b5c9; }
-.terminal .out.quiet { color: #8d8ba0; font-style: italic; white-space: pre-wrap; }
-.terminal .out.ask { color: #fff; white-space: pre-wrap; }
+.terminal span { white-space: pre-wrap; }
+/* A Claude Code session: you after its >, Claude's words and tool calls after a dot, each tool's
+   result under it after a ⎿; every line hangs on its mark. */
+.session { gap: 8px; }
+.session > span:not(.who) { padding-left: 2ch; text-indent: -2ch; }
+.session > span.you { margin: 2px -8px; padding: 6px 8px 6px calc(2ch + 8px); border-radius: 8px; background: rgb(255 255 255 / .08); color: #fff; }
+.session .you::before { content: "> "; color: #8d8ba0; }
+.session .say::before, .session .tool::before { content: "● "; color: #fff; }
+.session .tool::before { color: var(--mint); }
+.session .tool b { font-weight: 600; color: #fff; }
+.session .say { color: #ecebf3; }
+.session > span.res { margin-top: -6px; padding-left: 4ch; color: #b8b5c9; }
+.session .res::before { content: "⎿ "; color: #8d8ba0; }
+.session .quiet { color: #8d8ba0; font-style: italic; }
+.session .hook { color: #8d8ba0; font-size: 11.5px; }
+.session .hook::before { content: "※ "; }
 .terminal .who { font: 600 10px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--pink); margin-top: 4px; }
 .terminal .who:first-child { margin-top: 0; }
 /* --- the hero, the rounds' tabs, the GitHub card ---------------------------------------------- */
@@ -364,13 +388,17 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
 .hero-b .begin .install { width: 100%; text-align: left; }
 .hero-b .begin .actions { justify-content: center; }
 .rounds { padding: 0 !important; gap: 0 !important; overflow: hidden; }
-.tablist { display: flex; gap: 6px; padding: 14px 16px; width: 100%; border-bottom: 1px solid var(--border); overflow-x: auto; }
+/* The rounds' picker is the menu's: a pill track, the chosen one black on the foil pair, and
+   Reflection, the round of rounds, first and set apart by a rule as GitHub is in the menu. */
+.round-picker { width: 100%; padding: 14px 16px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.tablist { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: rgb(17 17 22 / .05); }
 .tablist [role="tab"] {
-  flex: none; padding: 9px 18px; border-radius: 999px; border: 1px solid transparent; background: rgb(17 17 22 / .05);
+  flex: none; padding: 8px 14px; border-radius: 999px; border: 1px solid transparent; background: none;
   color: var(--foreground); font: 600 14px/20px var(--sans); transition: box-shadow .18s, background-color .18s;
 }
-.tablist [role="tab"][aria-selected="false"]:hover { background: rgb(255 255 255 / .9); box-shadow: 0 8px 18px -6px rgb(130 225 190 / .55), 0 2px 6px -2px rgb(130 225 190 / .55); }
-.tablist [role="tab"][aria-selected="true"] { background: #111116; color: #fff; box-shadow: 2px 2px 0 0 var(--cyan), -2px -2px 0 0 var(--pink); }
+.tablist [role="tab"][aria-selected="false"]:hover { background: rgb(255 255 255 / .85); box-shadow: 0 8px 18px -6px rgb(130 225 190 / .55), 0 2px 6px -2px rgb(130 225 190 / .55); }
+.tablist [role="tab"][aria-selected="true"] { background: #111116; color: #fff; border-color: #111116; box-shadow: 2px 2px 0 0 var(--cyan), -2px -2px 0 0 var(--pink); }
+.tablist .divider { flex: none; align-self: stretch; width: 1px; margin: 6px 4px; background: var(--border); }
 /* Each round's panel: what it does, and beside it how to run it. */
 .rounds .round { width: 100%; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 .rounds .round > * { min-width: 0; display: grid; gap: 12px; align-content: start; justify-items: start; }
@@ -379,26 +407,22 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
 .rounds .run .terminal { width: 100%; }
 .rounds .run p { font-size: 14px; }
 .subrounds { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 22px; width: 100%; }
-/* Each round's name sits centred on its box's top border. */
-.subrounds li { position: relative; display: grid; gap: 4px; padding: 18px 16px 12px; border-radius: 14px; border: 1px solid var(--border); background: #fff; text-align: center; }
+/* Each round's name sits on its box's top border, a little in from the left. */
+.subrounds li { position: relative; display: grid; gap: 4px; padding: 18px 16px 12px; border-radius: 14px; border: 1px solid var(--border); background: #fff; }
 /* Each round's name: a pill in the studio's Tidy up look, white on a foil edge with a soft foil shadow. */
 .subrounds strong {
-  position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%); white-space: nowrap;
+  position: absolute; top: 0; left: 14px; transform: translateY(-50%); white-space: nowrap;
   width: fit-content; font: 600 12.5px/18px var(--mono); padding: 1px 9px; border-radius: 999px; color: var(--foreground);
   border: 1px solid transparent;
   background: linear-gradient(#fff, #fff) padding-box, linear-gradient(100deg, #ff9ad5, #c3b2ff, #8fe9ff) border-box;
   box-shadow: -3px 3px 8px -5px rgb(255 120 200 / .55), 3px 4px 8px -5px rgb(90 220 255 / .6);
 }
 .subrounds span { color: var(--muted); }
-.story-b .community.wide { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; justify-items: stretch; align-items: start; }
-.story-b .community.wide > div { display: grid; gap: 12px; justify-items: start; }
-.story-b .community .actions { justify-self: end; }
 .story-b .wide-intro { padding: 32px 36px; }
 /* --- phone width ------------------------------------------------------------------------------ */
 
 @media (max-width: 860px) {
-  .hero-b, .story-b .community.wide { grid-template-columns: minmax(0, 1fr); }
-  .story-b .community .actions { justify-self: start; }
+  .hero-b { grid-template-columns: minmax(0, 1fr); }
   .rounds .round { grid-template-columns: minmax(0, 1fr); }
   .rounds .about { border-right: 0; border-bottom: 1px solid var(--border); }
   .step { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -410,8 +434,10 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
   .menu .icons { margin-left: auto; }
   .menu a { padding: 7px 10px; }
   .rounds .about, .rounds .run { padding: 22px 18px; }
-  .tablist { padding: 12px; flex-wrap: wrap; }
-  .tablist [role="tab"] { padding: 8px 14px; }
+  .round-picker { padding: 12px; }
+  .tablist { gap: 0; padding: 3px; }
+  .tablist [role="tab"] { padding: 6px 9px; font-size: 13px; }
+  .tablist .divider { margin: 6px 3px; }
 }
 @media (max-width: 560px) {
   .menu { flex-wrap: nowrap; gap: 0; padding: 3px; }
@@ -422,22 +448,19 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
 }
 @media (max-width: 380px) { .menu a { padding: 6px 7px; font-size: 12.5px; } }
 
-/* The GitHub button: the mark before its words. */
-.button.github { gap: 8px; }
-.button.github svg { width: 16px; height: 16px; flex: none; }
-
 /* --- the TL;DR switches of the idea and Get started, at the card's top right; the prompt to copy -- */
 
 [data-tldr-section] { position: relative; }
 [data-tldr-section] > .tldr-control { position: absolute; top: 24px; right: 28px; }
 [data-tldr-section] > .brief, [data-tldr-section] > .long { display: grid; gap: 14px; justify-items: start; width: 100%; }
 [data-tldr-section] > .brief > *, [data-tldr-section] > .long > * { max-width: 100%; }
-.prompt-box {
-  position: relative; width: 100%; max-width: 46rem; padding: 16px 18px 16px; border-radius: 14px;
-  background: var(--terminal); color: var(--terminal-foreground);
+/* The prompt: its copy button at the right of the box's header, the words under it. */
+.prompt-box { width: 100%; border-radius: 14px; background: var(--terminal); color: var(--terminal-foreground); overflow: hidden; }
+.prompt-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 18px;
+  border-bottom: 1px solid rgb(255 255 255 / .1); font: 600 10px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--pink);
 }
-.story .card .prompt-box p { margin: 0 0 12px; color: var(--terminal-foreground); font: 500 13.5px/1.65 var(--mono); }
-.prompt-box .copy { display: block; margin-left: auto; }
+.story .card .prompt-box p { margin: 0; padding: 14px 18px 16px; color: var(--terminal-foreground); font: 500 13.5px/1.65 var(--mono); }
 @media (max-width: 640px) {
   [data-tldr-section] > .tldr-control { top: 18px; right: 16px; }
 }
