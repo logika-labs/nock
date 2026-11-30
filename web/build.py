@@ -242,13 +242,8 @@ def coming_soon() -> str:
 
 
 def home_page() -> str:
-    """The one page's main: home.html with the addresses and the icons filled in."""
-    filled = (
-        HOME.read_text()
-        .replace("{{ github }}", GITHUB)
-        .replace("{{ logika }}", LOGIKA)
-        .replace("{{ icon:github }}", ICONS["github"])
-    )
+    """The one page's main: home.html with the addresses filled in."""
+    filled = HOME.read_text().replace("{{ github }}", GITHUB).replace("{{ logika }}", LOGIKA)
     if "{{" in filled:
         raise SystemExit("web/home.html names a placeholder build.py does not fill")
     return filled

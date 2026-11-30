@@ -54,7 +54,7 @@ def test_the_site_is_one_page_beside_the_legal_pages_with_no_video_or_picture(
     for tag in ("<video", "<img", "<picture", "<iframe"):
         assert tag not in home, tag
     sections = re.findall(r'<section class="[^"]*" id="([^"]+)"', home)
-    assert sections == ["idea", "start", "rounds", "github"]
+    assert sections == ["idea", "start", "rounds"]
     menu = home.split('<nav class="menu"')[1].split("</nav>")[0]
     assert re.findall(r'href="([^"]+)"', menu) == [
         "/#idea",
@@ -62,8 +62,6 @@ def test_the_site_is_one_page_beside_the_legal_pages_with_no_video_or_picture(
         "/#rounds",
         "https://github.com/logika-labs/nock",
     ]
-    github = home.split('id="github"')[1].split("</section>")[0]
-    assert 'class="button primary github" href="https://github.com/logika-labs/nock"' in github
     assert "uvx nock init" in home and '<script src="/tabs.js" defer></script>' in home
     assert not (WEB / "landing").exists() and not (WEB / "videos").exists()
     shipped = {
@@ -76,7 +74,7 @@ def test_the_site_is_one_page_beside_the_legal_pages_with_no_video_or_picture(
 
 def test_the_rounds_are_tabs_reflection_first_then_one_per_round(tmp_path: Path) -> None:
     home = built(tmp_path)["/"]
-    rounds = home.split('id="rounds"')[1].split('id="github"')[0]
+    rounds = home.split('id="rounds"')[1].split("</section>")[0]
     tabs = re.findall(r'data-tab="(\w+)" aria-selected="(\w+)">([^<]+)<', rounds)
     assert tabs == [
         ("reflection", "true", "Reflection"),
@@ -93,10 +91,18 @@ def test_the_rounds_are_tabs_reflection_first_then_one_per_round(tmp_path: Path)
         )
     )
     assert list(panels) == [name for name, _, _ in tabs]
+    picker = rounds.split('role="tablist"')[1].split("</div>")[0]
+    assert picker.index('data-tab="reflection"') < picker.index('class="divider"')
+    assert picker.index('class="divider"') < picker.index('data-tab="logika"')
+    skills = {"logika": "logika", "audit": "audit", "fuzz": "fuzz", "nock": "nock-reflect"}
     for name, panel in panels.items():
         assert "<h2>" in panel and "<p>" in panel, name
+        assert '<div class="terminal session"><span class="who">Claude Code</span>' in panel, name
         if name != "reflection":
-            assert f'<span class="prompt">.nock/nock reflect {name}</span>' in panel, name
+            assert f'<span class="you">/{skills[name]}</span>' in panel, name
+            assert f'<span class="tool"><b>Bash</b>(.nock/nock reflect {name})</span>' in panel, (
+                name
+            )
     assert "<h2>Logika's instrumentation runs as nock's logika round.</h2>" in panels["logika"]
     for subround in ("instrument", "analytics"):
         assert f"<strong>logika.{subround}</strong>" in panels["logika"]
