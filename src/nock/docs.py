@@ -6,7 +6,7 @@ an article lists its children. A term in `docs/briefs/` is a brief a skill or
 a subagent nock installs follows (`Run .nock/nock docs TERM and do what it
 says.`), so it may run long, and is printed whole. A term in `docs/guides/`
 (`guide.cli`) is a page of the documentation for people, an essay or the
-reference, nock.dev's docs built from it, and may run long too: a short term is what an agent needs at a
+reference, and may run long too: a short term is what an agent needs at a
 glance, a guide everything there is to know. A project's own terms, in
 `.nock/docs/` laid out the same way, are read on top of nock's: one of the
 same name replaces nock's."""
