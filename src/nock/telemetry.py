@@ -123,10 +123,10 @@ class Cache:
         if not path.is_file():
             return None
         try:
-            return json.loads(path.read_text())
+            return json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return None
 
     def put(self, key: str, record: dict[str, Any]) -> None:
         self.directory.mkdir(parents=True, exist_ok=True)
-        (self.directory / f"{key}.json").write_text(json.dumps(record))
+        (self.directory / f"{key}.json").write_text(json.dumps(record), encoding="utf-8")

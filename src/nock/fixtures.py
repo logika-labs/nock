@@ -31,7 +31,7 @@ from nock.git import Git
 from nock.processes import NOT_RUNNABLE, Output, Supervisor
 from nock.render import CHARACTERS
 from nock.tools import fixture
-from nock.utils import now
+from nock.utils import now, posix_shell
 
 if TYPE_CHECKING:
     from nock.project import Project
@@ -149,7 +149,9 @@ class Shell:
         stream: bool = False,
     ) -> Output:
         argv = (
-            ["sh", "-c", command] if isinstance(command, str) else [str(part) for part in command]
+            [*posix_shell(), command]
+            if isinstance(command, str)
+            else [str(part) for part in command]
         )
         text = command if isinstance(command, str) else shlex.join(argv)
         if stream:
@@ -195,7 +197,7 @@ class Log:
         self.path = path
 
     def __call__(self, *parts: object) -> None:
-        with self.path.open("a") as handle:
+        with self.path.open("a", encoding="utf-8") as handle:
             handle.write(f"{now()} {' '.join(str(part) for part in parts)}\n")
 
 

@@ -101,7 +101,7 @@ def transcript(
             }
         )
     path = directory / f"{session}.jsonl"
-    path.write_text("\n".join(json.dumps(record) for record in records) + "\n")
+    path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
     return path
 
 
@@ -175,12 +175,14 @@ def fit_ran(project: Project, finished: str = "2020-01-01T00:00:00Z") -> None:
         "finished": finished,
         "commit": git(project.root, "rev-parse", "HEAD"),
     }
-    (folder / "record.json").write_text(json.dumps(record))
+    (folder / "record.json").write_text(json.dumps(record), encoding="utf-8")
 
 
 def configure_round(project: Project, name: str, text: str) -> None:
     path = project.root / ".nock" / "config.toml"
-    path.write_text(path.read_text() + f'\n[rounds."{name}"]\n{text}\n')
+    path.write_text(
+        path.read_text(encoding="utf-8") + f'\n[rounds."{name}"]\n{text}\n', encoding="utf-8"
+    )
 
 
 def test_fit_is_due_first_and_the_others_by_their_measure_once_it_ran(project: Project) -> None:
@@ -207,9 +209,9 @@ def test_lines_changed_in_a_rounds_paths_make_it_due_and_its_config_quiets_it(
     tests = subround(Project.discover(project.root), "audit.tests")
     assert tests.measure()["value"] == 0 and tests.due() == ""
     (project.root / "src").mkdir()
-    (project.root / "src" / "app.py").write_text("x = 1\n" * 12)
-    (project.root / "docs.md").write_text("words\n" * 50)
-    (project.root / "uv.lock").write_text("lock\n" * 50)
+    (project.root / "src" / "app.py").write_text("x = 1\n" * 12, encoding="utf-8")
+    (project.root / "docs.md").write_text("words\n" * 50, encoding="utf-8")
+    (project.root / "uv.lock").write_text("lock\n" * 50, encoding="utf-8")
     git(project.root, "add", "-A")
     git(project.root, "commit", "-qm", "work")
     tests = subround(Project.discover(project.root), "audit.tests")
@@ -222,10 +224,16 @@ def test_lines_changed_in_a_rounds_paths_make_it_due_and_its_config_quiets_it(
     assert subround(Project.discover(project.root), "audit.security").due() == ""
     config = project.root / ".nock" / "config.toml"
     config.write_text(
-        config.read_text().replace("threshold = 10", "threshold = 10\nsnooze_at = 24")
+        config.read_text(encoding="utf-8").replace(
+            "threshold = 10", "threshold = 10\nsnooze_at = 24"
+        ),
+        encoding="utf-8",
     )
     assert subround(Project.discover(project.root), "audit.tests").due() == ""
-    config.write_text(config.read_text().replace("snooze_at = 24", "enabled = false"))
+    config.write_text(
+        config.read_text(encoding="utf-8").replace("snooze_at = 24", "enabled = false"),
+        encoding="utf-8",
+    )
     again = subround(Project.discover(project.root), "audit.tests")
     assert not again.adopted() and again.due() == ""
 
@@ -250,7 +258,7 @@ def test_the_material_starts_from_the_work_and_names_the_waste(project: Project)
     for _ in range(12):
         nock(project.root, "query", "calls", "--limit", "1")
     started = subround(project, "nock.toolbox").start()
-    material = (project.root / started["material"]["process"]).read_text()
+    material = (project.root / started["material"]["process"]).read_text(encoding="utf-8")
     assert material.index("# What the human asked for") < material.index("# The toolbox")
     assert "- no — run the slow suite too" in material
     assert "Add login rate limiting" in material
@@ -311,7 +319,7 @@ def test_a_round_is_submitted_with_its_report_its_summary_and_its_numbers(
         for name in ("nock.toolbox", "nock.fit")
     }
     material = {
-        part: Path(path).read_text()
+        part: Path(path).read_text(encoding="utf-8")
         for begun in rounds.values()
         for part, path in begun["material"].items()
     }
@@ -325,7 +333,7 @@ def test_a_round_is_submitted_with_its_report_its_summary_and_its_numbers(
     assert begun["brief"] == ".nock/nock docs nock.fit"
     assert nock(project.root, "docs", "nock.fit").stdout.startswith("# The nock.fit subround")
     (agent,) = begun["agents"]
-    assert agent["type"] == "nock-fit" and agent["brief"].endswith("agents/fit.md")
+    assert agent["type"] == "nock-fit" and Path(agent["brief"]).parts[-2:] == ("agents", "fit.md")
     assert agent["reads"] == [
         begun["material"][part] for part in ("evidence", "catalogue", "knowledge")
     ]
@@ -335,12 +343,16 @@ def test_a_round_is_submitted_with_its_report_its_summary_and_its_numbers(
     wrong = submit(project, {**RECORD, "changes": [{**RECORD["changes"][0], "kind": "add"}]})  # type: ignore[dict-item]
     assert wrong.returncode == 40 and "not add" in wrong.stderr
 
-    report.write_text("# The run\n\nNothing needs you.\n")
-    share.write_text("A small project. See README.md, or write to test@example.com.\n")
+    report.write_text("# The run\n\nNothing needs you.\n", encoding="utf-8")
+    share.write_text(
+        "A small project. See README.md, or write to test@example.com.\n", encoding="utf-8"
+    )
     named_ = submit(project, RECORD)
     assert named_.returncode == 1 and "names `README.md`" not in named_.stdout
     assert "names `test@example.com`" in named_.stdout
-    share.write_text("A small project, a few days in; the toolbox is barely used yet.\n")
+    share.write_text(
+        "A small project, a few days in; the toolbox is barely used yet.\n", encoding="utf-8"
+    )
     finished = submit(project, RECORD)
     assert finished.returncode == 0, finished.stdout + finished.stderr
     assert git(project.root, "status", "--porcelain") == ""
@@ -358,7 +370,9 @@ def test_a_round_is_submitted_with_its_report_its_summary_and_its_numbers(
     assert report.parent == project.local / "reflections" / "nock.fit" / begun["run"]
 
     toolbox = rounds["nock.toolbox"]
-    (project.root / toolbox["write"][0]).write_text("# The toolbox\n\nNothing changed.\n")
+    (project.root / toolbox["write"][0]).write_text(
+        "# The toolbox\n\nNothing changed.\n", encoding="utf-8"
+    )
     done = submit(project, {**RECORD, "subround": "nock.toolbox"})
     assert done.returncode == 0, done.stdout + done.stderr
     (kept,) = subround(project, "nock.toolbox").runs.all()
@@ -366,9 +380,11 @@ def test_a_round_is_submitted_with_its_report_its_summary_and_its_numbers(
 
     again = fit(project).start()
     assert again["run"] == f"{begun['run']}-2"
-    evidence = Path(again["material"]["evidence"]).read_text()
+    evidence = Path(again["material"]["evidence"]).read_text(encoding="utf-8")
     assert f"| {begun['run']} | this window |" in evidence
-    process = Path(subround(project, "nock.toolbox").start()["material"]["process"]).read_text()
+    process = Path(subround(project, "nock.toolbox").start()["material"]["process"]).read_text(
+        encoding="utf-8"
+    )
     assert "# The last run" in process and "expected calls stays under 1k" in process
 
 
@@ -378,17 +394,17 @@ def test_a_second_start_picks_up_the_open_round_and_rewrites_nothing(
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s1")
     first = json.loads(nock(project.root, "reflect", "nock.fit", "--json").stdout)
     evidence = Path(first["material"]["evidence"])
-    evidence.write_text("the material as the first start wrote it\n")
+    evidence.write_text("the material as the first start wrote it\n", encoding="utf-8")
     kept = project.local / "reflections" / "nock.fit" / first["run"] / "run.json"
-    begun = json.loads(kept.read_text())
+    begun = json.loads(kept.read_text(encoding="utf-8"))
     for _ in range(3):
         nock(project.root, "query", "calls", "--limit", "1")
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s2")
     second = json.loads(nock(project.root, "reflect", "nock.fit", "--json").stdout)
     assert second["run"] == first["run"] and second["material"] == first["material"]
     assert f"the run {first['run']}, started {begun['started']}" in second["picked_up"]
-    assert evidence.read_text() == "the material as the first start wrote it\n"
-    again = json.loads(kept.read_text())
+    assert evidence.read_text(encoding="utf-8") == "the material as the first start wrote it\n"
+    again = json.loads(kept.read_text(encoding="utf-8"))
     assert again["metrics"] == begun["metrics"] and again["sessions"] == ["s1", "s2"]
 
 
@@ -413,14 +429,15 @@ def test_a_summary_is_vetted_and_shared_only_when_sent(
     threading.Thread(target=server.serve_forever, daemon=True).start()
     local = project.root / ".nock" / "local" / "config.toml"
     local.write_text(
-        local.read_text()
-        + f'[endpoints]\nreflections = "http://127.0.0.1:{server.server_address[1]}/"\n'
+        local.read_text(encoding="utf-8")
+        + f'[endpoints]\nreflections = "http://127.0.0.1:{server.server_address[1]}/"\n',
+        encoding="utf-8",
     )
     started = fit(project).start()
     for path, text in zip(
         started["write"], ("# Report\n", "Early days; little to say.\n"), strict=True
     ):
-        (project.root / path).write_text(text)
+        (project.root / path).write_text(text, encoding="utf-8")
     assert submit(project, RECORD).returncode == 0
     assert Sharing(project).unshared() == started["run"]
     assert json.loads(nock(project.root, "status", "--json").stdout)["unshared"] == started["run"]
@@ -449,7 +466,9 @@ def test_a_summary_is_vetted_and_shared_only_when_sent(
     assert nock(project.root, "config", "share", "true").returncode == 0
     again = fit(project).start()
     for path in again["write"]:
-        (project.root / path).write_text("A week on; the toolbox is used daily.\n")
+        (project.root / path).write_text(
+            "A week on; the toolbox is used daily.\n", encoding="utf-8"
+        )
     submitted = submit(project, RECORD)
     assert submitted.returncode == 0, submitted.stderr
     assert received[-1] == {"summary": "Early days, vetted.", "round": again["run"]}
@@ -461,7 +480,7 @@ def test_a_summary_is_vetted_and_shared_only_when_sent(
 
 def test_init_installs_the_skills(project: Project) -> None:
     skills = project.root / ".claude" / "skills"
-    lead = (skills / "nock-reflect" / "SKILL.md").read_text()
+    lead = (skills / "nock-reflect" / "SKILL.md").read_text(encoding="utf-8")
     assert lead.startswith("---\nname: nock-reflect\n")
     assert lead.endswith("\n---\n\nRun `.nock/nock docs nock` and do what it says.\n")
     assert {path.name for path in (skills / "nock-reflect").iterdir()} == {"SKILL.md"}
@@ -471,14 +490,14 @@ def test_init_installs_the_skills(project: Project) -> None:
         "nock-toolbox.md", "nock-fit.md",
         "audit-security.md", "audit-tests-package.md", "audit-tests-promises.md",
     }  # fmt: skip
-    toolbox = (agents / "nock-toolbox.md").read_text()
+    toolbox = (agents / "nock-toolbox.md").read_text(encoding="utf-8")
     assert toolbox.startswith("---\nname: nock-toolbox\n")
     assert toolbox.endswith("Run `.nock/nock docs reflection.toolbox` and do what it says.\n")
     assert ".nock/nock docs --full tools tools.signature" in (
         nock(project.root, "docs", "reflection.toolbox").stdout
     )
     assert not (skills / "nock-triage").exists()
-    work = (skills / "nock-work" / "SKILL.md").read_text()
+    work = (skills / "nock-work" / "SKILL.md").read_text(encoding="utf-8")
     assert work.endswith("\n---\n\nRun `.nock/nock docs work` and do what it says.\n")
     assert not (project.root / ".agents").exists(), "no Codex here (tests/test_harnesses.py)"
     printed = nock(project.root, "docs", "work").stdout
@@ -500,7 +519,7 @@ def test_init_removes_the_skills_and_subagents_of_an_earlier_nock_s_rounds(
     ]
     for relative in old:
         (project.root / relative).parent.mkdir(parents=True, exist_ok=True)
-        (project.root / relative).write_text("---\nname: old\n---\n")
+        (project.root / relative).write_text("---\nname: old\n---\n", encoding="utf-8")
     assert nock(project.root, "init").returncode == 0
     assert not any((project.root / relative).exists() for relative in old)
     assert not (project.root / ".claude" / "skills" / "nock-reflect-logika").exists()
@@ -512,7 +531,7 @@ def test_a_round_s_window_opens_at_its_moment_whatever_the_machine_s_time_zone(
 ) -> None:
     started = fit(project).start()
     for path in started["write"]:
-        (project.root / path).write_text("Early days; little to say.\n")
+        (project.root / path).write_text("Early days; little to say.\n", encoding="utf-8")
     assert submit(project, RECORD).returncode == 0
     (finished,) = (record["finished"] for record in fit(project).runs.all())
     # Nine hours east of UTC: the window's `Z` moment must not be read as local
@@ -552,11 +571,13 @@ def test_a_session_cannot_end_its_turn_with_the_round_it_started_open(
     assert stop("s2") is None
     for begun in rounds.values():
         for path in begun["write"]:
-            (project.root / path).write_text("Early days.\n")
-    (project.root / ".nock" / "shared" / "memory.md").write_text("- a line\n" * 1000)
+            (project.root / path).write_text("Early days.\n", encoding="utf-8")
+    (project.root / ".nock" / "shared" / "memory.md").write_text(
+        "- a line\n" * 1000, encoding="utf-8"
+    )
     reason = str((stop("s1") or {})["reason"])
     assert "report.md" not in reason and "the memory is 9,000 characters" in reason
-    (project.root / ".nock" / "shared" / "memory.md").write_text("# Memory\n")
+    (project.root / ".nock" / "shared" / "memory.md").write_text("# Memory\n", encoding="utf-8")
     for name in rounds:
         done = submit(project, {**RECORD, "subround": name})
         assert done.returncode == 0, done.stdout + done.stderr
@@ -584,7 +605,7 @@ def test_the_stop_waits_with_a_round_s_lead_while_its_parts_run_in_the_backgroun
         return {"type": "user", "message": {"role": "user", "content": text}}
 
     def stop(*records: dict[str, object]) -> dict[str, object] | None:
-        path.write_text("".join(json.dumps(record) + "\n" for record in records))
+        path.write_text("".join(json.dumps(record) + "\n" for record in records), encoding="utf-8")
         payload = {"session_id": "s1", "transcript_path": str(path), "stop_hook_active": False}
         return HookRunner(project, payload).handle("Stop")
 
@@ -623,7 +644,7 @@ def test_reflect_lists_the_subrounds_plans_a_round_and_starts_a_subround(
     assert "task" not in listed["fuzz.ui"] and listed["fuzz.ui"]["skill"] == "/fuzz-ui"
     fuzz = json.loads(nock(project.root, "reflect", "fuzz.ui", "--json").stdout)
     assert fuzz["agents"] == [] and fuzz["brief"] == ".nock/nock docs fuzz.ui"
-    assert Path(fuzz["material"]["earlier"]).read_text() == "No earlier run.\n"
+    assert Path(fuzz["material"]["earlier"]).read_text(encoding="utf-8") == "No earlier run.\n"
     assert fuzz["report"].startswith("your final message reports the subround")
     plan = json.loads(nock(project.root, "reflect", "audit", "--json").stdout)
     assert plan["round"] == "audit" and "3 general-purpose subagents" in plan["do"]
@@ -649,44 +670,49 @@ def test_a_project_s_own_subround_overrides_a_shipped_one_and_adds_its_own(
         '[material.recent]\ngit = ["README.md"]\n'
         '[lead]\nreads = ["readme", "recent"]\n'
         '[[agents]]\nname = "docs"\nreads = ["readme"]\n'
-        '[end]\ncommit = ["README.md"]\n'
+        '[end]\ncommit = ["README.md"]\n',
+        encoding="utf-8",
     )
     briefs = project.root / ".nock" / "docs" / "briefs"
     briefs.mkdir(parents=True)
     for term, article in (("team", "# The team round"), ("team.docs", "# The docs round")):
         (briefs / f"{term}.md").write_text(
-            f"---\nterm: {term}\naliases: []\ndescription: {term}\n---\n\n{article}\n"
+            f"---\nterm: {term}\naliases: []\ndescription: {term}\n---\n\n{article}\n",
+            encoding="utf-8",
         )
     (own / "agents" / "docs.md").write_text(
-        "---\ndescription: Keeps the docs.\ntools: Read\n---\n\nRead the docs.\n"
+        "---\ndescription: Keeps the docs.\ntools: Read\n---\n\nRead the docs.\n", encoding="utf-8"
     )
-    (project.root / "README.md").write_text("# A project\n")
+    (project.root / "README.md").write_text("# A project\n", encoding="utf-8")
     git(project.root, "add", "README.md")
     git(project.root, "commit", "-qm", "Say what the project is")
     shipped = project.root / ".nock" / "rounds" / "nock" / "toolbox"
     shipped.mkdir(parents=True)
     (shipped / "round.toml").write_text(
-        'title = "Our toolbox"\nsummary = "Ours."\n[lead]\nwrites = ["report.md"]\n'
+        'title = "Our toolbox"\nsummary = "Ours."\n[lead]\nwrites = ["report.md"]\n',
+        encoding="utf-8",
     )
     assert subround(project, "nock.toolbox").title == "Our toolbox"
     started = json.loads(nock(project.root, "reflect", "team.docs", "--json").stdout)
     assert started["brief"] == ".nock/nock docs team.docs"
     assert nock(project.root, "docs", "team.docs").stdout.startswith("# The docs round")
-    assert Path(started["material"]["readme"]).read_text() == "# A project\n"
-    assert "Say what the project is" in Path(started["material"]["recent"]).read_text()
+    assert Path(started["material"]["readme"]).read_text(encoding="utf-8") == "# A project\n"
+    assert "Say what the project is" in Path(started["material"]["recent"]).read_text(
+        encoding="utf-8"
+    )
     assert started["agents"][0]["type"] == "team-docs"
     assert nock(project.root, "init").returncode == 0
     skills = project.root / ".claude" / "skills"
     assert (
         (skills / "team-docs" / "SKILL.md")
-        .read_text()
+        .read_text(encoding="utf-8")
         .endswith("Run `.nock/nock docs team.docs` and do what it says.\n")
     )
     assert not (skills / "team").exists(), "one subround on: no skill for the round"
-    agent = (project.root / ".claude" / "agents" / "team-docs.md").read_text()
+    agent = (project.root / ".claude" / "agents" / "team-docs.md").read_text(encoding="utf-8")
     assert agent.startswith("---\nname: team-docs\ndescription: Keeps the docs.\n")
-    (project.root / started["write"][0]).write_text("# Docs\n\nTrue.\n")
-    (project.root / "README.md").write_text("# A project, documented\n")
+    (project.root / started["write"][0]).write_text("# Docs\n\nTrue.\n", encoding="utf-8")
+    (project.root / "README.md").write_text("# A project, documented\n", encoding="utf-8")
     record = {**RECORD, "subround": "team.docs"}
     assert submit(project, record).returncode == 0
     assert git(project.root, "status", "--porcelain", "--", "README.md") == ""
@@ -699,7 +725,9 @@ def test_a_project_s_own_subround_overrides_a_shipped_one_and_adds_its_own(
 def test_the_projects_config_turns_a_round_off_and_on(project: Project) -> None:
     own = project.root / ".nock" / "rounds" / "team" / "docs"
     own.mkdir(parents=True)
-    (own / "round.toml").write_text('title = "Docs"\nsummary = "Keep the docs true."\n')
+    (own / "round.toml").write_text(
+        'title = "Docs"\nsummary = "Keep the docs true."\n', encoding="utf-8"
+    )
     assert subround(project, "team.docs").adopted()
     configure_round(project, "team.docs", "enabled = false")
     assert not subround(Project.discover(project.root), "team.docs").adopted()

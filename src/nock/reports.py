@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from nock.errors import ExternalError, PolicyError, UsageError
 from nock.releases import VERSION
+from nock.utils import terminal
 
 if TYPE_CHECKING:
     from nock.project import Project
@@ -34,7 +35,7 @@ class Reports:
     def outgoing(self, text: str | None) -> dict[str, str]:
         """The body as it would be sent: the text given, else stdin's when it is
         not a terminal, with nock's version and the platform."""
-        if text is None and sys.stdin.isatty():
+        if text is None and terminal(sys.stdin):
             raise UsageError('say what to send: `.nock/nock report "TEXT"`, or the text on stdin')
         written = (sys.stdin.read() if text is None else text).strip()
         if not written:
@@ -66,7 +67,7 @@ class Reports:
     def ask(self, body: dict[str, str]) -> None:
         """Show the user what would go and ask; on no terminal, or anything but
         a yes, nothing is sent."""
-        if not sys.stdin.isatty():
+        if not terminal(sys.stdin):
             raise PolicyError(NO_TERMINAL, {"would_send": body, "to": self.endpoint})
         sys.stderr.write(
             f"This goes to nock's makers ({self.endpoint}):\n\n"

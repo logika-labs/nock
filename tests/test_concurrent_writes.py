@@ -34,6 +34,7 @@ def held(project: Project, name: str) -> subprocess.Popen[str]:
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
+        encoding="utf-8",
     )
     assert holder.stdout is not None and holder.stdout.readline().strip() == "held"
     return holder
@@ -59,9 +60,11 @@ def test_a_lock_another_process_holds_is_waited_for_with_patience_then_refused(
 
 def test_a_commit_waits_for_another_process_holding_the_index_lock(project: Project) -> None:
     memory = project.root / SHARED / MEMORY
-    memory.write_text(memory.read_text() + "- tests: tests/, real git\n")
+    memory.write_text(
+        memory.read_text(encoding="utf-8") + "- tests: tests/, real git\n", encoding="utf-8"
+    )
     lock = project.root / ".git" / "index.lock"
-    lock.write_text("")
+    lock.write_text("", encoding="utf-8")
     threading.Timer(0.5, lock.unlink).start()
     made = commit(project, [str(SHARED / MEMORY)], "nock: the memory")
     assert made == git(project.root, "rev-parse", "HEAD")
@@ -73,9 +76,9 @@ def test_nothing_is_committed_mid_merge_or_when_nothing_changed(project: Project
     head = git(project.root, "rev-parse", "HEAD")
     assert commit(project, [str(SHARED / MEMORY)], "nock: the memory") is None
     memory = project.root / SHARED / MEMORY
-    memory.write_text(memory.read_text() + "- tests: tests/\n")
+    memory.write_text(memory.read_text(encoding="utf-8") + "- tests: tests/\n", encoding="utf-8")
     merging = project.root / ".git" / "MERGE_HEAD"
-    merging.write_text(head + "\n")
+    merging.write_text(head + "\n", encoding="utf-8")
     assert commit(project, [str(SHARED / MEMORY)], "nock: the memory") is None
     merging.unlink()
     assert commit(project, [str(SHARED / MEMORY)], "nock: the memory") is not None

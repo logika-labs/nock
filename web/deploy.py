@@ -92,7 +92,7 @@ def close(directory: Path) -> None:
             shutil.rmtree(entry)
         else:
             entry.unlink()
-    (directory / "index.html").write_text(coming_soon())
+    (directory / "index.html").write_text(coming_soon(), encoding="utf-8")
 
 
 def boxes(host: str) -> list[str]:
@@ -105,7 +105,7 @@ def plan(hosts: list[str], release: str, build_directory: Path) -> list[Step]:
     packed once, then copied to and switched on each box."""
     tarball = build_directory / f"{release}.tar.gz"
     remote = f"/tmp/{DOMAIN}-{release}.tar.gz"
-    script = activate(SITES, CADDY_SITES, release, remote, CADDY_SITE.read_text())
+    script = activate(SITES, CADDY_SITES, release, remote, CADDY_SITE.read_text(encoding="utf-8"))
     return [
         # macOS tar otherwise adds an AppleDouble `._NAME` beside every file with extended attributes.
         Step(

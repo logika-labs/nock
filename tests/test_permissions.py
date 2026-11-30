@@ -17,7 +17,7 @@ from nock.project import Project
 from nock.rounds import named
 from nock.share import ROLE as SHARER
 
-from .conftest import FAKE_AGENT, nock, write_tool
+from .conftest import FAKE_AGENT, nock, toml_string, write_tool
 from .test_telemetry_and_reflection import RECORD
 from .test_telemetry_and_reflection import submit as submit_round
 
@@ -48,7 +48,7 @@ def seat_flags(role: str, allowed: list[str]) -> list[str]:
 
 def launched(path: Path) -> list[str]:
     """The command line the fake agent was started with, after the agent itself."""
-    arguments = json.loads(path.read_text())
+    arguments = json.loads(path.read_text(encoding="utf-8"))
     return arguments[: arguments.index("--session-id")]
 
 
@@ -76,7 +76,7 @@ def test_a_refusal_is_kept_with_the_session_and_in_its_log(
     assert session.exit_code == 0
     assert session.denied == ["Bash: .nock/nock run -- curl example.com"]
     assert "nock: Claude Code refused Bash: .nock/nock run -- curl example.com" in (
-        session.log.read_text()
+        session.log.read_text(encoding="utf-8")
     )
 
 
@@ -94,7 +94,12 @@ def test_an_agent_command_that_sets_permissions_itself_is_refused(
     project: Project, flag: str
 ) -> None:
     local = project.root / ".nock" / "local" / "config.toml"
-    local.write_text(local.read_text().replace(f'"{FAKE_AGENT}"]', f'"{FAKE_AGENT}", "{flag}"]', 1))
+    local.write_text(
+        local.read_text(encoding="utf-8").replace(
+            f"{toml_string(FAKE_AGENT)}]", f'{toml_string(FAKE_AGENT)}, "{flag}"]', 1
+        ),
+        encoding="utf-8",
+    )
     with pytest.raises(PolicyError, match="never bypasses them"):
         Dispatcher(Project.discover(project.root)).launch(SHARER, "NOTHING TO SHARE:", project.root)
     assert project.store.rows("SELECT id FROM sessions") == []
@@ -103,7 +108,7 @@ def test_an_agent_command_that_sets_permissions_itself_is_refused(
 def test_nothing_nock_ships_or_runs_passes_a_bypass_flag() -> None:
     """Only the refusal in dispatch.py names them."""
     pattern = re.compile("|".join(re.escape(flag) for flag in BYPASS))
-    definition = (ROOT / "src" / "nock" / "dispatch.py").read_text()
+    definition = (ROOT / "src" / "nock" / "dispatch.py").read_text(encoding="utf-8")
     start = definition.index("BYPASS = (")
     end = definition.index(")", start)
     found = []
@@ -111,7 +116,7 @@ def test_nothing_nock_ships_or_runs_passes_a_bypass_flag() -> None:
         for path in sorted((ROOT / directory).rglob("*")):
             if not path.is_file() or path.suffix not in (".py", ".md", ".toml", ".json", ".yml"):
                 continue
-            text = path.read_text()
+            text = path.read_text(encoding="utf-8")
             if path.name == "dispatch.py" and path.parent.name == "nock":
                 text = text[:start] + text[end:]
             found += [f"{path.relative_to(ROOT)}: {match}" for match in pattern.findall(text)]
@@ -119,9 +124,9 @@ def test_nothing_nock_ships_or_runs_passes_a_bypass_flag() -> None:
 
 
 def test_init_allows_each_command_but_run_and_asks_for_the_owner_s(project: Project) -> None:
-    permissions = json.loads((project.root / ".claude" / "settings.json").read_text())[
-        "permissions"
-    ]
+    permissions = json.loads(
+        (project.root / ".claude" / "settings.json").read_text(encoding="utf-8")
+    )["permissions"]
     allowed = permissions["allow"]
     assert "Bash(.nock/nock:*)" not in allowed
     assert not [rule for rule in allowed if "nock run" in rule]
@@ -141,7 +146,7 @@ def test_a_new_tool_asks_until_init_allows_it(project: Project) -> None:
     unwired = nock(project.root, "check", "nock-wiring")
     assert unwired.returncode == 1 and "`.nock/nock ship` is not allowed yet" in unwired.stdout
     assert nock(project.root, "init").returncode == 0
-    settings = json.loads((project.root / ".claude" / "settings.json").read_text())
+    settings = json.loads((project.root / ".claude" / "settings.json").read_text(encoding="utf-8"))
     assert "Bash(.nock/nock ship:*)" in settings["permissions"]["allow"]
     assert nock(project.root, "check", "nock-wiring").returncode == 0
 
@@ -149,7 +154,7 @@ def test_a_new_tool_asks_until_init_allows_it(project: Project) -> None:
 def test_a_subround_s_parts_are_subagents_with_only_the_tools_they_need(project: Project) -> None:
     agents = project.root / ".claude" / "agents"
     tools = {
-        path.stem: re.search(r"^tools: (.*)$", path.read_text(), re.MULTILINE)
+        path.stem: re.search(r"^tools: (.*)$", path.read_text(encoding="utf-8"), re.MULTILINE)
         for path in agents.glob("*.md")
     }
     assert {name: found and found.group(1) for name, found in tools.items()} == {
@@ -185,7 +190,7 @@ def test_a_sharer_refused_its_way_says_what_was_refused(
     (fit,) = named(project, "nock.fit")
     started = fit.start()
     for path, text in zip(started["write"], ("# Report\n", "Early days.\n"), strict=True):
-        Path(path).write_text(text)
+        Path(path).write_text(text, encoding="utf-8")
     assert submit_round(project, RECORD).returncode == 0
     monkeypatch.setenv("FAKE_SHARE", "nothing")
     monkeypatch.setenv("FAKE_TRY", json.dumps(["curl", "https://example.com"]))

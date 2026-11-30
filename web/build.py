@@ -206,7 +206,7 @@ def menu() -> str:
 def framed(url: str, title: str, description: str, menu: str, main: str, head: str = "") -> str:
     """A page in the site's frame, served at `url`: the band with `menu`, the main column, the footer."""
     return (
-        LAYOUT.read_text()
+        LAYOUT.read_text(encoding="utf-8")
         .replace("{{ title }}", html.escape(title))
         .replace("{{ description }}", html.escape(description))
         .replace("{{ seo }}", seo_head(url) + "\n" + social_head(url, title, description))
@@ -243,7 +243,11 @@ def coming_soon() -> str:
 
 def home_page() -> str:
     """The one page's main: home.html with the addresses filled in."""
-    filled = HOME.read_text().replace("{{ github }}", GITHUB).replace("{{ logika }}", LOGIKA)
+    filled = (
+        HOME.read_text(encoding="utf-8")
+        .replace("{{ github }}", GITHUB)
+        .replace("{{ logika }}", LOGIKA)
+    )
     if "{{" in filled:
         raise SystemExit("web/home.html names a placeholder build.py does not fill")
     return filled
@@ -256,12 +260,12 @@ def legal_page(name: str) -> tuple[str, str]:
     """The page's title, and its main: the title with the switch at the right end of its line, the
     summary alone while the switch is on (the default), the full text alone while it is off; without
     script, both."""
-    text = (HERE / "legal" / f"{name}.md").read_text()
+    text = (HERE / "legal" / f"{name}.md").read_text(encoding="utf-8")
     title = re.match(r"# (.+)\n", text)
     assert title, f"legal/{name}.md starts with its title"
     body = Converter(text).convert()
     heading, rest = body.split("\n", 1)
-    summary = Converter((HERE / "legal" / f"{name}-plain.md").read_text()).convert()
+    summary = Converter((HERE / "legal" / f"{name}-plain.md").read_text(encoding="utf-8")).convert()
     main = f"""<div class="frame legal">
 <article class="card article">
 <div class="legal-head">
@@ -444,7 +448,12 @@ def llms() -> str:
 
 
 def legal_title(name: str) -> str:
-    return (HERE / "legal" / f"{name}.md").read_text().splitlines()[0].removeprefix("# ")
+    return (
+        (HERE / "legal" / f"{name}.md")
+        .read_text(encoding="utf-8")
+        .splitlines()[0]
+        .removeprefix("# ")
+    )
 
 
 def build(site: Path, today: str | None = None) -> list[Path]:
@@ -472,7 +481,7 @@ def build(site: Path, today: str | None = None) -> list[Path]:
     for relative, text in written.items():
         path = site / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
+        path.write_text(text, encoding="utf-8")
         paths.append(path)
     return paths
 

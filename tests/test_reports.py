@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import json
 import os
-import pty
 import subprocess
 import sys
 import threading
@@ -20,7 +19,10 @@ import pytest
 from nock.project import Project
 from nock.releases import VERSION
 
-from .conftest import nock
+from .conftest import LAUNCHER, nock
+
+if sys.platform != "win32":
+    import pty
 
 TEXT = "I need nock to list the decisions a commit touched."
 
@@ -53,7 +55,10 @@ class Endpoint:
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.address = f"http://127.0.0.1:{self.server.server_address[1]}/reports"
         local = project.root / ".nock" / "local" / "config.toml"
-        local.write_text(local.read_text() + f'[endpoints]\nreports = "{self.address}"\n')
+        local.write_text(
+            local.read_text(encoding="utf-8") + f'[endpoints]\nreports = "{self.address}"\n',
+            encoding="utf-8",
+        )
 
     def refuse(self, status: int) -> None:
         self.handler.status = status
@@ -76,12 +81,13 @@ def on_a_terminal(directory: Path, answer: str, *arguments: str) -> tuple[int, s
     controller, terminal = pty.openpty()
     try:
         process = subprocess.Popen(
-            [str(directory / ".nock" / "nock"), *arguments],
+            [str(directory / LAUNCHER), *arguments],
             cwd=directory,
             stdin=terminal,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            encoding="utf-8",
             env={**os.environ, "NOCK_PYTHON": sys.executable},
         )
         os.write(controller, answer.encode() + b"\n")
@@ -109,7 +115,8 @@ def test_without_a_terminal_nothing_is_sent_without_yes(
 def test_with_yes_the_text_version_and_platform_go_and_the_id_comes_back(
     project: Project, endpoint: Endpoint
 ) -> None:
-    sent = nock(project.root, "report", f"  {TEXT}\n", "--yes", "--json")
+    # Spaces, not a newline, around it: cmd, which runs the Windows shim, ends a command line at one.
+    sent = nock(project.root, "report", f"  {TEXT}  ", "--yes", "--json")
     assert sent.returncode == 0, sent.stderr
     body = {"text": TEXT, "nock": VERSION, "platform": sys.platform}
     assert endpoint.received == [body]
@@ -125,7 +132,8 @@ def test_empty_or_too_long_text_is_refused_before_anything_is_sent(
 ) -> None:
     assert nock(project.root, "report", "   ", "--yes").returncode == 40
     assert nock(project.root, "report", "--yes", stdin="").returncode == 40
-    long = nock(project.root, "report", "x" * 10_001, "--yes")
+    # On stdin: cmd takes a command line of at most 8191 characters.
+    long = nock(project.root, "report", "--yes", stdin="x" * 10_001)
     assert long.returncode == 40 and "at most 10000" in long.stderr
     assert endpoint.received == []
 
@@ -140,6 +148,7 @@ def test_a_refusal_or_no_server_is_said_plainly(project: Project, endpoint: Endp
     assert unreachable.returncode == 52 and "could not reach" in unreachable.stderr
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="no pseudo-terminal to type at on Windows")
 def test_on_a_terminal_it_shows_what_goes_and_sends_only_on_a_yes(
     project: Project, endpoint: Endpoint
 ) -> None:
@@ -154,6 +163,6 @@ def test_on_a_terminal_it_shows_what_goes_and_sends_only_on_a_yes(
 
 
 def test_agents_are_told_they_can_write_to_the_makers(project: Project) -> None:
-    primer = (project.root / ".nock" / "context.md").read_text()
+    primer = (project.root / ".nock" / "context.md").read_text(encoding="utf-8")
     assert '`.nock/nock report "…"`' in primer and "go-ahead" in primer
     assert "report" in nock(project.root, "docs", "report").stdout

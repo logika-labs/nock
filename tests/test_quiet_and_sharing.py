@@ -27,8 +27,8 @@ from .test_telemetry_and_reflection import transcript
 def configure(project: Project, old: str, new: str) -> Project:
     """A committed team setting changed, the project read afresh."""
     config = project.root / ".nock" / "shared" / "settings.toml"
-    assert old in config.read_text()
-    config.write_text(config.read_text().replace(old, new, 1))
+    assert old in config.read_text(encoding="utf-8")
+    config.write_text(config.read_text(encoding="utf-8").replace(old, new, 1), encoding="utf-8")
     return Project.discover(project.root)
 
 
@@ -46,7 +46,7 @@ def test_with_reminders_off_nock_says_nothing_unasked_and_still_records(
     assert HookRunner(quiet, {"session_id": "s1"}).handle("UserPromptSubmit") is None
     payload = {"session_id": "s1", "tool_name": "Edit", "tool_input": {"file_path": "README.md"}}
     assert HookRunner(quiet, payload).handle("PostToolUse") is None
-    primer = (project.root / ".nock" / "context.md").read_text()
+    primer = (project.root / ".nock" / "context.md").read_text(encoding="utf-8")
     assert "It stays quiet here" in primer
     assert "Report to whoever dispatched you" not in primer
     path = transcript(quiet, "s1", ["Deploy it"], [("make deploy", 10, False)])
@@ -77,7 +77,9 @@ def receiver(project: Project) -> Iterator[list[dict[str, object]]]:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     local = project.root / ".nock" / "local" / "config.toml"
     local.write_text(
-        local.read_text() + f'[endpoints]\nusage = "http://127.0.0.1:{server.server_address[1]}/"\n'
+        local.read_text(encoding="utf-8")
+        + f'[endpoints]\nusage = "http://127.0.0.1:{server.server_address[1]}/"\n',
+        encoding="utf-8",
     )
     yield received
     server.shutdown()
@@ -87,10 +89,10 @@ def receiver(project: Project) -> Iterator[list[dict[str, object]]]:
 def a_week_ago(project: Project) -> None:
     """The answer moved a week back, as if the owner gave it then."""
     path = project.root / ".nock" / "local" / "usage.json"
-    state = json.loads(path.read_text())
+    state = json.loads(path.read_text(encoding="utf-8"))
     moment = datetime.now(UTC).replace(microsecond=0) - timedelta(days=8)
     state["answered"]["at"] = moment.isoformat().replace("+00:00", "Z")
-    path.write_text(json.dumps(state))
+    path.write_text(json.dumps(state), encoding="utf-8")
 
 
 def end_session(project: Project, session: str) -> None:
@@ -114,12 +116,12 @@ def test_unanswered_is_asked_once_and_sends_nothing(
     again = json.loads(nock(project.root, "reflect", "nock.fit", "--json").stdout)
     assert "ask_the_owner" not in again
     path = project.root / ".nock" / "local" / "usage.json"
-    state = json.loads(path.read_text())
+    state = json.loads(path.read_text(encoding="utf-8"))
     assert state["asked"]["moment"] == "round" and state["asked"]["prompt"] == QUESTION_VERSION
     end_session(project, "s1")
-    state = json.loads(path.read_text())
+    state = json.loads(path.read_text(encoding="utf-8"))
     state["asked"]["at"] = "2020-01-01T00:00:00Z"
-    path.write_text(json.dumps(state))
+    path.write_text(json.dumps(state), encoding="utf-8")
     end_session(project, "s2")
     assert receiver == [] and not Usage(project).due()
     assert not (project.root / ".nock" / IDENTITY).exists()
@@ -136,7 +138,7 @@ def test_the_command_writes_a_yes_and_a_report_goes_a_week_later_counts_only(
     said = json.loads(nock(project.root, "config", "share", "true", "--json").stdout)
     assert said["share"] == "yes" and said["answered"]["via"] == "command"
     assert said["answered"]["prompt"] == QUESTION_VERSION and said["answered"]["at"]
-    config = (project.root / ".nock" / "shared" / "settings.toml").read_text()
+    config = (project.root / ".nock" / "shared" / "settings.toml").read_text(encoding="utf-8")
     assert "\nshare = true\n" in config and "# share = false" not in config
     assert git(project.root, "status", "--porcelain") == ""
     assert "share = true" in git(project.root, "log", "-1", "--format=%s")
@@ -159,7 +161,7 @@ def test_the_command_writes_a_yes_and_a_report_goes_a_week_later_counts_only(
         "project": report["project"],
     }
     assert report["toolbox"]["tools"] == 1 and "tools" not in report
-    identity = json.loads((project.root / ".nock" / IDENTITY).read_text())["id"]
+    identity = json.loads((project.root / ".nock" / IDENTITY).read_text(encoding="utf-8"))["id"]
     assert report["project"] == identity and uuid.UUID(identity).version == 4
     assert git(project.root, "log", "-1", "--format=%s", "--", f".nock/{IDENTITY}").startswith(
         "nock: the project's anonymous id"
@@ -178,7 +180,9 @@ def test_a_no_never_sends_and_a_later_yes_replaces_it(
 ) -> None:
     said = json.loads(nock(project.root, "config", "share", "false", "--json").stdout)
     assert said["share"] == "no" and said["would_send"] is None and said["to"] is None
-    assert "\nshare = false\n" in (project.root / ".nock" / "shared" / "settings.toml").read_text()
+    assert "\nshare = false\n" in (project.root / ".nock" / "shared" / "settings.toml").read_text(
+        encoding="utf-8"
+    )
     a_week_ago(project)
     end_session(project, "s1")
     assert receiver == []
@@ -187,7 +191,7 @@ def test_a_no_never_sends_and_a_later_yes_replaces_it(
         nock(project.root, "reflect", "nock.fit", "--json").stdout
     )
     nock(project.root, "config", "share", "true")
-    config = (project.root / ".nock" / "shared" / "settings.toml").read_text()
+    config = (project.root / ".nock" / "shared" / "settings.toml").read_text(encoding="utf-8")
     assert config.count("share = ") == 1 and "\nshare = true\n" in config
     assert nock(project.root, "config", "share", "maybe").returncode == 40
 
@@ -244,8 +248,10 @@ def test_a_share_that_is_not_true_or_false_is_refused_plainly(project: Project) 
 
 def test_the_primer_follows_the_committed_settings_not_the_machine_s(project: Project) -> None:
     local = project.root / ".nock" / "local" / "config.toml"
-    local.write_text("reminders = false\n" + local.read_text())
+    local.write_text("reminders = false\n" + local.read_text(encoding="utf-8"), encoding="utf-8")
     quiet = Project.discover(project.root)
     assert HookRunner(quiet, {"session_id": "s1"}).handle("SessionStart") is None
-    assert "Report to whoever dispatched you" in (project.root / ".nock" / "context.md").read_text()
+    assert "Report to whoever dispatched you" in (project.root / ".nock" / "context.md").read_text(
+        encoding="utf-8"
+    )
     assert git(project.root, "status", "--porcelain") == ""

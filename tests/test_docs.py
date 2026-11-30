@@ -73,7 +73,7 @@ def test_the_telemetry_tables_term_names_only_real_columns() -> None:
 
 
 def write_term(directory: Path, term: str, front: str, article: str = "An article.") -> None:
-    (directory / f"{term}.md").write_text(f"---\n{front}\n---\n\n{article}\n")
+    (directory / f"{term}.md").write_text(f"---\n{front}\n---\n\n{article}\n", encoding="utf-8")
 
 
 def test_every_term_holds_to_the_rules() -> None:
@@ -170,7 +170,7 @@ def test_the_briefs_point_only_at_terms_and_the_toolbox_brief_at_the_framework()
         *PACKAGE.parent.parent.glob("*.md"),
     ]
     for path in sources:
-        for pointer in POINTER.findall(path.read_text()):
+        for pointer in POINTER.findall(path.read_text(encoding="utf-8")):
             for word in pointer.split():
                 if word != "--full":
                     assert docs.find(word), f"{path.name} points at `{word}`, not a term"
@@ -192,7 +192,7 @@ def test_every_skill_and_subagent_nock_installs_points_at_its_brief() -> None:
     agents = list(PACKAGE.joinpath("rounds").glob("*/*/agents/*.md"))
     assert (len(skills), len(agents)) == (1, 7)
     for path in skills + agents:
-        front, _, body = path.read_text()[4:].partition("\n---\n")
+        front, _, body = path.read_text(encoding="utf-8")[4:].partition("\n---\n")
         named = f"name: {path.parent.name}\n" if path.name == "SKILL.md" else ""
         assert front.startswith(f"{named}description: "), path
         pointer = re.fullmatch(
@@ -224,9 +224,9 @@ def test_every_shipped_round_and_subround_has_its_lead_s_brief_and_one_for_each_
 
 
 def test_a_brief_is_printed_whole_however_long(project: Project) -> None:
-    printed = nock(project.root, "docs", "reflection.logika.instrument")
+    printed = nock(project.root, "docs", "guide.reflection")
     assert printed.returncode == 0, printed.stderr
-    article = Docs().find("reflection.logika.instrument").article  # pyright: ignore[reportOptionalMemberAccess]
+    article = Docs().find("guide.reflection").article  # pyright: ignore[reportOptionalMemberAccess]
     assert len(article) > 8000 and printed.stdout.strip() == article
 
 

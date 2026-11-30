@@ -15,7 +15,7 @@ from pathlib import Path
 
 from nock.errors import Error
 from nock.project import Project
-from nock.utils import cache_bytecode
+from nock.utils import cache_bytecode, posix_shell
 
 # Set on the process nock re-executes itself as, and removed at once, so a
 # nock that a tool starts decides afresh.
@@ -53,11 +53,13 @@ class Environment:
                 )
             elif interpreter is not None and not running(interpreter):
                 cache_bytecode()
-                os.execve(
-                    interpreter,
-                    [str(interpreter), "-m", "nock", *arguments],
-                    {**os.environ, REEXECUTED_VARIABLE: "1"},
-                )
+                argv = [str(interpreter), "-m", "nock", *arguments]
+                environment = {**os.environ, REEXECUTED_VARIABLE: "1"}
+                if sys.platform == "win32":
+                    # Windows' execve starts a new process and ends this one at once, so the
+                    # caller would see the call end before it ran: wait for it instead.
+                    sys.exit(subprocess.call(argv, env=environment))
+                os.execve(interpreter, argv, environment)
         self.apply()
         return notes
 
@@ -67,7 +69,7 @@ class Environment:
         sys.stderr.write(f"nock: setting the project's environment up: {command}\n")
         sys.stderr.flush()
         result = subprocess.run(
-            command, shell=True, cwd=self.project.here, stdout=sys.stderr, stderr=sys.stderr
+            [*posix_shell(), command], cwd=self.project.here, stdout=sys.stderr, stderr=sys.stderr
         )
         return [] if result.returncode == 0 else [f"`{command}` exited {result.returncode}"]
 
@@ -76,10 +78,13 @@ class Environment:
         own; a bare name is looked up on PATH."""
         if not configured:
             return None
-        if "/" not in configured:
+        if "/" not in configured and os.sep not in configured:
             found = shutil.which(configured)
             return Path(os.path.abspath(found)) if found else None
         path = Path(os.path.abspath(self.project.here / Path(configured).expanduser()))
+        if sys.platform == "win32" and not path.is_file() and path.parent.name == "bin":
+            # A venv's `bin/python` is `Scripts\python.exe` on Windows.
+            path = path.parent.parent / "Scripts" / "python.exe"
         return path if path.is_file() and os.access(path, os.X_OK) else None
 
     def apply(self) -> None:
@@ -91,7 +96,7 @@ class Environment:
             os.environ["PATH"] = os.pathsep.join([*directories, os.environ.get("PATH", "")])
         dotenv = self.dotenv()
         if dotenv is not None:
-            for name, value in parse_dotenv(dotenv.read_text()).items():
+            for name, value in parse_dotenv(dotenv.read_text(encoding="utf-8")).items():
                 os.environ.setdefault(name, value)
 
     def dotenv(self) -> Path | None:

@@ -17,7 +17,7 @@ import pytest
 from nock.git import Git, located
 from nock.project import Project
 
-from .conftest import git, nock, write_tool
+from .conftest import LAUNCHER, git, nock, write_tool
 
 # Runs the vendored nock as `python -m nock` does, then reports the nock
 # modules it loaded and every process it started.
@@ -64,6 +64,7 @@ def probe(project: Project, event: str, payload: dict[str, Any]) -> dict[str, An
         input=json.dumps({"cwd": str(project.root), **payload}),
         capture_output=True,
         text=True,
+        encoding="utf-8",
         env={
             **os.environ,
             "PYTHONPATH": str(project.root / ".nock" / "core"),
@@ -71,7 +72,7 @@ def probe(project: Project, event: str, payload: dict[str, Any]) -> dict[str, An
         },
     )
     assert result.returncode == 0, result.stderr
-    found = json.loads(report.read_text())
+    found = json.loads(report.read_text(encoding="utf-8"))
     report.unlink()
     return {**found, "stdout": result.stdout, "stderr": result.stderr}
 
@@ -168,11 +169,12 @@ def test_nock_s_bytecode_is_cached_even_when_python_is_told_not_to_write_it(
     environment = {**os.environ, "NOCK_PYTHON": sys.executable, "PYTHONDONTWRITEBYTECODE": "1"}
     for arguments in (["hook", "PreToolUse"], ["plain"]):
         subprocess.run(
-            [str(project.root / ".nock" / "nock"), *arguments],
+            [str(project.root / LAUNCHER), *arguments],
             cwd=project.root,
             input="{}",
             capture_output=True,
             text=True,
+            encoding="utf-8",
             env=environment,
             check=True,
         )
