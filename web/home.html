@@ -131,8 +131,8 @@ CLAUDE.md, .claude/settings.json, .claude/skills/ …</span><span class="say">no
     </div>
     <div class="run">
       <span class="label">Run one</span>
-      <div class="terminal session"><span class="who">Claude Code</span><span class="hook">nock: audit.tests and fuzz.ui are due (/audit-tests, /fuzz-ui)</span><span class="you">what's due, and why?</span><span class="tool"><b>Bash</b>(.nock/nock status)</span><span class="res">audit.tests: 612 lines of source and tests changed
-fuzz.ui: 340 lines of the UI changed</span><span class="say">Two subrounds, each in its own agent in the background. I'll relay each report as it ends. Run both?</span></div>
+      <div class="terminal session"><span class="who">Claude Code</span><span class="hook">nock: nock.toolbox is due, 50 tool runs since its last (/nock-reflect)</span><span class="you">/nock-reflect</span><span class="tool"><b>Bash</b>(.nock/nock query stats)</span><span class="res">pytest by hand: 23 times in 9 sessions, 6 sets of flags
+seed: failed 3 of its last 4 runs (exit 42)</span><span class="say">Agents keep running the tests by hand, each time with other flags, so I built a test tool: the suite, or the files given, the way the check runs it.</span><span class="tool"><b>Write</b>(.nock/tools/test.py)</span><span class="say">seed failed whenever Postgres was already up; it now reuses the running one.</span><span class="tool"><b>Update</b>(.nock/tools/seed.py)</span><span class="tool"><b>Update</b>(.nock/shared/memory.md)</span><span class="res">+ Tests run through the test tool, never pytest by hand</span><span class="say">Done: one tool added, one repaired, one line in the memory, and the round's record is in .nock/shared/rounds/.</span></div>
       <p>In Claude Code, each round is a skill: <code>/audit</code>, <code>/fuzz</code>, <code>/logika</code>, <code>/nock-reflect</code>, and one per subround (<code>/audit-security</code>). Your agent runs the plan, dispatches its agents in the background and relays each report as it ends.</p>
     </div>
   </div>

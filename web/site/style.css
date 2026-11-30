@@ -330,20 +330,12 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
 .prose h2 { margin-top: 6px; }
 .prose blockquote { margin: 4px 0; padding: 14px 18px; border-radius: 14px; background: var(--wash), #fff; border: 1px solid var(--border); }
 .prose blockquote p { color: var(--foreground) !important; }
-/* The idea's line: the field's foil, pooled in four corners over a pale lavender, with its grain. */
+/* The idea's line: a faint wash of the field's foil, pink to cyan to yellow, on white. */
 .idea blockquote {
-  position: relative; width: 100%; margin: 6px 0; padding: 22px 26px; border-radius: 16px; overflow: hidden;
-  border: 1px solid rgb(255 255 255 / .9); box-shadow: inset 0 0 0 1px rgb(17 17 22 / .06), 0 10px 26px -14px rgb(120 60 200 / .45);
-  background:
-    var(--noise),
-    radial-gradient(60% 120% at 0% 0%, rgb(255 154 213 / .95), transparent 65%),
-    radial-gradient(55% 130% at 100% 0%, rgb(143 233 255 / .95), transparent 65%),
-    radial-gradient(50% 120% at 75% 100%, rgb(255 242 160 / .95), transparent 70%),
-    radial-gradient(50% 120% at 20% 100%, rgb(195 178 255 / .9), transparent 70%),
-    linear-gradient(115deg, #f3ecff, #fff6fb);
-  background-blend-mode: soft-light, normal, normal, normal, normal, normal;
+  width: 100%; margin: 4px 0; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--border);
+  background: linear-gradient(100deg, rgb(255 154 213 / .14), rgb(195 178 255 / .12) 35%, rgb(143 233 255 / .14) 70%, rgb(255 242 160 / .16)), #fff;
 }
-.story .idea blockquote p { color: var(--foreground); font: 700 clamp(17px, 2.2vw, 22px)/1.3 var(--display); letter-spacing: -.02em; }
+.story .idea blockquote p { color: var(--foreground); font-weight: 600; }
 .principles { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; color: var(--muted); }
 .principles strong { color: var(--foreground); }
 .principles li::marker { color: #7a64e8; font-weight: 700; }
