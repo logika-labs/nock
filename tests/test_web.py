@@ -1,4 +1,4 @@
-"""nock.dev, in `web/`: the pages built from nock's guides and terms and `web/`."""
+"""nock.dev, in `web/`: the one page and the legal pages, built from `web/`."""
 
 from __future__ import annotations
 
@@ -8,8 +8,6 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-
-from nock.docs import Docs
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -31,76 +29,6 @@ def ids(text: str) -> set[str]:
     return set(re.findall(r'id="([^"]+)"', text))
 
 
-ESSAYS = ["why", "reflection", "cli", "logika", "setup"]
-
-
-def test_the_docs_are_one_list_of_essays_each_with_its_art_and_a_reference_page_last(
-    tmp_path: Path,
-) -> None:
-    pages = built(tmp_path)
-    docs = Docs()
-    guides = {
-        term.term.removeprefix("guide."): term
-        for term in docs.terms
-        if term.term.startswith("guide.")
-    }
-    assert set(guides) == {*ESSAYS, "commands"}
-    index = pages["/docs/"]
-    listed = re.findall(r'<a class="essay-entry" href="([^"]+)">', index)
-    assert listed == [f"/docs/{name}/" for name in ESSAYS] + ["/docs/terms/"]
-    assert "tabs" not in index and 'class="group' not in index
-    for position, name in enumerate(ESSAYS):
-        title = guides[name].article.splitlines()[0].removeprefix("# ")
-        page = pages[f"/docs/{name}/"]
-        shown = html.unescape(page).replace("’", "'")
-        assert re.search(rf'<h1 id="[^"]+">{re.escape(title)}</h1>', shown), name
-        assert f'src="/art/{name}-480.webp"' in index and html.escape(title) in index
-        article = page.split('<article class="card article essay with-art">')[1]
-        assert article.lstrip().startswith(f'<figure class="essay-art"><img src="/art/{name}.webp"')
-        head = article.split('<div class="essay-head">')[1].split("</div>")[0]
-        assert head.index('<a class="back" href="/docs/"') < head.index("<h1")
-        assert "On this page" not in page and 'class="contents"' not in page
-        assert 'class="pages"' not in page and "What your agent reads" not in page
-        assert "**" not in re.sub(r"<pre>.*?</pre>|<code>.*?</code>", "", article, flags=re.S)
-        following = re.findall(
-            r'<nav class="essay-next"[^>]*><a class="button primary" href="([^"]+)">Next: ([^<]+)</a>',
-            page,
-        )
-        if position + 1 < len(ESSAYS):
-            after = ESSAYS[position + 1]
-            assert following == [
-                (f"/docs/{after}/", html.escape(guides[after].article.splitlines()[0][2:]))
-            ]
-        else:
-            assert following == []
-        for art in (f"{name}.webp", f"{name}-480.webp", f"{name}.jpg"):
-            assert (WEB / "site" / "art" / art).is_file(), art
-    assert (
-        len([url for url in pages if url.startswith("/docs/") and url != "/docs/"])
-        == len(ESSAYS) + 1
-    )
-    reference = pages["/docs/terms/"]
-    assert "essay-art" not in reference and "essay-next" not in reference
-    assert '<h2 id="commands-and-exit-codes">' in reference
-    for term in docs.terms:
-        if term.term == "guide" or term.term.startswith("guide.") or len(term.article) > 500:
-            continue
-        assert f"<code>nock docs {term.term}</code>" in reference, term.term
-    assert 'class="t-keyword">def</span>' in pages["/docs/cli/"]
-
-
-def test_the_art_is_web_sized_and_small() -> None:
-    for name in ESSAYS:
-        wide, small, preview = (
-            WEB / "site" / "art" / file
-            for file in (f"{name}.webp", f"{name}-480.webp", f"{name}.jpg")
-        )
-        assert jpeg_size(preview.read_bytes()) == (1200, 630)
-        assert wide.read_bytes()[:4] == b"RIFF" and wide.read_bytes()[8:12] == b"WEBP"
-        assert wide.stat().st_size < 500_000 and small.stat().st_size < 80_000
-        assert preview.stat().st_size < 300_000
-
-
 def test_every_link_between_pages_lands_and_no_page_forwards_anywhere(tmp_path: Path) -> None:
     pages = built(tmp_path)
     for url, text in pages.items():
@@ -118,62 +46,93 @@ def test_every_link_between_pages_lands_and_no_page_forwards_anywhere(tmp_path: 
     assert "/about/" not in pages
 
 
-def test_the_story_pages_are_one_layout_with_a_minute_of_video_per_tab(tmp_path: Path) -> None:
-    pages = built(tmp_path)
-    home, start = (pages[path] for path in ("/", "/getting-started/"))
-    for text in (home, start):
-        assert "{{" not in text and "data-layout" not in text and 'class="layouts"' not in text
-        menu = text.split('<nav class="menu"')[1].split("</nav>")[0]
-        assert 'href="/about/"' not in menu and 'href="/getting-started/"' in menu
-        assert '<script src="/story.js" defer></script>' in text
-        assert "demo" not in text and "/studio/topics.css" not in text
-    assert not [url for url in pages if "index-" in url]
-    assert sorted(path.name for path in (WEB / "landing").iterdir()) == [
-        "copy.html",
-        "home.html",
-        "start.html",
-    ]
-    assert "LAYOUTS" not in (WEB / "build.py").read_text(encoding="utf-8")
-    assert not (WEB / "site" / "demo.js").exists() and not (WEB / "site" / "demo.css").exists()
-    assert not (tmp_path / "studio").exists()
-    assert 'data-tabs-for="films"' in home
-    tabs = re.findall(r'data-tab="(\w+)" aria-selected="(\w+)"', home)
-    assert tabs == [("reflection", "true")]
-    for name, _ in tabs:
-        film = home.split(
-            f'<figure class="film" data-panel="{name}" data-panel-for="films" id="{name}">'
-        )[1]
-        film = film.split("</figure>")[0]
-        assert f'poster="/videos/{name}.jpg"' in film
-        assert f'<source src="/videos/{name}.webm" type="video/webm">' in film
-        assert f'<source src="/videos/{name}.mp4" type="video/mp4">' in film
-        assert f'<track kind="captions" src="/videos/{name}.vtt"' in film
-        assert "<h2>" in film and "<p>" in film
-        for made in (f"{name}.jpg", f"{name}.vtt"):
-            assert (WEB / "site" / "videos" / made).is_file()
-    assert "uvx nock init" in home and 'href="https://logika.host"' in home
-    assert start.count('class="step"') == 4 and "data-stepper" in start
-    for still in re.findall(r'<img class="still" src="/videos/([^"]+)"', start):
-        assert (WEB / "site" / "videos" / still).is_file()
-    assert start.count('class="still"') == 0
-
-
-def test_the_home_page_shows_nock_in_logika_with_its_art_beside_and_no_logika_scene(
+def test_the_site_is_one_page_beside_the_legal_pages_with_no_video_or_picture(
     tmp_path: Path,
 ) -> None:
     pages = built(tmp_path)
+    assert sorted(pages) == ["/", "/privacy/", "/terms/"]
     home = pages["/"]
-    section = home.split('id="logika"')[1].split("</section>")[0]
-    assert "nock in Logika" in section
-    assert "observability and analytics for coding agents" in section
-    assert "The reflection round that catches bugs before they happen." in section
-    assert 'href="https://logika.host"' in section and "logika.host</a>" not in section
-    assert '<source srcset="/logika.webp" type="image/webp">' in section
-    assert re.search(r'<img src="/logika.png" alt="" width="800" height="420"', section)
-    for art in ("logika.webp", "logika.png"):
-        assert (WEB / "site" / art).is_file()
-    assert home.index('id="logika"') < home.index('id="community"')
-    assert 'data-tab="logika"' not in home and 'data-panel="logika"' not in home
+    assert "{{" not in home
+    for tag in ("<video", "<img", "<picture", "<iframe"):
+        assert tag not in home, tag
+    sections = re.findall(r'<section class="[^"]*" id="([^"]+)"', home)
+    assert sections == ["idea", "start", "rounds"]
+    menu = home.split('<nav class="menu"')[1].split("</nav>")[0]
+    assert re.findall(r'href="([^"]+)"', menu) == [
+        "/#idea",
+        "/#start",
+        "/#rounds",
+        "https://github.com/logika-labs/nock",
+    ]
+    assert "uvx nock init" in home and '<script src="/tabs.js" defer></script>' in home
+    assert not (WEB / "landing").exists() and not (WEB / "videos").exists()
+    shipped = {
+        path.relative_to(WEB / "site").as_posix()
+        for path in (WEB / "site").rglob("*")
+        if path.suffix in {".png", ".jpg", ".webp", ".mp4", ".webm", ".vtt"}
+    }
+    assert shipped == {"og.jpg", "favicon-16.png", "favicon-32.png", "apple-touch-icon.png"}
+
+
+def test_the_rounds_are_tabs_reflection_first_then_one_per_round(tmp_path: Path) -> None:
+    home = built(tmp_path)["/"]
+    rounds = home.split('id="rounds"')[1].split("</section>")[0]
+    tabs = re.findall(r'data-tab="(\w+)" aria-selected="(\w+)">([^<]+)<', rounds)
+    assert tabs == [
+        ("reflection", "true", "Reflection"),
+        ("logika", "false", "Logika"),
+        ("audit", "false", "Audit"),
+        ("fuzz", "false", "Fuzz"),
+        ("nock", "false", "nock"),
+    ]
+    panels = dict(
+        re.findall(
+            r'<div class="round" data-panel="(\w+)" data-panel-for="rounds"[^>]*>(.*?)\n  </div>\n',
+            rounds,
+            re.S,
+        )
+    )
+    assert list(panels) == [name for name, _, _ in tabs]
+    picker = rounds.split('role="tablist"')[1].split("</div>")[0]
+    assert picker.index('data-tab="reflection"') < picker.index('class="divider"')
+    assert picker.index('class="divider"') < picker.index('data-tab="logika"')
+    skills = {"logika": "logika", "audit": "audit", "fuzz": "fuzz", "nock": "nock-reflect"}
+    for name, panel in panels.items():
+        assert "<h2>" in panel and "<p>" in panel, name
+        assert '<div class="terminal session"><span class="who">Claude Code</span>' in panel, name
+        if name != "reflection":
+            assert f'<span class="you">/{skills[name]}</span>' in panel, name
+            assert f'<span class="tool"><b>Bash</b>(.nock/nock reflect {name})</span>' in panel, (
+                name
+            )
+    assert "<h2>Logika's instrumentation runs as nock's logika round.</h2>" in panels["logika"]
+    for subround in ("instrument", "analytics"):
+        assert f"<strong>logika.{subround}</strong>" in panels["logika"]
+
+
+def test_every_command_round_and_skill_the_page_names_is_nocks(tmp_path: Path) -> None:
+    home = html.unescape(re.sub(r"<[^>]+>", " ", built(tmp_path)["/"]))
+    listed = subprocess.run(
+        [sys.executable, "-m", "nock", "--help"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        env={"PYTHONPATH": str(ROOT / "src")},
+    ).stdout
+    commands = set(re.findall(r"^  ([a-z]+) ", listed, re.M))
+    assert {"check", "reflect", "status", "docs", "query", "report", "init"} <= commands
+    named = re.findall(r"\.nock/nock ([a-z]+)", home)
+    assert named and set(named) <= commands, set(named) - commands
+    rounds = ROOT / "src" / "nock" / "rounds"
+    for name in re.findall(r"\.nock/nock reflect ([a-z.]+)", home):
+        assert (rounds / name.replace(".", "/")).is_dir(), name
+    skills = {"nock-reflect", "nock-work"} | {
+        each
+        for path in rounds.glob("*/*")
+        for each in (path.parent.name, f"{path.parent.name}-{path.name}")
+    }
+    for skill in re.findall(r"(?<![\w.])/([a-z][a-z-]+)(?![\w/.])", home):
+        assert skill in skills, skill
 
 
 def test_no_page_or_source_names_a_community_channel(tmp_path: Path) -> None:
@@ -183,13 +142,11 @@ def test_no_page_or_source_names_a_community_channel(tmp_path: Path) -> None:
         WEB / "layout.html",
         WEB / "README.md",
         ROOT / "README.md",
-        *(WEB / "landing").glob("*.html"),
+        WEB / "home.html",
         *(ROOT / "src" / "nock" / "docs").rglob("*.md"),
     ]
     for text in [*pages.values(), *(path.read_text(encoding="utf-8") for path in sources)]:
         assert not re.search(r"telegram|t\.me/", text, re.I)
-    community = pages["/"].split('id="community"')[1].split("</section>")[0]
-    assert "coming soon" in community
 
 
 def test_the_legal_pages_show_their_summary_or_their_unchanged_full_text(
@@ -282,11 +239,7 @@ def test_every_page_is_previewed_by_its_own_title_description_and_address_with_t
         assert meta["og:title"] == meta["twitter:title"] == title, url
         assert meta["og:description"] == description, url
         assert meta["og:url"] == f"https://nock.dev{url}", url
-        essay = re.fullmatch(r"/docs/([a-z]+)/", url)
-        if essay and essay.group(1) in ESSAYS:
-            assert meta["og:image"] == f"https://nock.dev/art/{essay.group(1)}.jpg", url
-        else:
-            assert meta["og:image"] == "https://nock.dev/og.jpg", url
+        assert meta["og:image"] == "https://nock.dev/og.jpg", url
         assert (meta["og:image:width"], meta["og:image:height"]) == ("1200", "630"), url
         assert meta["og:image:alt"] and meta["twitter:image:alt"] == meta["og:image:alt"], url
         assert meta["twitter:card"] == "summary_large_image", url
@@ -349,7 +302,6 @@ def test_llms_txt_links_every_page_with_a_line_and_resolves_to_built_pages(
     assert lines[0] == "# nock" and lines[2].startswith("> ")
     assert [line for line in lines if line.startswith("## ")] == [
         "## Start",
-        "## Docs",
         "## Legal",
         "## Optional",
     ]
@@ -359,31 +311,4 @@ def test_llms_txt_links_every_page_with_a_line_and_resolves_to_built_pages(
     ours = [link.removeprefix("https://nock.dev") for link in links if "nock.dev" in link]
     for path in ours:
         assert path in pages or (tmp_path / path.lstrip("/")).is_file(), path
-    assert set(pages) - {"/docs/"} <= set(ours)
-
-
-def test_llms_full_txt_is_every_guide_and_every_term_as_markdown(tmp_path: Path) -> None:
-    built(tmp_path)
-    text = (tmp_path / "llms-full.txt").read_text(encoding="utf-8")
-    docs = Docs()
-    for guide in docs.terms:
-        if guide.term.startswith("guide."):
-            title = guide.article.strip().splitlines()[0].removeprefix("# ")
-            if guide.term[6:] in ESSAYS:
-                assert f"\n# {title}\n\nSource: https://nock.dev/docs/{guide.term[6:]}/\n" in text
-            else:
-                assert f"\n## {title}\n" in text.split("Source: https://nock.dev/docs/terms/")[1]
-    short = [
-        term
-        for term in docs.terms
-        if term.term != "guide"
-        and not term.term.startswith("guide.")
-        and len(term.article) <= 500
-        and docs.find(term.term) is term
-    ]
-    assert short
-    for term in short:
-        assert f"### nock docs {term.term}\n" in text, term.term
-    prose = re.sub(r"```.*?```|`[^`\n]*`", "", text, flags=re.S)
-    for target in re.findall(r"\]\(([^)\s]+)\)", prose):
-        assert re.match(r"https?://|mailto:", target), target
+    assert set(pages) <= set(ours)

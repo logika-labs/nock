@@ -69,7 +69,9 @@ a:hover { text-decoration-color: var(--pink); text-decoration-thickness: 2px; }
 button { font: inherit; }
 button:not(:disabled), label[for] { cursor: pointer; }
 code { font: 500 .86em var(--mono); background: var(--code); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
-h1, h2, h3, h4 { text-wrap: balance; margin: 0; }
+h1, h2, h3, h4 { text-wrap: pretty; margin: 0; }
+/* Wherever a link or the address lands, it stops 10px short of it (the band does not stick). */
+[id] { scroll-margin-top: 10px; }
 p { margin: 0; }
 .frame {
   max-width: calc(var(--column) + 32px); margin: 0 auto;
@@ -171,19 +173,9 @@ main { display: block; padding-top: 16px; }
   font: 500 11px/16px var(--mono); letter-spacing: .04em; color: var(--foreground); background: rgb(255 226 122 / .35); vertical-align: 1px;
 }
 
-/* --- the home page: a card for what nock is, one for each part, one for the community --------- */
+/* --- cards, the install command, actions ------------------------------------------------------ */
 
-.home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .card { padding: 28px 32px; }
-.home .card { display: grid; gap: 14px; justify-items: start; }
-.home h1 { font: 800 32px/1.15 var(--display); letter-spacing: -.03em; }
-.home h2 { font: 700 22px/1.25 var(--display); letter-spacing: -.025em; }
-.home .card p { color: var(--muted); }
-.home .hero p:first-of-type { color: var(--foreground); font-size: 16px; }
-.home .hero strong { color: var(--foreground); font-weight: 650; }
-#reflection { --one: var(--yellow); --two: var(--cyan); }
-#review { --one: var(--lavender); --two: var(--pink); }
-.home .part { box-shadow: 3px 3px 0 0 var(--one), -3px -3px 0 0 var(--two), var(--lift); border: 1px solid rgb(17 17 22 / .14); }
 .install {
   display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 4px; padding: 8px 8px 8px 16px; border-radius: 14px;
   background: var(--terminal); color: var(--terminal-foreground);
@@ -196,9 +188,8 @@ main { display: block; padding-top: 16px; }
 }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-/* --- docs: the essays and the reference page, one column ---------------------------------------- */
+/* --- the legal pages ---------------------------------------------------------------------------- */
 
-.docs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .controls { padding: 0 18px 14px; display: grid; gap: 12px; }
 
 
@@ -261,6 +252,7 @@ main { display: block; padding-top: 16px; }
 .plain .note { font-size: 13px; color: var(--muted); }
 /* While the switch is on (the default), the summary alone; off, the full text alone; without script, both. */
 [data-tldr="on"] .full, [data-tldr="off"] .plain { display: none; }
+[data-tldr-section][data-tldr="on"] > .long, [data-tldr-section][data-tldr="off"] > .brief { display: none; }
 .plain p { font-size: 15.5px; margin-bottom: 14px; }
 
 /* --- the footer ------------------------------------------------------------------------------- */
@@ -283,8 +275,7 @@ footer a { color: var(--foreground); }
   .menu a { padding: 7px 11px; font-size: 13.5px; }
   .card { padding: 22px 18px; }
   .controls { padding: 0 14px 12px; }
-  .home h1, .article h1, [data-docs-index] h1 { font-size: 24px; }
-  .home h2 { font-size: 19px; }
+  .article h1 { font-size: 24px; }
   .article h2 { font-size: 19px; }
   .install code { font-size: 12.5px; }
   .creature.one { width: 140px; height: 100px; }
@@ -295,7 +286,7 @@ footer a { color: var(--foreground); }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
-/* === the redesign: the menu's icons, the story pages, the docs in four groups ===== */
+/* === the menu's icons, the page's cards and the rounds' tabs ===== */
 
 /* The menu: Work's pill toggles; the page you are on black on the pink-over-cyan pair. */
 .menu { flex-wrap: wrap; }
@@ -322,7 +313,7 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
   font: 600 11.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; font-variant-numeric: tabular-nums;
 }
 
-/* --- the story pages: shared parts ------------------------------------------------------------- */
+/* --- the page's parts ---------------------------------------------------------------------------- */
 
 .story { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .story > * { min-width: 0; }
@@ -330,181 +321,115 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
 .story .card > * { max-width: 100%; }
 .story h1 { font: 800 clamp(28px, 4.4vw, 44px)/1.08 var(--display); letter-spacing: -.035em; }
 .story h2 { font: 700 22px/1.25 var(--display); letter-spacing: -.025em; }
-.story .lead { font-size: 17px; line-height: 1.55; color: var(--foreground); max-width: 62ch; }
-.story .card p { color: var(--muted); max-width: 66ch; }
+.story .lead { font-size: 17px; line-height: 1.55; color: var(--foreground); }
+.story .card p { color: var(--muted); }
 .story .card p.lead { color: var(--foreground); }
 .story .note { font-size: 13px; color: var(--muted); }
-.story .install { max-width: 34rem; }
-.story .community { box-shadow: 3px 3px 0 0 var(--cyan), -3px -3px 0 0 var(--pink), var(--lift); border: 1px solid rgb(17 17 22 / .14); }
-.story .community p code, .story .prose code { white-space: nowrap; }
+.story .prose code { white-space: nowrap; }
 .prose { display: grid; gap: 12px; }
 .prose h2 { margin-top: 6px; }
 .prose blockquote { margin: 4px 0; padding: 14px 18px; border-radius: 14px; background: var(--wash), #fff; border: 1px solid var(--border); }
 .prose blockquote p { color: var(--foreground) !important; }
-.principles { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; color: var(--muted); max-width: 66ch; }
+/* The idea's line: a faint wash of the field's foil, pink to cyan to yellow, on white. */
+.idea blockquote {
+  width: 100%; margin: 4px 0; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--border);
+  background: linear-gradient(100deg, rgb(255 154 213 / .14), rgb(195 178 255 / .12) 35%, rgb(143 233 255 / .14) 70%, rgb(255 242 160 / .16)), #fff;
+}
+.story .idea blockquote p { color: var(--foreground); font-weight: 600; }
+.principles { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; color: var(--muted); }
 .principles strong { color: var(--foreground); }
 .principles li::marker { color: #7a64e8; font-weight: 700; }
 
-/* A step of Getting started: its words, its picture. */
-.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
-.step { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; padding: 26px 28px; border-radius: var(--radius); border: 1px solid #fff; background: var(--noise), var(--paper); background-blend-mode: soft-light, normal; box-shadow: var(--lift); }
+/* Get started: each step's words beside its terminal, a rule between steps. */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; width: 100%; }
+.step { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; padding: 20px 0; border-top: 1px solid var(--border); }
+.step:last-child { padding-bottom: 4px; }
 .step > * { min-width: 0; }
-.step .text { display: grid; gap: 10px; }
-.step h2 { font: 700 20px/1.25 var(--display); letter-spacing: -.02em; }
+.step .text { display: grid; gap: 8px; }
+.step h3 { font: 700 18px/1.3 var(--display); letter-spacing: -.02em; }
 .step p { color: var(--muted); }
-.shot { margin: 0; display: grid; gap: 8px; min-width: 0; }
-.shot figcaption { font: 500 12px/1.5 var(--mono); color: var(--muted); }
-.shot .still { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 3px 3px 0 0 var(--cyan), -3px -3px 0 0 var(--pink), var(--lift); }
 .terminal {
   display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; background: #111116; color: #ecebf3;
   font: 12.5px/1.6 var(--mono); overflow-x: auto; box-shadow: 0 14px 30px -16px rgb(17 17 22 / .5);
 }
-.terminal span { white-space: pre; }
-.terminal .prompt::before { content: "$ "; color: #8d8ba0; }
-.terminal .prompt { color: #fff; }
-.terminal .out { color: #b8b5c9; }
-.terminal .out.quiet { color: #8d8ba0; font-style: italic; }
-.terminal .out.ask { color: #fff; white-space: pre-wrap; }
+.terminal span { white-space: pre-wrap; }
+/* A Claude Code session: you after its >, Claude's words and tool calls after a dot, each tool's
+   result under it after a ⎿; every line hangs on its mark. */
+.session { gap: 8px; }
+.session > span:not(.who) { padding-left: 2ch; text-indent: -2ch; }
+.session > span.you { margin: 2px -8px; padding: 6px 8px 6px calc(2ch + 8px); border-radius: 8px; background: rgb(255 255 255 / .08); color: #fff; }
+.session .you::before { content: "> "; color: #8d8ba0; }
+.session .say::before, .session .tool::before { content: "● "; color: #fff; }
+.session .tool::before { color: var(--mint); }
+.session .tool b { font-weight: 600; color: #fff; }
+.session .say { color: #ecebf3; }
+.session > span.res { margin-top: -6px; padding-left: 4ch; color: #b8b5c9; }
+.session .res::before { content: "⎿ "; color: #8d8ba0; }
+.session .quiet { color: #8d8ba0; font-style: italic; }
+.session .hook { color: #8d8ba0; font-size: 11.5px; }
+.session .hook::before { content: "※ "; }
 .terminal .who { font: 600 10px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--pink); margin-top: 4px; }
 .terminal .who:first-child { margin-top: 0; }
-pre.code { margin: 0; padding: 14px 16px; border-radius: 14px; background: #111116; color: #ecebf3; font: 12.5px/1.65 var(--mono); overflow-x: auto; }
-pre.code code { background: none; padding: 0; color: inherit; font: inherit; overflow-wrap: normal; }
-
-/* nock's colours in code, as the studio's: comments grey, strings mint, numbers yellow, keywords pink, keys cyan. */
-.t-comment { color: #8d8ba0; }
-.t-string { color: #b8f3cf; }
-.t-number, .t-attr { color: var(--yellow); }
-.t-keyword { color: var(--pink); }
-.t-key, .t-type { color: var(--cyan); }
-.t-meta { color: #ffb0d6; }
-.t-call { color: var(--lavender); }
-
-/* --- the tabbed stage, the stepper ------------------------------------------------------------------ */
+/* --- the hero, the rounds' tabs, the GitHub card ---------------------------------------------- */
 
 .hero-b { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
 .hero-b .intro { padding: 36px; }
 .hero-b .begin { padding: 28px; align-content: center; justify-items: center; text-align: center; box-shadow: 3px 3px 0 0 var(--cyan), -3px -3px 0 0 var(--pink), var(--lift); border: 1px solid rgb(17 17 22 / .14); }
+/* The command as wide as the two buttons under it. */
+.hero-b .begin .begin-box { display: grid; gap: 14px; width: fit-content; max-width: 100%; }
 .hero-b .begin .install { width: 100%; text-align: left; }
 .hero-b .begin .actions { justify-content: center; }
-.theatre { padding: 0 !important; gap: 0 !important; overflow: hidden; }
-.tablist { display: flex; gap: 6px; padding: 14px 16px; width: 100%; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.rounds { padding: 0 !important; gap: 0 !important; overflow: hidden; }
+/* The rounds' picker is the menu's: a pill track, the chosen one black on the foil pair, and
+   Reflection, the round of rounds, first and set apart by a rule as GitHub is in the menu. */
+.round-picker { width: 100%; padding: 14px 16px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.tablist { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: rgb(17 17 22 / .05); }
 .tablist [role="tab"] {
-  flex: none; padding: 9px 18px; border-radius: 999px; border: 1px solid transparent; background: rgb(17 17 22 / .05);
+  flex: none; padding: 8px 14px; border-radius: 999px; border: 1px solid transparent; background: none;
   color: var(--foreground); font: 600 14px/20px var(--sans); transition: box-shadow .18s, background-color .18s;
 }
-.tablist [role="tab"][aria-selected="false"]:hover { background: rgb(255 255 255 / .9); box-shadow: 0 8px 18px -6px rgb(130 225 190 / .55), 0 2px 6px -2px rgb(130 225 190 / .55); }
-.tablist [role="tab"][aria-selected="true"] { background: #111116; color: #fff; box-shadow: 2px 2px 0 0 var(--cyan), -2px -2px 0 0 var(--pink); }
-/* Each tab's minute of video: its words beside it, the film where the eye goes. */
-.theatre .films { width: 100%; }
-.theatre .film { margin: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); }
-.theatre .film > * { min-width: 0; }
-.theatre .film figcaption { padding: 26px 24px; border-right: 1px solid var(--border); display: grid; gap: 12px; align-content: start; justify-items: start; }
-.theatre .film .screen { padding: 18px; background: var(--wash); align-self: stretch; display: grid; align-content: center; }
-.theatre .film video {
-  display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 14px; background: #111116;
-  box-shadow: 3px 3px 0 0 var(--cyan), -3px -3px 0 0 var(--pink), var(--lift);
+.tablist [role="tab"][aria-selected="false"]:hover { background: rgb(255 255 255 / .85); box-shadow: 0 8px 18px -6px rgb(130 225 190 / .55), 0 2px 6px -2px rgb(130 225 190 / .55); }
+.tablist [role="tab"][aria-selected="true"] { background: #111116; color: #fff; border-color: #111116; box-shadow: 2px 2px 0 0 var(--cyan), -2px -2px 0 0 var(--pink); }
+.tablist .divider { flex: none; align-self: stretch; width: 1px; margin: 6px 4px; background: var(--border); }
+/* Each round's panel: what it does, and beside it how to run it. */
+.rounds .round { width: 100%; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.rounds .round > * { min-width: 0; display: grid; gap: 12px; align-content: start; justify-items: start; }
+.rounds .about { padding: 28px 32px; border-right: 1px solid var(--border); }
+.rounds .run { padding: 28px 24px; background: var(--wash); }
+.rounds .run .terminal { width: 100%; }
+.rounds .run p { font-size: 14px; }
+.subrounds { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 22px; width: 100%; }
+/* Each round's name sits on its box's top border, a little in from the left. */
+.subrounds li { position: relative; display: grid; gap: 4px; padding: 18px 16px 12px; border-radius: 14px; border: 1px solid var(--border); background: #fff; }
+/* Each round's name: a pill in the studio's Tidy up look, white on a foil edge with a soft foil shadow. */
+.subrounds strong {
+  position: absolute; top: 0; left: 14px; transform: translateY(-50%); white-space: nowrap;
+  width: fit-content; font: 600 12.5px/18px var(--mono); padding: 1px 9px; border-radius: 999px; color: var(--foreground);
+  border: 1px solid transparent;
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(100deg, #ff9ad5, #c3b2ff, #8fe9ff) border-box;
+  box-shadow: -3px 3px 8px -5px rgb(255 120 200 / .55), 3px 4px 8px -5px rgb(90 220 255 / .6);
 }
-.story-b .community.wide { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; justify-items: stretch; align-items: start; }
-.story-b .community.wide > div { display: grid; gap: 12px; justify-items: start; }
-.story-b .community .actions { justify-self: end; }
-.story-b .logika.wide { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; justify-items: stretch; align-items: center; }
-.story-b .logika.wide > div { display: grid; gap: 12px; justify-items: start; }
-.story-b .logika .art { display: block; border-radius: 14px; overflow: hidden; border: 1px solid rgb(17 17 22 / .14); box-shadow: 3px 3px 0 0 var(--peach), -3px -3px 0 0 var(--cyan); }
-.story-b .logika .art img { display: block; width: 100%; height: auto; }
+.subrounds span { color: var(--muted); }
 .story-b .wide-intro { padding: 32px 36px; }
-.stepper-card { padding: 0 !important; gap: 0 !important; overflow: hidden; }
-.stepper-card .rail { display: flex; gap: 6px; padding: 14px 16px; width: 100%; border-bottom: 1px solid var(--border); overflow-x: auto; }
-.stepper-card .rail:empty { display: none; }
-.stepper-card .rail button {
-  flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; border: 1px solid transparent;
-  background: rgb(17 17 22 / .05); color: var(--foreground); font: 600 13px/18px var(--sans);
-}
-.stepper-card .rail button span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; font: 700 12px/1 var(--mono); }
-.stepper-card .rail button em { font-style: normal; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stepper-card .rail button.done span { background: conic-gradient(from 0deg, var(--cyan), var(--pink), var(--lavender), var(--cyan)); }
-.stepper-card .rail button[aria-selected="true"] { background: #111116; color: #fff; box-shadow: 2px 2px 0 0 var(--cyan), -2px -2px 0 0 var(--pink); }
-.stepper-card .rail button[aria-selected="true"] span { color: #111116; }
-.stepper-card .rail button[aria-selected="false"]:hover { background: rgb(255 255 255 / .9); box-shadow: 0 8px 18px -6px rgb(130 225 190 / .55); }
-.stepper-card .steps { width: 100%; padding: 8px; }
-.stepper-card .step { box-shadow: none; border: 0; background: none; }
-.stepper-pager { display: none; }
-.stepping ~ .stepper-pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 14px 18px; border-top: 1px solid var(--border); }
-.stepper-pager .button:disabled { opacity: .4; cursor: default; }
-.stepper-pager .button { gap: 8px; }
-.stepper-pager .button svg { width: 16px; height: 16px; flex: none; }
-.stepper-card .steps { overflow: hidden; }
-
-/* --- the docs: one list of essays, each with its art; an essay with its art across its top ------ */
-
-.docs-head { display: grid; gap: 10px; }
-.docs-head h1 { font: 800 32px/1.15 var(--display); letter-spacing: -.03em; }
-.docs-head p { color: var(--muted); }
-.essays { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.essay-entry {
-  display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: center; gap: 24px; padding: 14px;
-  border-radius: var(--radius); border: 1px solid rgb(255 255 255 / .9); background: var(--noise), var(--paper);
-  background-blend-mode: soft-light, normal; box-shadow: var(--lift); color: var(--foreground); text-decoration: none;
-  transition: box-shadow .18s ease, transform .18s ease;
-}
-.essay-entry:hover { text-decoration: none; transform: translateY(-1px); box-shadow: var(--lift), 3px 3px 0 0 var(--cyan), -3px -3px 0 0 var(--pink); }
-.essay-entry .thumbnail { display: block; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #111116; }
-.essay-entry .thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.essay-entry .thumbnail.reference { display: grid; place-items: center; background: var(--holo); }
-.essay-entry .thumbnail.reference code { background: #111116; color: #fff; font-size: 14px; padding: 6px 10px; border-radius: 8px; box-shadow: 2px 2px 0 0 var(--cyan), -2px -2px 0 0 var(--pink); }
-.essay-entry .text { display: grid; gap: 6px; }
-.essay-entry .title { font: 700 21px/1.25 var(--display); letter-spacing: -.02em; }
-.essay-entry .line { color: var(--muted); }
-.essay.with-art { padding-top: 0; }
-.essay-art { margin: 0 -32px 28px; border-radius: var(--radius) var(--radius) 0 0; overflow: hidden; background: #111116; }
-.essay-art img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
-.essay-head { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 20px; }
-.essay-head h1 { margin: 0; }
-.back {
-  flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-top: -1px; border-radius: 50%;
-  border: 1px solid var(--input); background: rgb(255 255 255 / .9); color: var(--foreground);
-  transition: box-shadow .18s ease, border-color .18s;
-}
-.back svg { width: 20px; height: 20px; }
-.back:hover { border-color: rgb(17 17 22 / .3); box-shadow: 0 8px 18px -6px rgb(130 225 190 / .55), 0 2px 6px -2px rgb(130 225 190 / .55); }
-.essay-next { display: flex; justify-content: flex-end; margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--border); }
-.essay-next .button { padding: 12px 20px; font-size: 15px; max-width: 100%; }
-.essay-next .button::after { content: " →"; white-space: pre; }
-@media (max-width: 720px) {
-  .essay-entry { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 10px 10px 16px; }
-  .essay-entry .text { padding: 0 6px; }
-  .essay-entry .title { font-size: 18px; }
-}
-@media (max-width: 560px) {
-  .essay-art { margin: 0 -18px 22px; }
-  .back { width: 34px; height: 34px; }
-  .essay-next .button { width: 100%; justify-content: center; text-align: center; }
-}
-.term { padding: 14px 0; border-bottom: 1px solid var(--border); }
-.term:last-child { border-bottom: 0; }
-.article .term h3, .article .term h4 { margin: 0 0 4px; padding: 0; font: 600 13px/20px var(--mono); text-transform: none; letter-spacing: 0; }
-.article .term h3::before { display: none; }
-.term h3 code, .term h4 code { background: #111116; color: #fff; font-size: 12px; }
-.term .description { color: var(--muted); font-size: 13.5px; margin-bottom: 8px; }
-.term p, .term ul { font-size: 14px; }
-
 /* --- phone width ------------------------------------------------------------------------------ */
 
 @media (max-width: 860px) {
-  .hero-b, .story-b .community.wide, .story-b .logika.wide { grid-template-columns: minmax(0, 1fr); }
-  .story-b .logika .art { order: -1; }
-  .theatre .film { grid-template-columns: minmax(0, 1fr); }
-  .theatre .film figcaption { border-right: 0; border-bottom: 1px solid var(--border); }
-  .step { grid-template-columns: minmax(0, 1fr); }
+  .hero-b { grid-template-columns: minmax(0, 1fr); }
+  .rounds .round { grid-template-columns: minmax(0, 1fr); }
+  .rounds .about { border-right: 0; border-bottom: 1px solid var(--border); }
+  .step { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 @media (max-width: 560px) {
   .hero-b .intro, .hero-b .begin, .story-b .wide-intro { padding: 22px 18px; }
   .story .lead { font-size: 16px; }
-  .step { padding: 20px 18px; }
   .menu { width: 100%; justify-content: space-between; }
   .menu .icons { margin-left: auto; }
   .menu a { padding: 7px 10px; }
-  .theatre .film figcaption { padding: 20px 18px; }
-  .theatre .film .screen { padding: 10px; }
+  .rounds .about, .rounds .run { padding: 22px 18px; }
+  .round-picker { padding: 12px; }
+  .tablist { gap: 0; padding: 3px; }
+  .tablist [role="tab"] { padding: 6px 9px; font-size: 13px; }
+  .tablist .divider { margin: 6px 3px; }
 }
 @media (max-width: 560px) {
   .menu { flex-wrap: nowrap; gap: 0; padding: 3px; }
@@ -514,3 +439,20 @@ pre.code code { background: none; padding: 0; color: inherit; font: inherit; ove
   .menu a.icon svg { width: 16px; height: 16px; }
 }
 @media (max-width: 380px) { .menu a { padding: 6px 7px; font-size: 12.5px; } }
+
+/* --- the TL;DR switches of the idea and Get started, at the card's top right; the prompt to copy -- */
+
+[data-tldr-section] { position: relative; }
+[data-tldr-section] > .tldr-control { position: absolute; top: 24px; right: 28px; }
+[data-tldr-section] > .brief, [data-tldr-section] > .long { display: grid; gap: 14px; justify-items: start; width: 100%; }
+[data-tldr-section] > .brief > *, [data-tldr-section] > .long > * { max-width: 100%; }
+/* The prompt: its copy button at the right of the box's header, the words under it. */
+.prompt-box { width: 100%; border-radius: 14px; background: var(--terminal); color: var(--terminal-foreground); overflow: hidden; }
+.prompt-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 18px;
+  border-bottom: 1px solid rgb(255 255 255 / .1); font: 600 10px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--pink);
+}
+.story .card .prompt-box p { margin: 0; padding: 14px 18px 16px; color: var(--terminal-foreground); font: 500 13.5px/1.65 var(--mono); }
+@media (max-width: 640px) {
+  [data-tldr-section] > .tldr-control { top: 18px; right: 16px; }
+}
