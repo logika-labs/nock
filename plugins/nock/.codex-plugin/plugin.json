@@ -1,0 +1,36 @@
+{
+  "name": "nock",
+  "version": "0.1.0",
+  "description": "Set up nock, the self-improving toolbox for coding agents, in a repository: vendor it into .nock/, wire the coding agents' hooks and skills, and commit the result.",
+  "author": {
+    "name": "nock",
+    "email": "support@logika.host",
+    "url": "https://nock.dev"
+  },
+  "homepage": "https://nock.dev",
+  "repository": "https://github.com/logika-labs/nock",
+  "license": "MIT",
+  "keywords": ["agents", "toolbox", "cli", "telemetry", "memory", "reflection"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "nock",
+    "shortDescription": "A toolbox agents build",
+    "longDescription": "nock is a toolbox coding agents build for themselves. This plugin sets it up in the repository you are working in: it runs nock init, which vendors nock into .nock/ as the project's own code (standard-library Python 3.12, no dependencies), writes a short primer into AGENTS.md and CLAUDE.md, and wires the hooks and skills of the coding agents it finds (Codex, Claude Code, Cursor); then it shows you what changed and commits it once you agree. From then on every agent call and session is recorded in a SQLite file on your machine that is never committed, nock keeps a small memory of what it learned about the project, and every week or so a reflection round reads the record and improves the toolbox: tools for the work that keeps costing turns, repairs for the ones that misbehave. nock is open source (MIT), needs no account, and shares nothing without your yes. It needs git, and uv or pipx to fetch nock from PyPI.",
+    "developerName": "nock",
+    "category": "Developer Tools",
+    "capabilities": [],
+    "websiteURL": "https://nock.dev",
+    "supportURL": "https://github.com/logika-labs/nock/issues",
+    "privacyPolicyURL": "https://nock.dev/privacy/",
+    "termsOfServiceURL": "https://nock.dev/terms/",
+    "defaultPrompt": ["Set up nock in this repository"],
+    "brandColor": "#FF9AD5",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.png"
+  },
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/setup/SKILL.md"
+    }
+  }
+}

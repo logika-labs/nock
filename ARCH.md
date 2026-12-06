@@ -119,6 +119,10 @@ tests/               real git repositories and processes; no mocks
   conftest.py        a fresh repository with nock installed, per test; the `nock()` runner
   fake_agent.py      the scripted stand-in for the dispatched agent, the sharer
 scripts/release.py   cut a release: checks, asks, then tags vVERSION and pushes it (standard library)
+scripts/plugin.py    check the plugin against Anthropic's and OpenAI's directories, write OpenAI's ZIP
+plugins/nock/        the plugin for Claude Code and Codex: one skill, setup, that runs `nock init`
+                     and commits it; .claude-plugin/marketplace.json lists it (Claude Code, Codex,
+                     skills.sh read it from this repository)
 web/                 nock.dev, never vendored or packaged: one page, layout.html, home.html,
                      legal/, site/ (style, fonts, the built pages), build.py, deploy.py (to
                      Logika's box)

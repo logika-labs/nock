@@ -1,0 +1,15 @@
+{
+  "name": "nock",
+  "description": "nock's plugins for coding agents",
+  "owner": {
+    "name": "nock",
+    "email": "support@logika.host"
+  },
+  "plugins": [
+    {
+      "name": "nock",
+      "source": "./plugins/nock",
+      "description": "Set up nock in a repository: vendor the toolbox, wire the coding agents, commit the result"
+    }
+  ]
+}
