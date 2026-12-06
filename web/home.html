@@ -1,6 +1,7 @@
 <!-- nock.dev, the one page: the idea, getting started and the rounds in tabs. build.py sets it in
-     layout.html, filling {{ github }} and {{ logika }}. Its code examples are Claude Code sessions: you
-     (.you), Claude's words (.say), its tool calls (.tool) and their results (.res). -->
+     layout.html, filling in GitHub's address and Logika's, each Logika link tagged with its place. Its
+     code examples are Claude Code sessions: you (.you), Claude's words (.say), its tool calls (.tool) and
+     their results (.res). -->
 <div class="frame story story-b">
 
 <section class="hero-b" aria-labelledby="hero-title">
@@ -126,7 +127,7 @@ CLAUDE.md, .claude/settings.json, .claude/skills/ …</span><span class="say">no
         <li><strong>nock</strong> <span>fits nock to your project, keeps the memory every agent reads first, and turns the work your agents keep redoing into tools.</span></li>
         <li><strong>Audit</strong> <span>looks for what's slow, what's exposed and what the tests miss, and reports each finding with its evidence. It changes nothing.</span></li>
         <li><strong>Fuzz</strong> <span>throws odd input at your API and your UI, on your machine, and tells you what breaks.</span></li>
-        <li><strong>Logika</strong> <span>in a <a href="{{ logika }}">Logika</a> project, logs what your code does and writes the rules that catch its bugs.</span></li>
+        <li><strong>Logika</strong> <span>in a <a href="{{ logika:reflection-section }}">Logika</a> project, logs what your code does and writes the rules that catch its bugs.</span></li>
       </ul>
     </div>
     <div class="run">
@@ -141,7 +142,7 @@ seed: failed 3 of its last 4 runs (exit 42)</span><span class="say">Agents keep 
     <div class="about">
       <span class="label">The logika round</span>
       <h2>Logika's instrumentation runs as nock's logika round.</h2>
-      <p><a href="{{ logika }}">Logika</a> is observability and analytics for coding agents. A project declares a typed ledger, <code>logika.json</code>, of the events its code emits as OpenTelemetry spans, and Logika judges every span against the ledger's rules, raising what breaks them into a queue your own agent works through. The rules are only as good as the instrumentation, and writing them is the work that gets skipped. In a Logika project, nock makes it a round.</p>
+      <p><a href="{{ logika:logika-section }}">Logika</a> is observability and analytics for coding agents. A project declares a typed ledger, <code>logika.json</code>, of the events its code emits as OpenTelemetry spans, and Logika judges every span against the ledger's rules, raising what breaks them into a queue your own agent works through. The rules are only as good as the instrumentation, and writing them is the work that gets skipped. In a Logika project, nock makes it a round.</p>
       <ul class="subrounds">
         <li><strong>logika.instrument</strong> <span>splits the code into areas, an agent each, which logs what its area does and writes its rules, until <code>logika map</code> leaves every item closed or with its reason. Due once the map's open items grew by 5.</span></li>
         <li><strong>logika.analytics</strong> <span>declares in <code>logika.json</code> what is worth measuring: identities, dimensions, funnels, milestones, views. Due once 5 events were added.</span></li>
@@ -152,7 +153,7 @@ seed: failed 3 of its last 4 runs (exit 42)</span><span class="say">Agents keep 
       <div class="terminal session"><span class="who">Claude Code</span><span class="you">/logika</span><span class="tool"><b>Bash</b>(.nock/nock reflect logika)</span><span class="res">the plan: instrument and analytics, an agent each</span><span class="say">Checkout now logs each order's state change, with 4 new rules: each stayed quiet on a clean capture and fired when I replayed it broken, like a refund larger than its charge.
 One for you: nothing captured exercises partial shipments, so they get no rule until a test does.</span></div>
       <p>The round runs where <code>logika.json</code> is at the root and the <code>logika</code> CLI is on the path. In Claude Code: <code>/logika</code> runs both, <code>/logika-instrument</code> and <code>/logika-analytics</code> one each.</p>
-      <a class="more" href="{{ logika }}">Logika</a>
+      <a class="more" href="{{ logika:logika-section-button }}">Logika</a>
     </div>
   </div>
 

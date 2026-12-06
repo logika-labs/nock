@@ -22,6 +22,15 @@ HOME = HERE / "home.html"
 GITHUB = "https://github.com/logika-labs/nock"
 REPOSITORY = GITHUB + "/blob/main/"
 LOGIKA = "https://logika.host"
+# Every link to Logika says where on nock.dev it was, so Logika's sign-up can count nock.dev's referrals:
+# `{{ logika:PLACE }}` in home.html, PLACE short and kebab-case. The JSON-LD names Logika bare.
+LOGIKA_PLACE = re.compile(r"\{\{ logika:([a-z]+(?:-[a-z]+)*) \}\}")
+
+
+def logika(place: str) -> str:
+    """Logika's address, tagged as a referral from `place` on nock.dev."""
+    return f"{LOGIKA}/?utm_source=nock.dev&utm_medium=referral&utm_content={place}"
+
 
 # nock's one line, everywhere it is named: the page's title, its description's first sentence,
 # llms.txt's summary and the JSON-LD.
@@ -65,7 +74,7 @@ def inline(text: str) -> str:
     text = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", text)
 
     def link(match: re.Match[str]) -> str:
-        target = match.group(2)
+        target = html.unescape(match.group(2))  # the text around it is escaped already
         if not re.match(r"[a-z]+:|#|/", target):
             target = REPOSITORY + target
         return f'<a href="{html.escape(target)}">{match.group(1)}</a>'
@@ -243,10 +252,9 @@ def coming_soon() -> str:
 
 def home_page() -> str:
     """The one page's main: home.html with the addresses filled in."""
-    filled = (
-        HOME.read_text(encoding="utf-8")
-        .replace("{{ github }}", GITHUB)
-        .replace("{{ logika }}", LOGIKA)
+    filled = LOGIKA_PLACE.sub(
+        lambda match: html.escape(logika(match.group(1))),
+        HOME.read_text(encoding="utf-8").replace("{{ github }}", GITHUB),
     )
     if "{{" in filled:
         raise SystemExit("web/home.html names a placeholder build.py does not fill")

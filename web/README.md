@@ -34,6 +34,10 @@ shows is one `nock --help` lists, every round one in `src/nock/rounds/`, and eve
 documentation is nock's own, `src/nock/docs/`, read with `nock docs`; the page links to the
 repository for it rather than repeating it.
 
+**Links to Logika** carry `utm_source=nock.dev&utm_medium=referral&utm_content=PLACE`, the place on the
+page they are (`{{ logika:PLACE }}` in `home.html`, written out in the legal pages), so Logika's sign-up
+counts nock.dev's referrals; `tests/test_web.py` holds every one to it. The JSON-LD names Logika bare.
+
 **The rounds** are a tab each (`data-tabs-for`), on a pill track like the band's menu: Reflection, open by
 default and set apart by a rule, then Logika, Audit, Fuzz and nock. The address can name one (`/#audit`). Without script, every panel shows. `site/tabs.js`
 does it.
