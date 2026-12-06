@@ -25,6 +25,12 @@ standard library and nothing else: schemas are the JSON Schema subset in
   the owner; `release.yaml` then gates the
   tagged commit and publishes to PyPI (README, "Developing nock"). Never push,
   tag or publish without the owner's word.
+- `plugins/nock/` is the plugin for coding agents (Claude Code, Codex, and
+  skills.sh through `.claude-plugin/marketplace.json`): one skill, `setup`,
+  that runs `nock init`, worded for any agent, and defers to `nock docs`
+  after it. `python3 scripts/plugin.py` holds it to Anthropic's and
+  OpenAI's directories and writes the ZIP OpenAI's portal takes; nothing
+  is submitted without the owner's word.
 - Tests use real git repositories and real processes; the dispatched agent
   (the sharer) is `tests/fake_agent.py`, configured as `agent.command`. No
   mocks.

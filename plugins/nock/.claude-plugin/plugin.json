@@ -1,0 +1,20 @@
+{
+  "name": "nock",
+  "displayName": "nock",
+  "version": "0.1.0",
+  "description": "Set up nock, the self-improving toolbox for coding agents, in a repository: vendor it into .nock/, wire the coding agents' hooks and skills, and commit the result.",
+  "author": {
+    "name": "nock",
+    "email": "support@logika.host",
+    "url": "https://nock.dev"
+  },
+  "homepage": "https://nock.dev",
+  "repository": "https://github.com/logika-labs/nock",
+  "license": "MIT",
+  "keywords": ["agents", "toolbox", "cli", "telemetry", "memory", "reflection"],
+  "icon": "./assets/logo.png",
+  "documentationUrl": "https://github.com/logika-labs/nock/tree/main/src/nock/docs",
+  "supportUrl": "https://github.com/logika-labs/nock/issues",
+  "privacyPolicyUrl": "https://nock.dev/privacy/",
+  "termsOfServiceUrl": "https://nock.dev/terms/"
+}
