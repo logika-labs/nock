@@ -135,6 +135,27 @@ def test_every_command_round_and_skill_the_page_names_is_nocks(tmp_path: Path) -
         assert skill in skills, skill
 
 
+def test_every_link_to_logika_says_it_is_nock_devs_and_where_it_was(tmp_path: Path) -> None:
+    pages = built(tmp_path)
+    texts = [*pages.values(), (tmp_path / "llms.txt").read_text(encoding="utf-8")]
+    links = [
+        html.unescape(link)
+        for text in texts
+        for link in re.findall(r'(?:href="|\]\()(https://(?:[a-z]+\.)?logika\.host[^")]*)', text)
+    ]
+    assert len(links) >= 4
+    places = []
+    for link in links:
+        tagged = re.fullmatch(
+            r"https://logika\.host/[a-z/]*\?utm_source=nock\.dev&utm_medium=referral"
+            r"&utm_content=([a-z]+(?:-[a-z]+)*)",
+            link,
+        )
+        assert tagged, link
+        places.append(tagged.group(1))
+    assert len(set(places)) == len(places), places
+
+
 def test_no_page_or_source_names_a_community_channel(tmp_path: Path) -> None:
     pages = built(tmp_path)
     sources = [
