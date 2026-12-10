@@ -496,6 +496,9 @@ def test_init_installs_the_skills(project: Project) -> None:
         assert lead.endswith(f"\n---\n\nRun `.nock/nock docs {target}` and do what it says.\n")
         assert {path.name for path in (skills / name).iterdir()} == {"SKILL.md"}
     assert all(path.name.startswith("nock-") for path in skills.iterdir())
+    assert "each of its subrounds in its own agent: fit, improve." in (
+        skills / "nock-toolbox" / "SKILL.md"
+    ).read_text(encoding="utf-8")
     assert not (skills / "logika-instrument").exists(), "no logika.json here (tests/test_logika.py)"
     agents = project.root / ".claude" / "agents"
     assert {path.name for path in agents.iterdir()} == {
