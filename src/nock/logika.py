@@ -90,7 +90,7 @@ class Ledger:
             for name, param in (ledger.get("params") or {}).items()
             if isinstance(param, dict)
         }
-        components = (ledger.get("map") or {}).get("components") or []
+        components = ledger.get("components") or []
         return {
             "params": len(ledger.get("params") or {}),
             "events": len(events),
@@ -162,22 +162,21 @@ class Analytics:
         self.since = last.get("finished") if last else None
 
     def components(self) -> str:
-        components = (self.ledger.get("map") or {}).get("components") or []
+        components = self.ledger.get("components") or []
         if not components:
-            return "# Components\n\nThe map names none: the whole repository is one component."
+            return f"# Components\n\n`{LEDGER}` names none: the whole repository is one component."
         lines = [
             "# Components",
             "",
             "Commits since the last run touching each component's paths: where "
             "behaviour may have moved past the ledger.",
             "",
-            "component,paths,languages,instrumented,commits_since,strategy",
+            "component,paths,languages,instrumented,commits_since",
         ]
         for component in components:
             if not isinstance(component, dict):
                 continue
             paths = [str(path) for path in component.get("paths") or []]
-            strategy = " ".join(str(component.get("strategy") or "-").split())
             lines.append(
                 ",".join(
                     [
@@ -186,7 +185,6 @@ class Analytics:
                         " ".join(str(language) for language in component.get("languages") or []),
                         "yes" if component.get("instrumented") else "no",
                         str(self.commits_touching(paths)),
-                        json.dumps(strategy[:200] + ("…" if len(strategy) > 200 else "")),
                     ]
                 )
             )
