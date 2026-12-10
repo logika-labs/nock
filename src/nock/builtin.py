@@ -413,7 +413,7 @@ def init(
 ) -> list[str]:
     """Install nock into this repository — vendored into `.nock/`, wired into
     each agent harness it uses (Claude Code always; Codex, Cursor and
-    Antigravity when the repository or PATH has them) — or re-wire it; says
+    Gemini when the repository or PATH has them) — or re-wire it; says
     what it found, exactly what it changed, and the next step. Safe to run
     again."""
     return Installer(Path.cwd()).install(source)

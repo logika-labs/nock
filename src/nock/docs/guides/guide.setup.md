@@ -24,9 +24,9 @@ uvx nock init
 - finds the coding agents the repository uses: Claude Code always; Codex
   when there is a `.codex/` directory or `codex` on PATH; Cursor when there
   is a `.cursor/` directory or `cursor` or `cursor-agent` on PATH;
-  Antigravity when there is a `.agents/hooks.json` or `agy` on PATH;
+  Gemini when there is a `.agents/hooks.json` or `agy` on PATH;
 - writes the primer, `.nock/context.md`, and imports it into CLAUDE.md; for
-  Codex, Cursor and Antigravity, which read AGENTS.md, it writes the primer
+  Codex, Cursor and Gemini, which read AGENTS.md, it writes the primer
   there too, between `<!-- nock -->` markers, and keeps it current;
 - wires each agent's hooks (`.claude/settings.json`, `.codex/hooks.json`,
   `.cursor/hooks.json`, and in `.agents/hooks.json` a hook named `nock`),
@@ -38,7 +38,7 @@ uvx nock init
   its trigger and one line, "Run `.nock/nock docs TERM` and do what it
   says.", so the text it follows always matches the vendored core.
   `/nock-work`, how you work with an orchestrating agent that hands the work
-  to subagents, goes to `.agents/skills/` too when Codex or Antigravity is
+  to subagents, goes to `.agents/skills/` too when Codex or Gemini is
   found;
 - prints the agents it found, each file it added or changed and what it
   holds, and the next step.
