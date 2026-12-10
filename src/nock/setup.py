@@ -5,6 +5,7 @@ survive."""
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import tempfile
 from dataclasses import dataclass, field
@@ -124,14 +125,10 @@ IMPORT_LINE = "@.nock/context.md"
 SKILLS = ("nock-work",)
 # Skills any harness can follow, written to `.agents/skills/` too, where Codex reads them.
 PORTABLE_SKILLS = ("nock-work",)
-RETIRED_ROUND_FILES = (
-    ".claude/skills/nock-reflect-logika/SKILL.md",
-    ".claude/agents/nock-reflect-toolbox.md",
-    ".claude/agents/nock-reflect-map.md",
-    ".claude/agents/nock-map.md",
-    ".claude/agents/nock-reflect-nock.md",
-    ".claude/agents/nock-logika-rules.md",
-    ".claude/agents/nock-logika-analytics.md",
+# What nock writes as a skill or a subagent: frontmatter, then the one line
+# pointing at its brief. One no round wants any more is an earlier nock's, taken out.
+POINTER = re.compile(
+    r"\A---\n(?:.*\n)*?---\n\nRun `\.nock/nock docs [^`\n]+` and do what it says\.\n\Z"
 )
 HOOK_COMMAND = '"$CLAUDE_PROJECT_DIR"/.nock/nock hook {event}'
 # The others give a hook no project directory, and may run it in a subdirectory
@@ -361,16 +358,16 @@ class Installer:
         self.changes.append(Change(relative, what, "removed"))
 
     def install_skills(self) -> None:
-        """`/nock-work` and the rounds' skills from the
-        registry (`rounds`): `/nock-reflect` for nock's round, `/<round>` for
-        another round with two or more subrounds on and
-        `/<round>-<subround>` for each one on outside nock's, each
-        pointing only at its brief in `nock docs`, with each subround's agents as
-        Claude Code subagents; `/nock-work`, which any harness can follow,
-        also in the skills directory of each other harness found that reads
-        none written already (`.agents/skills/`, Codex's and Antigravity's),
-        and taken out of a directory no harness found reads. Kept in step
-        with the core like the primer."""
+        """`/nock-work` and the rounds' skills from the registry (`rounds`):
+        `/nock-<round>` for a round with two or more subrounds on and
+        `/nock-<round>-<subround>` for each one on (the logika round's parts
+        `/logika-<subround>`, and no skill for the round), each pointing only
+        at its brief in `nock docs`, with each subround's agents as Claude
+        Code subagents; `/nock-work`, which any harness can follow, also in
+        the skills directory of each other harness found that reads none
+        written already (`.agents/skills/`, Codex's and Antigravity's), and
+        taken out of a directory no harness found reads. Kept in step with
+        the core like the primer."""
         briefs = PACKAGE / "briefs"
         installs = {
             harness.skills_directory: harness
@@ -412,22 +409,26 @@ class Installer:
         skills: dict[str, tuple[str, str]] = {}
         for group, members in groups.items():
             titles = ", ".join(subround.title.lower() for subround in members)
-            if group == "nock" or len(members) > 1:
-                skills[rounds.skill_of(group)] = (
+            whole = rounds.skill_of(group)
+            if whole is not None and len(members) > 1:
+                skills[whole] = (
                     group,
                     f"Run the {group} round, each of its subrounds in its own agent: {titles}."
                     " Use when nock says a round is due, or when asked to reflect.",
                 )
-            if group == "nock":
-                continue
             for subround in members:
-                skills[rounds.skill_of(group, subround.manifest.subround)] = (
+                skills[subround.skill()] = (
                     subround.name,
-                    f"Run the {subround.name} subround: {subround.manifest.data['summary']}"
-                    " Use when the owner asks, or agrees when nock says it is due.",
+                    str(
+                        subround.manifest.data.get("description")
+                        or f"Run the {subround.name} subround: {subround.manifest.data['summary']}"
+                        " Use when the owner asks, or agrees when nock says it is due."
+                    ),
                 )
+        kept = {f".claude/skills/{name}/SKILL.md" for name in SKILLS}
         for skill, (target, description) in skills.items():
             relative = f".claude/skills/{skill}/SKILL.md"
+            kept.add(relative)
             if self.foreign(relative):
                 continue
             self.put(
@@ -443,10 +444,13 @@ class Installer:
                 text = source.read_text(encoding="utf-8").replace(
                     "---\n", f"---\nname: {kind}\n", 1
                 )
+                kept.add(f".claude/agents/{kind}.md")
                 self.put(f".claude/agents/{kind}.md", text, f"the {kind} subagent, for Claude Code")
-        for relative in RETIRED_ROUND_FILES:
-            if (self.root / relative).is_file():
-                self.remove(relative, "an earlier nock's round skill or subagent")
+        for pattern in (".claude/skills/*/SKILL.md", ".claude/agents/*.md"):
+            for path in sorted(self.root.glob(pattern)):
+                relative = path.relative_to(self.root).as_posix()
+                if relative not in kept and POINTER.match(path.read_text(encoding="utf-8")):
+                    self.remove(relative, "a round skill or subagent no round here has any more")
 
     def foreign(self, relative: str) -> bool:
         """A skill the project wrote itself, which a round's of the same name

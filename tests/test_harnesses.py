@@ -66,7 +66,7 @@ def test_only_claude_code_is_wired_where_no_other_harness_is_found(repository: P
         "CLAUDE.md",
         ".claude/settings.json",
         ".claude/skills/nock-work/SKILL.md",
-        ".claude/agents/nock-toolbox.md",
+        ".claude/agents/nock-toolbox-improve.md",
     } <= listed
     assert not any(path.startswith((".agents", ".codex", ".cursor", "AGENTS")) for path in listed)
     assert "(updated)" not in "\n".join(said), "everything is new"
@@ -296,7 +296,7 @@ def test_codex_hears_claude_code_s_format_and_cursor_its_own(
     codex = nock(project.root, "hook", "SessionStart", "codex", stdin=payload)
     told = json.loads(codex.stdout)["hookSpecificOutput"]
     assert told["hookEventName"] == "SessionStart"
-    assert told["additionalContext"].startswith("nock: due — nock.fit;")
+    assert told["additionalContext"].startswith("nock: due — toolbox.fit;")
     # The line is said once a day: the cursor session hears it as a new day would.
     with project.store.connection() as connection:
         connection.execute("DELETE FROM nudged")
@@ -307,17 +307,17 @@ def test_codex_hears_claude_code_s_format_and_cursor_its_own(
         "cursor",
         stdin=json.dumps({"conversation_id": "c1", "workspace_roots": [str(project.root)]}),
     )
-    assert json.loads(cursor.stdout)["additional_context"].startswith("nock: due — nock.fit;")
+    assert json.loads(cursor.stdout)["additional_context"].startswith("nock: due — toolbox.fit;")
     unknown = nock(project.root, "hook", "SessionStart", "emacs", stdin=payload)
     assert unknown.returncode == 0 and "unknown harness 'emacs'" in unknown.stderr
 
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "c2")
-    named(project, "nock.toolbox")[0].start()
+    named(project, "toolbox.improve")[0].start()
     stop = {"conversation_id": "c2", "workspace_roots": [str(project.root)], "loop_count": 1}
     assert HookRunner(project, stop, Harness.CURSOR).handle("Stop") is None
     asked = HookRunner(project, {**stop, "loop_count": 0}, Harness.CURSOR).handle("Stop")
     assert asked is not None and set(asked) == {"followup_message"}
-    assert "nock.toolbox" in asked["followup_message"]
+    assert "toolbox.improve" in asked["followup_message"]
 
 
 def test_antigravity_hears_its_own_format(
@@ -339,10 +339,10 @@ def test_antigravity_hears_its_own_format(
     told = json.loads(started.stdout)
     assert set(told) == {"injectSteps"}, "its answers are parsed strictly: no other key"
     [step] = told["injectSteps"]
-    assert step["systemMessage"]["systemMessage"].startswith("nock: due — nock.fit;")
+    assert step["systemMessage"]["systemMessage"].startswith("nock: due — toolbox.fit;")
 
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "a2")
-    named(project, "nock.toolbox")[0].start()
+    named(project, "toolbox.improve")[0].start()
     stop = {
         "conversationId": "a2",
         "hookEventName": "Stop",
@@ -356,4 +356,4 @@ def test_antigravity_hears_its_own_format(
         "Stop"
     )
     assert asked is not None and asked["decision"] == "continue"
-    assert set(asked) == {"decision", "reason"} and "nock.toolbox" in asked["reason"]
+    assert set(asked) == {"decision", "reason"} and "toolbox.improve" in asked["reason"]

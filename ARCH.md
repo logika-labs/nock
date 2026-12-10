@@ -58,12 +58,12 @@ src/nock/
   rounds.py          the registry of subrounds (shipped, then `.nock/rounds/`), a round's plan,
                      Subround: whether it can run and is on, when it is due, its materials, a
                      run started, picked up, left open and submitted; the run's commit
-  rounds/            the shipped subrounds, a folder each, by round: nock/toolbox, nock/fit,
+  rounds/            the shipped subrounds, a folder each, by round: toolbox/fit, toolbox/improve,
                      logika/instrument, logika/analytics, audit/performance, audit/security,
                      audit/tests, fuzz/api, fuzz/ui (round.toml, agents/, material.py; each
                      lead's brief is the term of its name in docs/briefs/)
   reflect.py         Runs (a subround's records and scratch), the Record schema, Reflection
-                     (nock's window and its metrics, over nock.fit's runs), and the material
+                     (nock's window and its metrics, over toolbox.fit's runs), and the material
                      builders: Material (the toolbox), Knowledge (the memory, for fit),
                      Evidence (fit)
   shared.py          `.nock/shared/`: the memory and its check, the team's settings, the
@@ -89,7 +89,7 @@ src/nock/
                      description; at most 500 characters. The briefs point at the terms
     briefs/          the long texts the installed skills and subagents follow: the
                      rounds' and the subrounds' leads (audit, audit.security, …, by the
-                     subround's name); the subrounds' agents reflection.toolbox, .nock (fit's); the logika
+                     subround's name); the toolbox subrounds' agents reflection.fit, .improve; the logika
                      subrounds' agents reflection.logika.instrument, .analytics;
                      the audits' agents reflection.security, .tests (its package agent), .tests.promises;
                      work and work.subagent (the orchestrator, and what it dispatches)
@@ -126,7 +126,7 @@ tests/               real git repositories and processes; no mocks
   fake_agent.py      the scripted stand-in for the dispatched agent, the sharer
 scripts/release.py   cut a release: checks, asks, then tags vVERSION and pushes it (standard library)
 scripts/plugin.py    check the plugin against Anthropic's and OpenAI's directories, write OpenAI's ZIP
-plugins/nock/        the plugin for Claude Code and Codex: one skill, setup, that runs `nock init`
+plugins/nock/        the plugin for Claude Code and Codex: one skill, nock-setup, that runs `nock init`
                      and commits it; .claude-plugin/marketplace.json lists it (Claude Code, Codex,
                      skills.sh read it from this repository)
 web/                 nock.dev, never vendored or packaged: one page, layout.html, home.html,
@@ -488,7 +488,7 @@ with only the tools its part needs.) It:
 
 ### Reflection
 
-A round is a group (audit, fuzz, logika, nock); a subround is one part of it,
+A round is a group (audit, fuzz, logika, toolbox); a subround is one part of it,
 a folder `rounds/<round>/<subround>/` (`rounds.manifests`: the shipped ones in
 `nock/rounds/`, then the project's `.nock/rounds/`, which override by name):
 `round.toml` (title, summary, relevant, `requires` files and commands,
@@ -500,7 +500,7 @@ reads, writes and `share`, `[[agents]]` with name, reads, changes and
 `agents/NAME.md`, and `material.py` for material no command gives. Its lead's
 brief is the `nock docs` term of its name (`docs/briefs/audit.security.md`; a
 project's own in `.nock/docs/briefs/`), and the round's the term of the
-round's name (`audit`, `nock`, `logika`). Its
+round's name (`audit`, `toolbox`, `logika`). Its
 functions are the `python` materials and, where a subround needs them,
 hooks `rounds.Subround` calls: `unavailable`, `measure`, `begun` (kept in
 `run.json`), `kept` (kept in the record) and `problems` (the end's own).
@@ -522,8 +522,8 @@ names the run by date (`Runs.new_name`, or picks up `Runs.current`),
 writes each material into `.nock/local/reflections/<name>/DATE/` with
 `run.json` (the sessions that started it, the commit), and returns what
 the lead works with: where its brief is (`nock docs NAME`), each agent's subagent type
-(`<round>-<subround>` for a subround's one agent, else with `-<agent>`
-after it), brief and material, the files to write beside the material (its
+(its subround's skill name, `nock-audit-security`, for a subround's one
+agent, else with `-<agent>` after it), brief and material, the files to write beside the material (its
 `report.md`), the submit, and that its final message reports the subround to
 the session that ran it. `submit` checks the changes' kinds, requires the
 files, runs the end's checks, writes `record.json` in
@@ -547,23 +547,25 @@ recorded and says so). The Stop hook refuses, once (never when
 still open, with `Subround.left_open`: the files unwritten, else what the
 quick checks find, and the submit to run.
 
-`setup.Installer.install_rounds` installs a skill for nock's round
-(`/nock-reflect`, `nock docs nock`), per other round with two or more
-subrounds on (`/audit`, `nock docs audit`) and per subround on outside nock's
-(`/audit-security`, `nock docs audit.security`), each a single line naming
-its brief, and each
-subround's agents into `.claude/agents/`, their name added to the
-front matter; it removes the skills and subagents of the kinds of round
-that came before.
+`setup.Installer.install_rounds` installs a skill per round with two or
+more subrounds on (`/nock-audit`, `nock docs audit`) and per subround on
+(`/nock-audit-security`, `nock docs audit.security`), each named by
+`rounds.skill_of`: `nock-` and the round, the logika round's parts
+`logika-` and the part (`/logika-instrument`) with no skill for the round,
+since they are Logika's entry points. Each is a single line naming its
+brief (a manifest's `description` replaces the skill's generated one), and
+each subround's agents go into `.claude/agents/`, their name added to the
+front matter; a skill or subagent of nock's (`setup.POINTER`, its one line
+pointing at `nock docs`) that no round here has any more is removed.
 
-nock's own subrounds are `nock.toolbox` (material `process`,
+The toolbox round's subrounds are `toolbox.improve` (material `process`,
 `reflect.Material`: the human's prompts, the commits and the areas they
 touch, the last run's `expect` lines beside each tool's numbers now and in
 its snapshot; then per-tool calls, failures by kind, duration, bytes,
 capping, caching and retire candidates below ½·log₁₀(total calls), unknown
 commands, Bash commands grouped by `shape()`, the files read most, the
 sessions; its record keeps the per-tool snapshot; its end runs `nock-tools`)
-and `nock.fit` (`evidence`, `reflect.Evidence`: the
+and `toolbox.fit` (`evidence`, `reflect.Evidence`: the
 window's metrics beside every earlier fit run's, the first being the
 baseline; `catalogue`, every subround with its settings and measure, to set
 them up here; `knowledge`, `reflect.Knowledge`: the memory as it stands and
@@ -667,7 +669,7 @@ Everything a project adds lives in `.nock/` and is committed:
 | command check | `.nock/config.toml` | `[checks.NAME] command = …` (and `fix = …`) | `checks.Checks`, through the `sh` fixture |
 | hook | `.nock/tools/*.py` | `@nock.hook(event)` | `hooks.HookRunner` |
 | brief | `.nock/briefs/share.md` | the file's presence | `share.Sharing.brief`, before the packaged brief |
-| skill | `.claude/skills/nock-reflect/`, `.claude/skills/nock-work/` (and `.agents/skills/nock-work/` where Codex or Antigravity is found), a skill per other round with two or more subrounds on and per subround on (`.claude/skills/audit/`, `audit-security/`; `logika/`, `logika-instrument/`, `logika-analytics/` in Logika projects), and the subrounds' agents in `.claude/agents/` | `nock init` | Claude Code and Cursor, and Codex and Antigravity for `/nock-work`; `nock init` rewrites them |
+| skill | `.claude/skills/nock-work/` (and `.agents/skills/nock-work/` where Codex or Antigravity is found), a skill per round with two or more subrounds on and per subround on (`.claude/skills/nock-toolbox/`, `nock-toolbox-fit/`, `nock-audit/`, `nock-audit-security/`; `logika-instrument/`, `logika-analytics/` in Logika projects), and the subrounds' agents in `.claude/agents/` | `nock init` | Claude Code and Cursor, and Codex and Antigravity for `/nock-work`; `nock init` rewrites them |
 | settings | `.nock/config.toml`, `.nock/local/config.toml` | — | `configuration.Configuration` |
 | the core itself | `.nock/core/nock/` | edit it | kept by `nock upgrade`'s three-way merge |
 
@@ -728,10 +730,10 @@ worktree's install is that branch's change, never the main checkout's):
   keeping everyone else's; in `.claude/settings.json` also an `allow` rule
   per command but `run`, and an `ask` rule per `confirm=True` command (an
   `allow` rule with `permissions.confirm = "allow"`);
-- writes the `/nock-reflect` and `/nock-work` skills into
-  `.claude/skills/`, and each other round's and subround's on here
-  (`/audit`, `/audit-security`; `/logika-instrument`, `/logika-analytics` in
-  a Logika project), with their
+- writes the `/nock-work` skill into `.claude/skills/`, and each round's
+  and subround's on here (`/nock-toolbox`, `/nock-toolbox-fit`,
+  `/nock-audit`, `/nock-audit-security`; `/logika-instrument`,
+  `/logika-analytics` in a Logika project), with their
   agents' subagent types in
   `.claude/agents/`. `/nock-work`, which any harness can follow, goes also
   into each found harness's skills directory that no directory written

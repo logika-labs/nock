@@ -1,10 +1,10 @@
 ---
-term: reflection.toolbox
+term: reflection.improve
 aliases: []
-description: The toolbox part's brief: improve the project's .nock/ toolbox from its telemetry
+description: The toolbox.improve part: improve the project's .nock/ toolbox from its telemetry
 ---
 
-You are the part of a nock.toolbox run. Nobody will answer
+You are the part of a toolbox.improve run. Nobody will answer
 questions: decide, and say why in your report. Your material and the run's window come in the prompt.
 
 The agents on this project share a toolbox, `.nock/nock`, whose commands are

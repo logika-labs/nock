@@ -1,4 +1,4 @@
-"""What nock's own rounds read (the `nock.*` subrounds in `nock.rounds`):
+"""What nock's own rounds read (the `toolbox.*` subrounds in `nock.rounds`):
 the telemetry turned into the toolbox's material (`Material`), the memory
 into the fit's (`Knowledge`), and the numbers of every run
 (`Evidence`); `Reflection`, the window since the last fit run and its
@@ -43,7 +43,7 @@ SECTION_ROWS = 25
 REPORT = "report.md"
 SHARE = "share.md"
 # The subround whose records keep nock's metrics and its shareable summary.
-FIT = "nock.fit"
+FIT = "toolbox.fit"
 # Those quick enough for the end of a turn, when a run is left open.
 RUN_FILE = "run.json"
 RECORD_FILE = "record.json"
@@ -91,7 +91,7 @@ class Change(TypedDict):
     item `logika map` lists that it left open, with its one-line reason;
     instrumentation — the fields it added to the code for them; identity,
     dimension, funnel, milestone, view — logika.analytics'; recommend — what
-    nock.fit recommends; rounds — a subround's settings nock.fit set here;
+    toolbox.fit recommends; rounds — a subround's settings toolbox.fit set here;
     memory — a change to the memory; risk — a security audit's finding;
     other."""
     target: str
@@ -117,7 +117,7 @@ class Verdict(TypedDict):
 
 class Record(TypedDict):
     subround: str
-    """The subround run: `nock.toolbox`, `logika.instrument`."""
+    """The subround run: `toolbox.improve`, `logika.instrument`."""
     summary: str
     """The run in a sentence or two."""
     changes: list[Change]
@@ -270,7 +270,7 @@ def schema() -> dict[str, Any]:
 
 
 class Reflection:
-    """nock's own numbers: the window since the last fit run (`nock.fit`'s,
+    """nock's own numbers: the window since the last fit run (`toolbox.fit`'s,
     whose records keep the metrics), the metrics over it, each tool's snapshot."""
 
     def __init__(self, project: Project) -> None:

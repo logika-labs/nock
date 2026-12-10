@@ -16,7 +16,7 @@ reads = ["process"]
 writes = ["report.md"]
 
 [[agents]]
-name = "toolbox"
+name = "improve"
 reads = ["process"]
 changes = [".nock/tools/", ".nock/config.toml"]
 

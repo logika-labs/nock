@@ -1,4 +1,4 @@
-"""Reflection rounds as data. A round is a group (audit, fuzz, logika, nock);
+"""Reflection rounds as data. A round is a group (audit, fuzz, logika, toolbox);
 a subround is one part of it (`audit.security`), a folder `rounds/<round>/<subround>/`
 — its manifest (`round.toml`: title, who it serves, when it is due, what its
 lead reads and writes, its agents, what its end checks and commits), its
@@ -45,7 +45,7 @@ SHIPPED = Path(__file__).resolve().parent / "rounds"
 LOCAL = Path(".nock") / "rounds"
 MANIFEST = "round.toml"
 # The subround that sets the others up, and runs first.
-FIT = "nock.fit"
+FIT = "toolbox.fit"
 # Files no count of changed lines takes in, unless a subround names them.
 LOCKFILES = (
     "*.lock", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "go.sum", "npm-shrinkwrap.json",
@@ -132,12 +132,13 @@ def plan(project: Project, name: str) -> dict[str, Any]:
     }
 
 
-def skill_of(group: str, subround: str | None = None) -> str:
-    """The skill that runs it: `/nock-reflect` for nock's round, `/<round>`
-    for another, `/<round>-<subround>` for one subround."""
-    if subround is None:
-        return "nock-reflect" if group == "nock" else group
-    return f"{group}-{subround}"
+def skill_of(group: str, subround: str | None = None) -> str | None:
+    """The skill that runs it: `/nock-<round>` for a round, `/nock-<round>-<subround>`
+    for one subround; the logika round's parts are Logika's entry points,
+    `/logika-<subround>`, and the round itself has none."""
+    if group == "logika":
+        return None if subround is None else f"logika-{subround}"
+    return f"nock-{group}" if subround is None else f"nock-{group}-{subround}"
 
 
 class Subround:
@@ -312,9 +313,7 @@ class Subround:
         return output.splitlines()
 
     def skill(self) -> str:
-        if self.manifest.round == "nock":
-            return skill_of("nock")
-        return skill_of(self.manifest.round, self.manifest.subround)
+        return str(skill_of(self.manifest.round, self.manifest.subround))
 
     def standing(self) -> dict[str, Any]:
         last = self.runs.last()
@@ -626,10 +625,11 @@ def changed_files(project: Project, commit: str | None, globs: list[str]) -> lis
 
 
 def agent_type(manifest: Manifest, agent: str) -> str:
-    """Its subagent type: `<round>-<subround>` when it is its subround's
-    one agent, else `<round>-<subround>-<agent>`."""
+    """Its subagent type: its subround's skill name (`nock-audit-security`)
+    when it is its subround's one agent, else that and its name
+    (`nock-audit-tests-package`)."""
     agents = manifest.data.get("agents") or []
-    base = f"{manifest.round}-{manifest.subround}"
+    base = str(skill_of(manifest.round, manifest.subround))
     return base if len(agents) == 1 else f"{base}-{agent}"
 
 

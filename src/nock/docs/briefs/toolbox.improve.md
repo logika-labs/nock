@@ -1,17 +1,17 @@
 ---
-term: nock.toolbox
+term: toolbox.improve
 aliases: []
-description: "The nock.toolbox lead's brief: improve the project's .nock/ toolbox from its telemetry"
+description: "The toolbox.improve lead's brief: improve the project's .nock/ toolbox from its telemetry"
 ---
 
-# The nock.toolbox subround
+# The toolbox.improve subround
 
-Start the run with `.nock/nock reflect nock.toolbox`, or pick up the one under way: it prints the run's material, its agents with their briefs, the files to write and the submit.
+Start the run with `.nock/nock reflect toolbox.improve`, or pick up the one under way: it prints the run's material, its agents with their briefs, the files to write and the submit.
 
 Set aside whatever this session was doing: the subround works from its
 material, not from memory.
 
-1. Dispatch the `nock-toolbox` subagent with its material (below) and the
+1. Dispatch the `nock-toolbox-improve` subagent with its material (below) and the
    run's window. It improves the project's `.nock/` toolbox from its
    telemetry, reading its own brief; it commits nothing. If it fails, say so
    in the report; don't do its part yourself.

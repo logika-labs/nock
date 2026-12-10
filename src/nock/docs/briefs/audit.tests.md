@@ -16,9 +16,9 @@ matters most.
 1. Bring up only what the tests need, on ports of your own, never against
    production. Other agents may share the machine and its services: run one
    package at a time and stop what you started.
-2. Dispatch one `audit-tests-package` subagent per package with its own test
+2. Dispatch one `nock-audit-tests-package` subagent per package with its own test
    runner (its material lists where the tests are), with the package's path
-   and how the project runs its tests, and one `audit-tests-promises`
+   and how the project runs its tests, and one `nock-audit-tests-promises`
    subagent with the project's specification documents. Each returns
    findings and writes their evidence into the run's scratch directory;
    none changes the project. If one fails, say so in the report; don't do

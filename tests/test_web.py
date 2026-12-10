@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 from nock.project import Project
+from nock.rounds import skill_of
 from nock.status import Standing
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -98,9 +99,9 @@ def test_the_rounds_are_three_example_rounds_in_four_steps_then_every_round(tmp_
     # Each example is the same four steps: due, the agents' work, the report, what follows.
     # The subround nock says is due and its skill, the skill the owner runs, the plan it prints.
     started = {
-        "toolbox": ("nock.toolbox", "nock-reflect", "nock-reflect", "nock"),
-        "audit": ("audit.security", "audit-security", "audit", "audit"),
-        "fuzz": ("fuzz.api", "fuzz-api", "fuzz", "fuzz"),
+        "toolbox": ("toolbox.improve", "nock-toolbox-improve", "nock-toolbox", "toolbox"),
+        "audit": ("audit.security", "nock-audit-security", "nock-audit", "audit"),
+        "fuzz": ("fuzz.api", "nock-fuzz-api", "nock-fuzz", "fuzz"),
     }
     for name, panel in panels.items():
         labels = re.findall(r'<span class="label">(\d) · (\w+)</span>', panel)
@@ -118,9 +119,9 @@ def test_the_rounds_are_three_example_rounds_in_four_steps_then_every_round(tmp_
             assert example.startswith("Example · "), (name, example)
     every = rounds.split('class="rounds-all"')[1]
     assert re.findall(r"<li><strong>(\w+) · /([a-z-]+)</strong>", every) == [
-        ("Toolbox", "nock-reflect"),
-        ("Audit", "audit"),
-        ("Fuzz", "fuzz"),
+        ("Toolbox", "nock-toolbox"),
+        ("Audit", "nock-audit"),
+        ("Fuzz", "nock-fuzz"),
     ]
     assert every.count('<span class="due">Due ') == 3
 
@@ -196,10 +197,11 @@ def test_every_command_round_and_skill_the_page_names_is_nocks(tmp_path: Path) -
     rounds = ROOT / "src" / "nock" / "rounds"
     for name in re.findall(r"\.nock/nock reflect ([a-z.]+)", home):
         assert (rounds / name.replace(".", "/")).is_dir(), name
-    skills = {"nock-reflect", "nock-work"} | {
+    skills = {"nock-work"} | {
         each
         for path in rounds.glob("*/*")
-        for each in (path.parent.name, f"{path.parent.name}-{path.name}")
+        for each in (skill_of(path.parent.name), skill_of(path.parent.name, path.name))
+        if each is not None
     }
     for skill in re.findall(r"(?<![\w.])/([a-z][a-z-]+)(?![\w/.])", home):
         assert skill in skills, skill
