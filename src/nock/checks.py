@@ -14,12 +14,18 @@ excludes; the last that matches wins); one without any is affected by every
 change, and a change no check's `paths` or `checks.unaffected` names runs them
 all. A command check's `focus` globs name the paths its command can be pointed
 at: when every affecting change matches one and still exists, they are
-appended to the command, so `pytest` runs only the test files changed."""
+appended to the command, so `pytest` runs only the test files changed. Its
+`focus_command` is what they are appended to instead, and without `focus`
+any affecting change is focused, so `vitest related --run` runs only the tests
+of the files changed; with a `directory`, the paths are relative to it. A
+check with `gate_only` runs only with `--all` or when named, never on the
+branch's changes alone."""
 
 from __future__ import annotations
 
 import functools
 import os
+import posixpath
 import re
 import shlex
 import time
@@ -137,6 +143,7 @@ class Checks:
         }
         focus: dict[str, list[str]] = {}
         if changed:
+            chosen -= self.gate_only()
             paths = self.changed_paths()
             if paths is not None:
                 chosen, focus = self.affected(chosen, paths)
@@ -163,11 +170,20 @@ class Checks:
             return None
         return sorted({line for line in [*tracked.splitlines(), *untracked.splitlines()] if line})
 
+    def gate_only(self) -> set[str]:
+        """The checks that run only with `--all` or when named."""
+        return {
+            name
+            for name, settings in self.project.configuration.section("checks").items()
+            if isinstance(settings, dict) and settings.get("gate_only")
+        }
+
     def affected(
         self, chosen: set[str], changed: list[str]
     ) -> tuple[set[str], dict[str, list[str]]]:
         """Of the checks chosen, those the changed paths can affect, and for
-        each with `focus` that all its affecting paths fit, those paths."""
+        each focused one whose affecting paths all fit its `focus` (any, with
+        only a `focus_command`) and still exist, those paths."""
         sections = self.project.configuration.section("checks")
         declared = {name: self.paths_of(name) for name in self.available()}
         unaffected = list(self.project.configuration.get("checks.unaffected", []) or [])
@@ -186,9 +202,13 @@ class Checks:
                 continue
             selected.add(name)
             settings = sections.get(name)
-            targets = list(settings.get("focus") or []) if isinstance(settings, dict) else []
-            if targets and all(
-                matches(path, targets) and (self.project.here / path).exists() for path in relevant
+            settings = settings if isinstance(settings, dict) else {}
+            targets = list(settings.get("focus") or [])
+            if not targets and not settings.get("focus_command"):
+                continue
+            if all(
+                (not targets or matches(path, targets)) and (self.project.here / path).exists()
+                for path in relevant
             ):
                 focus[name] = relevant
         return selected, focus
@@ -238,7 +258,8 @@ class Checks:
     def run_command(
         self, scope: Scope, settings: dict[str, Any], fix: bool, focus: list[str] | None = None
     ) -> Result:
-        """A configured command, pointed at `focus` when given: exit 0 passes,
+        """A configured command, or its `focus_command`, pointed at `focus`
+        when given (relative to its `directory`): exit 0 passes,
         any of its failure codes (default 1) fails, anything else is the
         machine."""
         sh = scope.get("sh")
@@ -249,6 +270,9 @@ class Checks:
         }
         command = settings["command"]
         if focus:
+            command = settings.get("focus_command") or command
+            if directory:
+                focus = [posixpath.relpath(path, directory) for path in focus]
             command = (
                 f"{command} {shlex.join(focus)}" if isinstance(command, str) else [*command, *focus]
             )

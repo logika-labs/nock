@@ -196,3 +196,72 @@ def test_a_hook_needs_its_event_wired(project: Project) -> None:
     assert result.returncode == 1 and "`.nock/nock init` wires it" in result.stdout
     assert nock(project.root, "init").returncode == 0
     assert nock(project.root, "check", "nock-wiring").returncode == 0
+
+
+NARROWED = """
+[checks.unit]
+command = "echo all >> ran.log"
+focus_command = "echo related >> ran.log; echo"
+paths = ["web/**"]
+
+[checks.build]
+command = "echo build >> ran.log"
+paths = ["web/**"]
+gate_only = true
+"""
+
+
+def test_a_focus_command_takes_the_changes_and_a_gate_only_check_waits_for_the_gate(
+    project: Project,
+) -> None:
+    with (project.root / ".gitignore").open("a", encoding="utf-8") as ignore:
+        ignore.write("ran.log\n")
+    git(project.root, "add", ".gitignore")
+    configure(project, NARROWED)
+    ran = project.root / "ran.log"
+
+    def checked(*arguments: str) -> list[str]:
+        ran.unlink(missing_ok=True)
+        assert nock(project.root, "check", *arguments).returncode == 0
+        return sorted(ran.read_text(encoding="utf-8").split()) if ran.exists() else []
+
+    (project.root / "web").mkdir()
+    (project.root / "web" / "page.tsx").write_text("export {}\n", encoding="utf-8")
+    assert checked() == ["related"], "a source change runs the focused command, and no build"
+    assert checked("--all") == ["all", "build"]
+    assert checked("build") == ["build"], "a gate-only check runs when named"
+    (project.root / "unrelated.txt").write_text("x\n", encoding="utf-8")
+    assert checked() == ["all"], "a change no check names runs every check whole, but the gate-only"
+    (project.root / "unrelated.txt").unlink()
+    (project.root / "web" / "page.tsx").unlink()
+    (project.root / "web" / "old.tsx").write_text("export {}\n", encoding="utf-8")
+    git(project.root, "add", "web/old.tsx")
+    git(project.root, "commit", "-qm", "old")
+    (project.root / "web" / "old.tsx").unlink()
+    assert checked() == ["all"], "a deleted path cannot be pointed at, so the whole command runs"
+
+
+def test_focus_globs_narrow_a_focus_command(project: Project) -> None:
+    configure(
+        project,
+        '[checks.unit]\ncommand = "true"\nfocus_command = "true"\n'
+        'paths = ["web/**"]\nfocus = ["web/**/*.test.ts"]\n',
+    )
+    checks = Checks(project)
+    (project.root / "web").mkdir()
+    (project.root / "web" / "a.test.ts").write_text("x\n", encoding="utf-8")
+    assert checks.affected({"unit"}, ["web/a.test.ts"]) == ({"unit"}, {"unit": ["web/a.test.ts"]})
+    assert checks.affected({"unit"}, ["web/a.test.ts", "web/a.ts"]) == ({"unit"}, {})
+
+
+def test_focused_paths_are_relative_to_the_check_s_directory(project: Project) -> None:
+    (project.root / "web").mkdir()
+    (project.root / "web" / "keep").write_text("", encoding="utf-8")
+    git(project.root, "add", "web/keep")
+    configure(
+        project,
+        '[checks.unit]\ncommand = "exit 1"\nfocus_command = "ls"\ndirectory = "web"\n'
+        'paths = ["web/**"]\n',
+    )
+    (project.root / "web" / "page.tsx").write_text("export {}\n", encoding="utf-8")
+    assert nock(project.root, "check").returncode == 0, "`ls page.tsx` in web/ finds it"
