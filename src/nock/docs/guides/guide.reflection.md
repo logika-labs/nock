@@ -175,7 +175,7 @@ checks and commits;
 the lead's brief is the term named after the subround (`nock docs
 audit.security`, in `docs/briefs/`), and the round's the term named after
 the round (`nock docs audit`). nock ships
-its own, Logika's (see [nock in Logika](#nock-in-logika)), and audits and
+its own, Logika's (see [nock in Logika](guide.logika.md)), and audits and
 fuzzing (`audit.performance`, `audit.security`, `audit.tests`, `fuzz.api`,
 `fuzz.ui`); a project adds
 its own, or overrides a shipped one by name, in `.nock/rounds/`, with its
@@ -225,7 +225,7 @@ nock tells its makers how it's used, so they can improve it ([privacy
 policy](https://nock.dev/privacy/)), but only with your yes. It asks once on a
 machine, the first time you engage with nock there: the first reflection
 run. Your answer is
-`share` in `.nock/config.toml`, and it has no default:
+`share` in the team's settings, `.nock/shared/settings.toml`, and it has no default:
 
 - **unanswered**: nothing is sent, and no id is made;
 - **`share = true`**: a weekly usage report, counts and categories only:

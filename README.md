@@ -2,6 +2,9 @@
 
 A toolbox your coding agents build for themselves.
 
+nock records what your agents do and turns it into custom tools and checks that
+streamline their work.
+
 Agents repeat themselves: the same five shell commands to find out why a test
 fails, the same throwaway script, the mistake you have already corrected
 twice. The usual fix is prose, and prose goes stale without anyone noticing.

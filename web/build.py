@@ -36,14 +36,16 @@ def logika(place: str) -> str:
 # nock's one line, everywhere it is named: the page's title, its description's first sentence,
 # llms.txt's summary and the JSON-LD.
 TAGLINE = "A toolbox your coding agents build for themselves."
+# The line under it, as the hero says it.
+ONE_LINE = "nock records what your agents do and turns it into custom tools and checks that streamline their work."
 HOME_PAGE = (
     f"nock: {TAGLINE[0].lower()}{TAGLINE[1:-1]}",
-    f"{TAGLINE} What they keep doing by hand becomes tools and checks your project owns. MIT, stdlib only, no account.",
+    f"{TAGLINE} {ONE_LINE}",
 )
 # llms.txt's summary, a little longer than a search result's description.
 SUMMARY = (
-    f"{TAGLINE} nock records every session on your machine, and in rounds you start, your agent turns"
-    " what it keeps doing by hand into tools and checks the project owns."
+    f"{TAGLINE} {ONE_LINE} Every session is recorded on your machine, and a round runs only when"
+    " you start it."
 )
 # The page's sections, named in the band's menu.
 SECTIONS = (("The idea", "idea"), ("Get started", "start"), ("Rounds", "rounds"))

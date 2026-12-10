@@ -95,7 +95,7 @@ and `nock check` runs them, so a tool that breaks fails the gate.
 `.nock/nock docs` is the framework written for agents, one short article per
 term (`.nock/nock docs fixtures` reads one, and a term it doesn't know answers
 with the three closest). It's what the reflection round reads before it writes
-a tool, and it's on the [reference page](/docs/terms/) too.
+a tool.
 
 ## Exit codes
 
@@ -144,7 +144,7 @@ def migrations_reversible(root, changed):
 A check that asks for `changed` applies its rule to new code only, so it can
 land while old code still breaks it. Your test suite and linters are checks
 too, as commands in `.nock/config.toml` (see [Your tests as the
-gate](#your-tests-as-the-gate)). `nock check` runs the checks the branch's
+gate](guide.setup.md#your-tests-as-the-gate)). `nock check` runs the checks the branch's
 changes can affect, side by side, and prints nothing when they all pass;
 `--all` runs every one.
 
@@ -174,7 +174,7 @@ something out). If you run your agent with bypassed
 permissions and want no prompts at all, `permissions.confirm = "allow"` makes
 `nock init` allow these too, and the agents are told to run them only when
 your request calls for them. What nock's own agents may do is in [What nock's
-agents may do](#what-nocks-agents-may-do).
+agents may do](guide.setup.md#what-nocks-agents-may-do).
 
 ## The project's environment
 
@@ -215,7 +215,7 @@ format` and `uv run basedpyright`. From a checkout, `uv run nock init` in
 another repository vendors that checkout into it. A release is one command,
 `python3 scripts/release.py [VERSION]`, which asks first, then bumps, tags and
 pushes; the tag's workflow runs the gate on it and publishes to PyPI. The
-repository's [ARCH.md](ARCH.md) has the layout.
+repository's [ARCH.md](https://github.com/logika-labs/nock/blob/main/ARCH.md) has the layout.
 
 Every command, nock's own and their flags, is on the [reference
-page](#commands).
+page](guide.commands.md#commands).

@@ -104,8 +104,10 @@ changes nothing, and the session says the release is out, for you to run
 
 ## Settings
 
-`.nock/config.toml` is committed. `.nock/local/config.toml` overrides it on one
-machine.
+`.nock/config.toml` is committed. `.nock/shared/settings.toml`, committed too,
+holds the team's settings that `nock config KEY VALUE` writes (`share`,
+`reminders`, `agent`) and overrides it. `.nock/local/config.toml` overrides
+both on one machine.
 
 | key | default | is |
 |---|---|---|
