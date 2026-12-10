@@ -23,7 +23,8 @@ GITHUB = "https://github.com/logika-labs/nock"
 REPOSITORY = GITHUB + "/blob/main/"
 LOGIKA = "https://logika.host"
 # Every link to Logika says where on nock.dev it was, so Logika's sign-up can count nock.dev's referrals:
-# `{{ logika:PLACE }}` in home.html, PLACE short and kebab-case. The JSON-LD names Logika bare.
+# `{{ logika:PLACE }}` in home.html, PLACE short and kebab-case; the footer's is the page's name
+# and `-footer`. The JSON-LD names Logika bare.
 LOGIKA_PLACE = re.compile(r"\{\{ logika:([a-z]+(?:-[a-z]+)*) \}\}")
 
 
@@ -34,10 +35,15 @@ def logika(place: str) -> str:
 
 # nock's one line, everywhere it is named: the page's title, its description's first sentence,
 # llms.txt's summary and the JSON-LD.
-TAGLINE = "A self-improving toolbox for coding agents."
+TAGLINE = "A toolbox your coding agents build for themselves."
 HOME_PAGE = (
-    f"nock — {TAGLINE}",
-    f"{TAGLINE} Your project's tools and checks behind one command, every session recorded, and rounds that audit and improve it.",
+    f"nock: {TAGLINE[0].lower()}{TAGLINE[1:-1]}",
+    f"{TAGLINE} What they keep doing by hand becomes tools and checks your project owns. MIT, stdlib only, no account.",
+)
+# llms.txt's summary, a little longer than a search result's description.
+SUMMARY = (
+    f"{TAGLINE} nock records every session on your machine, and in rounds you start, your agent turns"
+    " what it keeps doing by hand into tools and checks the project owns."
 )
 # The page's sections, named in the band's menu.
 SECTIONS = (("The idea", "idea"), ("Get started", "start"), ("Rounds", "rounds"))
@@ -213,9 +219,12 @@ def menu() -> str:
 
 
 def framed(url: str, title: str, description: str, menu: str, main: str, head: str = "") -> str:
-    """A page in the site's frame, served at `url`: the band with `menu`, the main column, the footer."""
+    """A page in the site's frame, served at `url`: the band with `menu`, the main column, the footer,
+    whose line about Logika is tagged with the page it is on."""
+    page = url.strip("/") or "home"
     return (
         LAYOUT.read_text(encoding="utf-8")
+        .replace("{{ logika:footer }}", html.escape(logika(f"{page}-footer")))
         .replace("{{ title }}", html.escape(title))
         .replace("{{ description }}", html.escape(description))
         .replace("{{ seo }}", seo_head(url) + "\n" + social_head(url, title, description))
@@ -425,9 +434,8 @@ def robots() -> str:
 
 def llms() -> str:
     """llmstxt.org: an H1, a blockquote summary, then sections of links with a line each."""
-    _, description = HOME_PAGE
     sections = [
-        ("Start", [f"- [What nock is]({ORIGIN}/): {description}"]),
+        ("Start", [f"- [What nock is]({ORIGIN}/): {SUMMARY}"]),
         (
             "Legal",
             [f"- [{legal_title(name)}]({ORIGIN}/{name}/): {line}" for name, line in LEGAL.items()],
@@ -443,7 +451,7 @@ def llms() -> str:
     lines = [
         "# nock",
         "",
-        f"> {description}",
+        f"> {SUMMARY}",
         "",
         f"nock is open source under the MIT License, standard-library Python with no dependencies, "
         f"vendored into the repository that uses it: `uvx nock init`. Made by {COMPANY} for coding agents; "

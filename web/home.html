@@ -1,16 +1,18 @@
-<!-- nock.dev, the one page: the idea, getting started and the rounds in tabs. build.py sets it in
+<!-- nock.dev, the one page: the hero, the idea and getting started, each short under its TL;DR switch
+     and in full without it, and the rounds as two example rounds, step by step. build.py sets it in
      layout.html, filling in GitHub's address and Logika's, each Logika link tagged with its place. Its
      code examples are Claude Code sessions: you (.you), Claude's words (.say), its tool calls (.tool) and
-     their results (.res). -->
+     their results (.res); a round's report is a .report. Every one is marked as an example. -->
 <div class="frame story story-b">
 
 <section class="hero-b" aria-labelledby="hero-title">
   <div class="card intro">
-    <h1 id="hero-title">The toolbox your agent was missing.</h1>
-    <p class="lead">nock puts a project's tools and checks behind one command your coding agents call, records every call and session, and runs reflection rounds: agents that audit the project and improve it, each part in its own agent.</p>
+    <h1 id="hero-title">Your agent repeats itself. nock turns the repeats into tools.</h1>
+    <p class="lead">nock is an open-source toolbox for coding agents. It records every session on your machine, and on your word your agent turns what it keeps doing by hand into commands and checks your project owns.</p>
+    <p class="note">Logika's own repository runs on nock: 47 project tools and 42 checks behind one command.</p>
   </div>
   <div class="card begin">
-    <span class="label">Start in your repository</span>
+    <span class="label">Run it in your repository</span>
     <div class="begin-box">
       <div class="install">
         <code id="command">uvx nock init</code>
@@ -18,33 +20,60 @@
       </div>
       <div class="actions">
         <a class="button primary" href="#start">Get started</a>
-        <a class="button" href="{{ github }}">nock on GitHub</a>
+        <a class="button" href="{{ github }}">GitHub</a>
       </div>
     </div>
+    <p class="note">MIT license. Standard-library Python 3.12, no dependencies, no account. For Claude Code, Codex, Cursor and Antigravity.</p>
   </div>
 </section>
 
 <section class="card idea" id="idea" aria-labelledby="idea-title" data-tldr-section="idea">
   <div class="tldr-control" hidden><button type="button" class="switch" role="switch" id="tldr-idea" aria-checked="true"><span></span></button><label for="tldr-idea">TL;DR</label></div>
   <span class="label">The idea</span>
-  <h2 id="idea-title">Agents repeat themselves. nock turns that into code.</h2>
+  <h2 id="idea-title">Prose goes stale. Code breaks.</h2>
   <div class="brief">
-    <p>Your coding agent forgets everything between sessions, so it reruns the same commands, rewrites the same scripts and repeats mistakes you've already corrected. nock turns what keeps coming back into code your project owns: its tools and checks behind one command, a record of every session, and rounds of agents that review the project and make it better.</p>
+    <p>The usual fix for an agent that keeps stumbling is one more line in <code>CLAUDE.md</code>, which reads as true long after the code has moved on. nock's fix is code: a tool, a check or a hook, which fails when it no longer fits.</p>
     <blockquote><p>A check beats a hook beats prose.</p></blockquote>
+    <ul class="glance">
+      <li><strong>One command.</strong> <span><code>.nock/nock</code> runs the project's tools and checks, and your agent adds its own.</span></li>
+      <li><strong>A record.</strong> <span>Every call and session, in a file on your machine that is never committed.</span></li>
+      <li><strong>A memory.</strong> <span>One short committed file that every agent reads first.</span></li>
+      <li><strong>Rounds.</strong> <span>Jobs your agent runs on your word: improve the toolbox, audit the code, fuzz it.</span></li>
+    </ul>
   </div>
   <div class="long">
-  <p>A coding agent starts every session knowing nothing of the last. It runs the same five commands to find out why a test fails, writes the same throwaway script, makes the mistake you have already corrected twice. The usual fix is prose, and prose goes stale without anyone noticing. nock's fix is code: a tool, a check or a hook, which breaks when it no longer fits, and the failure is recorded.</p>
+  <p>A coding agent starts every session knowing nothing of the last. It runs the same five commands to find out why a test fails, writes the same throwaway script, makes the mistake you have already corrected twice. The usual fix is one more line in <code>CLAUDE.md</code>. It works when the agent reads it, and it reads as true long after the code has moved on.</p>
+  <p>Code is different. A command that no longer fits the project exits non-zero, a check fails, and the failure is recorded. So nock asks one question of everything that keeps going wrong: how far up this ladder can it go?</p>
   <blockquote><p>A check beats a hook beats prose.</p></blockquote>
-  <p>It is a ladder. A line in <code>CLAUDE.md</code> works when the agent remembers to read it, and says the same thing long after the code has moved on. A hook speaks at the right moment, but it only reminds. A check fails the work until it is right, and says why. So when something keeps going wrong, the question nock asks is how far up the ladder it can go: the reminder that keeps being needed becomes a hook, and the rule a hook keeps repeating becomes a check.</p>
+  <p>A check fails the work until it is right, and says why. A hook speaks at the right moment, but only reminds. Prose is the last resort. The reminder that keeps being needed becomes a hook, and the rule a hook keeps repeating becomes a check.</p>
+  <h3>Four things, all in your repository</h3>
   <ul class="principles">
-    <li><strong>One command for the project's tools.</strong> Your agent writes tools and checks as Python functions in <code>.nock/tools/</code>, live on their next call; <code>.nock/nock</code> lists them beside nock's own. <code>.nock/nock check</code> runs the checks your changes can affect and prints nothing when they pass, and every exit code tells the agent what to do next.</li>
-    <li><strong>Telemetry of every call and session,</strong> on your machine in <code>.nock/local/</code>, never committed: what was asked, each call, what failed, what it cost. <code>.nock/nock query</code> reads it.</li>
-    <li><strong>A memory every agent reads first,</strong> <code>.nock/shared/memory.md</code>: what was learned about the project and about you, in short lines, each pointing to the files that hold the detail. It is committed, so the whole team's agents start from it.</li>
-    <li><strong>Reflection rounds</strong> that read the record and the code, and audit and improve the project, each subround in its own agent, reporting to you.</li>
+    <li><strong>One command.</strong> <code>.nock/nock</code> lists the project's tools beside nock's own. A tool is a Python function in <code>.nock/tools/</code>, live on its next call. <code>.nock/nock check</code> runs the checks your changes can affect and prints nothing when they pass. Every exit code says what to do next: 1, fix the code; 42, fix the machine.</li>
+    <li><strong>A record.</strong> Every call and every session, in a SQLite file on your machine that is never committed: what was asked, each tool call, what failed, what it cost at API prices. <code>.nock/nock query</code> reads it.</li>
+    <li><strong>A memory.</strong> <code>.nock/shared/memory.md</code>: what was learned about the project, in short lines that point to the files with the detail. It is committed, so every agent on the team starts from it.</li>
+    <li><strong>Rounds.</strong> Jobs your agent runs once enough has changed: improve the toolbox, audit the code, fuzz the API and the UI. nock says when one is due. You say when it runs.</li>
   </ul>
-  <p>The record is what keeps this honest. A round doesn't guess what your agents struggle with; it counts. The test command typed by hand in nine sessions becomes a tool. The check that fails on every branch gets a look. The tool nobody has called in a month is retired.</p>
-  <p>And the rounds are how the project gets better without you steering it. Each is due on evidence (lines changed, sessions run, a tool failing), and a session's first line says so; nothing starts unasked. Each subround runs in its own agent, reports what it found with its evidence, and leaves a record in <code>.nock/shared/rounds/</code>, so the next run checks that its fixes held.</p>
-  <p>nock is open source under the MIT license: standard-library Python 3.12 with no dependencies, vendored into your repository, so it is your project's own code. It shares nothing without your yes.</p>
+  <h3>A tool is one function</h3>
+  <div class="terminal example-tool"><span class="who">Example · .nock/tools/tests.py</span><span>import nock
+
+
+@nock.command(cache="src/** tests/**", examples=["--path tests/unit"])
+def failures(sh, *, path: str = "tests") -&gt; list[dict]:
+    """The failing tests, with the first line of each error."""
+    run = sh(f"python3 -m pytest -q -rf {path}", check=False)
+    return [
+        {"test": test, "error": error}
+        for line in run.lines
+        if line.startswith("FAILED ")
+        for test, _, error in [line.removeprefix("FAILED ").partition(" - ")]
+    ]</span><span class="who">Its output</span><span>$ .nock/nock failures --path tests/unit
+test,error
+tests/unit/test_cart.py::test_total,assert 41 == 42
+tests/unit/test_cart.py::test_empty,KeyError: 'items'</span></div>
+  <p>The function's signature is its command line and its docstring its help. A list of records prints as CSV under one header. <code>cache</code> replays the last result while those files are unchanged, and the gate runs every example, so a tool that breaks fails it.</p>
+  <h3>It is your project's code</h3>
+  <p>nock is standard-library Python 3.12 with no dependencies, copied into your repository under the MIT license, so your agents can read it, and fix it if they must. <code>.nock/nock upgrade</code> merges the next release over your edits; a session's start applies a release that merges cleanly, and <code>upgrade.auto = false</code> turns that off.</p>
+  <p>There is no account. nock asks once whether to send its makers a weekly usage report: counts and categories under a random id, never code, paths, names or prompts. Until you answer, nothing is sent, and <code>.nock/nock config share</code> shows exactly what a report would carry.</p>
   </div>
 </section>
 
@@ -52,43 +81,43 @@
   <div class="tldr-control" hidden><button type="button" class="switch" role="switch" id="tldr-start" aria-checked="true"><span></span></button><label for="tldr-start">TL;DR</label></div>
   <span class="label">Get started</span>
   <div class="brief">
-    <h2 id="start-title">One prompt to your agent.</h2>
+    <h2 id="start-title">Start with one prompt.</h2>
     <p>Paste this into Claude Code, Codex, Cursor or Antigravity, in the repository:</p>
     <div class="prompt-box">
       <div class="prompt-head"><span>Prompt</span><button type="button" class="copy" data-copy="prompt">copy</button></div>
       <p id="prompt">Install nock in this repository: run uvx nock init (or pipx run nock init without uv) and tell me what it added. Then add our test suite and linters as checks in .nock/config.toml, one [checks.NAME] each with its command, and paths for the files it reads; run .nock/nock check until it passes, and commit what init added with the checks. Keep .nock/local/ out of git: it is this machine's telemetry.</p>
     </div>
-    <p>Then work as you always do. When a round is due, a session's start says so in one line, and your agent offers to run it.</p>
+    <p>Then work as you always do. When a round is due, a session's first line says so, and your agent offers to run it.</p>
   </div>
   <div class="long">
-  <h2>Five minutes, in a repository of your own.</h2>
+  <h2>Or by hand, in four steps.</h2>
   <ol class="steps">
     <li class="step">
       <div class="text">
         <span class="label">Step 1</span>
-        <h3>Install it</h3>
-        <p>Inside the repository, run <code>uvx nock init</code> (or <code>pipx run nock init</code>), or ask your agent to. It vendors nock into <code>.nock/</code> and wires each coding agent it finds, Claude Code always, Codex, Cursor and Antigravity where they are: hooks, skills, permissions, and a primer every session reads. It lists exactly what it wrote, and nothing else in the repository changes. Run it again whenever you add an agent, or after editing its settings, to re-wire.</p>
-        <p>nock is standard-library Python 3.12 with no dependencies, so <code>uvx</code> is only how it arrives: from then on your agents run the vendored copy, <code>.nock/nock</code>, and <code>.nock/nock upgrade</code> brings a newer one, keeping your edits to it.</p>
+        <h3>Install</h3>
+        <p><code>uvx nock init</code> (or <code>pipx run nock init</code>) copies nock into <code>.nock/</code> and wires the coding agents it finds: Claude Code always, Codex, Cursor and Antigravity where they are. It lists every file it wrote, and nothing else in the repository changes. Run it again whenever you add an agent.</p>
+        <p><code>uvx</code> is only how nock arrives. From then on your agents run the copy in the repository, <code>.nock/nock</code>.</p>
       </div>
-      <div class="terminal session"><span class="who">Claude Code</span><span class="you">install nock here</span><span class="tool"><b>Bash</b>(uvx nock init)</span><span class="res">Added .nock/ (nock's code, config.toml, context.md),
+      <div class="terminal session"><span class="who">Example · Claude Code</span><span class="you">install nock here</span><span class="tool"><b>Bash</b>(uvx nock init)</span><span class="res">Added .nock/ (nock's code, config.toml, context.md),
 CLAUDE.md, .claude/settings.json, .claude/skills/ …</span><span class="say">nock is in: one command, .nock/nock, for this project's tools and checks, with Claude Code's hooks and skills wired. Nothing else changed. Shall I make the test suite a check?</span></div>
     </li>
     <li class="step">
       <div class="text">
         <span class="label">Step 2</span>
-        <h3>Commit it</h3>
-        <p>nock is your project's code now, so it goes in git. Telemetry stays out: <code>.nock/local/</code> is ignored and never leaves your machine. What the team shares is committed under <code>.nock/shared/</code>: the memory every agent reads first, the team's settings, and each round's record.</p>
+        <h3>Commit</h3>
+        <p>nock is your project's code now, so it goes in git. <code>.nock/local/</code>, this machine's record, is ignored and never leaves it. What the team shares is committed under <code>.nock/shared/</code>: the memory, the team's settings and each round's record.</p>
       </div>
-      <div class="terminal session"><span class="who">Claude Code</span><span class="you">commit it</span><span class="tool"><b>Bash</b>(git add .nock .claude CLAUDE.md &amp;&amp; git commit -m "Add nock")</span><span class="res">[main 3f2a9c1] Add nock · 38 files changed</span><span class="say">Committed. .nock/local/, this machine's telemetry, stays out of git.</span></div>
+      <div class="terminal session"><span class="who">Example · Claude Code</span><span class="you">commit it</span><span class="tool"><b>Bash</b>(git add .nock .claude CLAUDE.md &amp;&amp; git commit -m "Add nock")</span><span class="res">[main 3f2a9c1] Add nock · 38 files changed</span><span class="say">Committed. .nock/local/, this machine's telemetry, stays out of git.</span></div>
     </li>
     <li class="step">
       <div class="text">
         <span class="label">Step 3</span>
         <h3>Make your tests the gate</h3>
-        <p>Add your test suite and linters as checks in <code>.nock/config.toml</code>. <code>.nock/nock check</code> runs the ones your branch's changes can affect, side by side, and prints nothing when they pass; <code>--all</code> runs every one.</p>
-        <p>Give each check the <code>paths</code> it reads, so a change to the docs doesn't run the whole suite; checks that share a build or a lock go in one <code>chain</code> and run in order. Every exit code tells the agent what to do next: 1, fix the code; 42, fix the machine; 50 and up, retry or ask. <code>.nock/nock docs checks</code> has the rest.</p>
+        <p>Add your test suite and linters as checks in <code>.nock/config.toml</code>. <code>.nock/nock check</code> runs the ones your branch's changes can affect, side by side, and prints nothing when they pass.</p>
+        <p>Give each check the <code>paths</code> it reads, so a change to the docs doesn't run the whole suite. Every exit code tells the agent what to do next: 1, fix the code; 42, fix the machine; 50 and up, retry or ask. <code>.nock/nock docs checks</code> has the rest.</p>
       </div>
-      <div class="terminal session"><span class="who">Claude Code</span><span class="you">make our tests and ruff the gate</span><span class="tool"><b>Update</b>(.nock/config.toml)</span><span class="res">[checks.test] command = "pytest -q"
+      <div class="terminal session"><span class="who">Example · Claude Code</span><span class="you">make our tests and ruff the gate</span><span class="tool"><b>Update</b>(.nock/config.toml)</span><span class="res">[checks.test] command = "pytest -q"
               paths = ["src", "tests"]
 [checks.lint] command = "ruff check ."</span><span class="tool"><b>Bash</b>(.nock/nock check)</span><span class="res quiet">(no output: every check passed)</span><span class="say">Both pass. I'll run .nock/nock check before I call anything done, and a change to the docs won't run the suite.</span></div>
     </li>
@@ -96,123 +125,149 @@ CLAUDE.md, .claude/settings.json, .claude/skills/ …</span><span class="say">no
       <div class="text">
         <span class="label">Step 4</span>
         <h3>Work as you always do</h3>
-        <p>Every session is recorded. When a round is due, a session's start says so in one line and your agent offers its skill; run it when you agree. The first is the nock round, which sets the others up for your project.</p>
-        <p>When your agent keeps doing the same thing by hand, ask it to make that a tool: a Python function in <code>.nock/tools/</code>, live on its next call. And when nock lacks something, <code>.nock/nock report "…"</code> tells its makers, on your word.</p>
+        <p>Every session is recorded. When a round is due, the session's first line says so and names the skill that runs it. The first is due at once: it fits the other rounds to your project.</p>
+        <p>When your agent keeps doing the same thing by hand, ask it to make that a tool. And when nock lacks something, <code>.nock/nock report "…"</code> tells its makers, on your word.</p>
       </div>
-      <div class="terminal session"><span class="who">Claude Code</span><span class="hook">nock: nock.fit is due, it has never run here (/nock-reflect)</span><span class="you">you keep resetting the dev database by hand; make it a tool</span><span class="tool"><b>Write</b>(.nock/tools/db.py)</span><span class="res">db reset: drop, migrate and seed the dev database</span><span class="say">Done: it's one command now, beside the checks in .nock/nock. And nock.fit is due; shall I run it after this?</span></div>
+      <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — nock.fit; offer the human `/nock-reflect`, never start one unasked.</span><span class="you">you keep resetting the dev database by hand; make it a tool</span><span class="tool"><b>Write</b>(.nock/tools/db.py)</span><span class="res">db reset: drop, migrate and seed the dev database</span><span class="say">Done: it's one command now, beside the checks in .nock/nock. And nock's first round is due, to fit it to this project; shall I run it after this?</span></div>
     </li>
   </ol>
   </div>
 </section>
 
-<section class="card rounds" id="rounds" aria-label="The rounds">
+<section class="card rounds" id="rounds" aria-labelledby="rounds-title">
+  <div class="rounds-head">
+    <span class="label">Rounds</span>
+    <h2 id="rounds-title">A round is a job your agent runs once enough has changed.</h2>
+    <p>nock counts while you work: lines changed, sessions run, a tool failing. When a count passes its mark, your next session says so in one line. You say go, each part of the round runs in an agent of its own, and you get a report. Nothing starts unasked.</p>
+    <p>Here are two rounds from start to finish: one that builds, and one that only reports.</p>
+  </div>
   <div class="round-picker">
-    <div class="tablist" role="tablist" aria-label="The rounds" data-tabs-for="rounds">
-      <button type="button" role="tab" data-tab="reflection" aria-selected="true">Reflection</button>
-      <span class="divider" aria-hidden="true"></span>
-      <button type="button" role="tab" data-tab="logika" aria-selected="false">Logika</button>
-      <button type="button" role="tab" data-tab="audit" aria-selected="false">Audit</button>
-      <button type="button" role="tab" data-tab="fuzz" aria-selected="false">Fuzz</button>
-      <button type="button" role="tab" data-tab="nock" aria-selected="false">nock</button>
+    <div class="tablist" role="tablist" aria-label="Example rounds" data-tabs-for="rounds">
+      <button type="button" role="tab" data-tab="toolbox" aria-selected="true">A toolbox round</button>
+      <button type="button" role="tab" data-tab="audit" aria-selected="false">An audit round</button>
     </div>
   </div>
 
-  <div class="round" data-panel="reflection" data-panel-for="rounds" id="reflection" role="tabpanel">
-    <div class="about">
-      <span class="label">Reflection rounds</span>
-      <h2>Agents that look after the project, on your word.</h2>
-      <p>Every so often, a team of agents reads what changed and how your agents have been working, and does one job well: instruments the code, audits it, fuzzes it, or tunes nock itself. Each tells you what it found, and remembers it for next time, so the next run can check its earlier fixes held.</p>
-      <p>You never have to keep track: when one is due, a session's first line says so, and your agent offers to run it. Nothing starts unasked.</p>
-      <ul class="subrounds">
-        <li><strong>nock</strong> <span>fits nock to your project, keeps the memory every agent reads first, and turns the work your agents keep redoing into tools.</span></li>
-        <li><strong>Audit</strong> <span>looks for what's slow, what's exposed and what the tests miss, and reports each finding with its evidence. It changes nothing.</span></li>
-        <li><strong>Fuzz</strong> <span>throws odd input at your API and your UI, on your machine, and tells you what breaks.</span></li>
-        <li><strong>Logika</strong> <span>in a <a href="{{ logika:reflection-section }}">Logika</a> project, logs what your code does and writes the rules that catch its bugs.</span></li>
-      </ul>
-    </div>
-    <div class="run">
-      <span class="label">Run one</span>
-      <div class="terminal session"><span class="who">Claude Code</span><span class="hook">nock: nock.toolbox is due, 50 tool runs since its last (/nock-reflect)</span><span class="you">/nock-reflect</span><span class="tool"><b>Bash</b>(.nock/nock query stats)</span><span class="res">pytest by hand: 23 times in 9 sessions, 6 sets of flags
-seed: failed 3 of its last 4 runs (exit 42)</span><span class="say">Agents keep running the tests by hand, each time with other flags, so I built a test tool: the suite, or the files given, the way the check runs it.</span><span class="tool"><b>Write</b>(.nock/tools/test.py)</span><span class="say">seed failed whenever Postgres was already up; it now reuses the running one.</span><span class="tool"><b>Update</b>(.nock/tools/seed.py)</span><span class="tool"><b>Update</b>(.nock/shared/memory.md)</span><span class="res">+ Tests run through the test tool, never pytest by hand</span><span class="say">Done: one tool added, one repaired, one line in the memory, and the round's record is in .nock/shared/rounds/.</span></div>
-      <p>In Claude Code, each round is a skill: <code>/audit</code>, <code>/fuzz</code>, <code>/logika</code>, <code>/nock-reflect</code>, and one per subround (<code>/audit-security</code>). Your agent runs the plan, dispatches its agents in the background and relays each report as it ends.</p>
-    </div>
-  </div>
-
-  <div class="round" data-panel="logika" data-panel-for="rounds" id="logika" role="tabpanel">
-    <div class="about">
-      <span class="label">The logika round</span>
-      <h2>Logika's instrumentation runs as nock's logika round.</h2>
-      <p><a href="{{ logika:logika-section }}">Logika</a> is observability and analytics for coding agents. A project declares a typed ledger, <code>logika.json</code>, of the events its code emits as OpenTelemetry spans, and Logika judges every span against the ledger's rules, raising what breaks them into a queue your own agent works through. The rules are only as good as the instrumentation, and writing them is the work that gets skipped. In a Logika project, nock makes it a round.</p>
-      <ul class="subrounds">
-        <li><strong>logika.instrument</strong> <span>splits the code into areas, an agent each, which logs what its area does and writes its rules, until <code>logika map</code> leaves every item closed or with its reason. Due once the map's open items grew by 5.</span></li>
-        <li><strong>logika.analytics</strong> <span>declares in <code>logika.json</code> what is worth measuring: identities, dimensions, funnels, milestones, views. Due once 5 events were added.</span></li>
-      </ul>
-    </div>
-    <div class="run">
-      <span class="label">Run it</span>
-      <div class="terminal session"><span class="who">Claude Code</span><span class="you">/logika</span><span class="tool"><b>Bash</b>(.nock/nock reflect logika)</span><span class="res">the plan: instrument and analytics, an agent each</span><span class="say">Checkout now logs each order's state change, with 4 new rules: each stayed quiet on a clean capture and fired when I replayed it broken, like a refund larger than its charge.
-One for you: nothing captured exercises partial shipments, so they get no rule until a test does.</span></div>
-      <p>The round runs where <code>logika.json</code> is at the root and the <code>logika</code> CLI is on the path. In Claude Code: <code>/logika</code> runs both, <code>/logika-instrument</code> and <code>/logika-analytics</code> one each.</p>
-      <a class="more" href="{{ logika:logika-section-button }}">Logika</a>
-    </div>
+  <div class="round" data-panel="toolbox" data-panel-for="rounds" id="toolbox" role="tabpanel">
+    <ol class="steps">
+      <li class="step">
+        <div class="text">
+          <span class="label">1 · Due</span>
+          <h3>nock says a round is due</h3>
+          <p>The toolbox round comes due after 50 tool runs, or once a tool has failed 3 times. The next session you start opens with one line, and <code>.nock/nock status</code> says why.</p>
+          <p>You start it, or you don't.</p>
+        </div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — nock.toolbox; offer the human `/nock-reflect`, never start one unasked.</span><span class="you">/nock-reflect</span></div>
+      </li>
+      <li class="step">
+        <div class="text">
+          <span class="label">2 · Work</span>
+          <h3>Its agents read the record</h3>
+          <p>Your agent prints the round's plan and starts one agent per part, in the background, so your session stays free.</p>
+          <p>The toolbox agent reads the record of your sessions: what you asked for and had to correct, which commands were typed by hand again and again, which tools failed, which nobody called.</p>
+        </div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="tool"><b>Bash</b>(.nock/nock reflect nock)</span><span class="res">round: nock
+do: dispatch 2 general-purpose subagents in one message, in the background, one per subround below …</span><span class="say">Two agents are at work in the background: one fits nock to the project, one improves the toolbox. I'll pass on each report as it ends.</span></div>
+      </li>
+      <li class="step">
+        <div class="text">
+          <span class="label">3 · Report</span>
+          <h3>You get what changed, and why</h3>
+          <p>Each agent ends with a report: every change, the numbers behind it, and what should be different by the next round. What only you can decide is set apart.</p>
+        </div>
+        <div class="report">
+          <span class="who">Example · the toolbox round's report</span>
+          <ul>
+            <li><span class="chip">add</span> <strong>A <code>test</code> tool.</strong> pytest was typed by hand 23 times in 9 sessions, with 6 sets of flags. Now one command runs the suite, or the files given, the way the check runs it. <em>By the next round: no pytest by hand.</em></li>
+            <li><span class="chip">change</span> <strong><code>seed</code> repaired.</strong> It failed 3 of its last 4 runs (exit 42) whenever Postgres was already up. It now reuses the running one. <em>By the next round: no failed runs.</em></li>
+            <li><span class="chip">retire</span> <strong><code>coverage</code> archived.</strong> Nobody called it since the last round. It is in <code>.nock/tools/archive/</code>, where a later round can bring it back.</li>
+          </ul>
+          <p class="needs"><strong>Needs you:</strong> run <code>.nock/nock init</code> to allow the new <code>test</code> command.</p>
+        </div>
+      </li>
+      <li class="step">
+        <div class="text">
+          <span class="label">4 · After</span>
+          <h3>The next round checks this one</h3>
+          <p>The round's record is committed in <code>.nock/shared/rounds/</code>, each change with what it was expected to do. The next round reads those first and gives each a verdict: held, did not hold, or too early to tell. A change that did not hold is fixed or reverted.</p>
+        </div>
+        <div class="report">
+          <span class="who">Example · the next toolbox round's verdicts</span>
+          <ul>
+            <li><span class="chip held">held</span> <strong>No pytest by hand.</strong> 0 times in 11 sessions; <code>test</code> ran 31 times.</li>
+            <li><span class="chip held">held</span> <strong>No failed runs of <code>seed</code>.</strong> 14 runs, none failed.</li>
+          </ul>
+        </div>
+      </li>
+    </ol>
   </div>
 
   <div class="round" data-panel="audit" data-panel-for="rounds" id="audit" role="tabpanel">
-    <div class="about">
-      <span class="label">The audit round</span>
-      <h2>The project judged, with evidence, and nothing changed.</h2>
-      <p>Each subround measures or reads, and reports each finding to you with its evidence. It changes no code: what to fix is your call.</p>
-      <ul class="subrounds">
-        <li><strong>audit.performance</strong> <span>measures what users wait for, finds what costs the most, and reports each finding with its measurement. Due once 1,500 lines of source changed.</span></li>
-        <li><strong>audit.security</strong> <span>who can reach what, what crosses the project's boundaries, what it keeps and logs, and what it depends on, against a local copy, never production. Due on a dependency change, or once 300 lines changed where the code authenticates, authorizes, routes requests or handles uploads.</span></li>
-        <li><strong>audit.tests</strong> <span>coverage of what matters, weak assertions, fakes, flakes, slow tests, and promises no test holds. Due once 500 lines of source and tests changed.</span></li>
-      </ul>
-    </div>
-    <div class="run">
-      <span class="label">Run it</span>
-      <div class="terminal session"><span class="who">Claude Code</span><span class="you">/audit</span><span class="tool"><b>Bash</b>(.nock/nock reflect audit)</span><span class="res">the plan: three agents, one per subround</span><span class="say">Two findings so far, each with its evidence:
-1. Security: any signed-in user can read another account's invoice; the route checks the session, not the owner (api/invoices.py:41).
-2. Performance: orders take 2.8 s to list on a big account, one query per row (orders/list.py:88).
-I changed nothing; which to fix is your call.</span></div>
-      <p>In Claude Code: <code>/audit</code>, or <code>/audit-performance</code>, <code>/audit-security</code>, <code>/audit-tests</code>.</p>
-    </div>
+    <ol class="steps">
+      <li class="step">
+        <div class="text">
+          <span class="label">1 · Due</span>
+          <h3>nock says a round is due</h3>
+          <p>The security audit comes due when a dependency file changes, or once 300 lines changed in code that authenticates, authorizes, routes requests or handles uploads.</p>
+          <p>You start it, or you don't.</p>
+        </div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — audit.security; offer the human `/audit-security`, never start one unasked.</span><span class="you">/audit-security</span></div>
+      </li>
+      <li class="step">
+        <div class="text">
+          <span class="label">2 · Work</span>
+          <h3>One agent per area</h3>
+          <p>The audit maps what the project exposes and sends an agent to each area: sign-in and sessions, who can reach what, uploads, secrets and logs, dependencies.</p>
+          <p>They work against a local copy of the system, never production.</p>
+        </div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="tool"><b>Bash</b>(.nock/nock reflect audit.security)</span><span class="say">I mapped four areas and sent an agent to each: authorisation, uploads, secrets and logs, dependencies. They run against the local server. I'll check each finding they return before it reaches you.</span></div>
+      </li>
+      <li class="step">
+        <div class="text">
+          <span class="label">3 · Report</span>
+          <h3>You get findings, ranked, with evidence</h3>
+          <p>Each finding is titled by its fix and carries its severity, how sure the audit is (proven by a repro, read in the code, or suspected), the file and line, and what the fix takes. Then the areas covered, and those not.</p>
+        </div>
+        <div class="report">
+          <span class="who">Example · the security audit's report</span>
+          <ul>
+            <li><span class="chip high">high · proven</span> <strong>Check the invoice's owner, not only the session.</strong> Any signed-in user can read another account's invoice (<code>api/invoices.py:41</code>). The repro and its output are in the report.</li>
+            <li><span class="chip">medium · read in code</span> <strong>Limit an upload's size before parsing it.</strong> The whole body is read into memory first (<code>uploads/parse.py:17</code>).</li>
+            <li><span class="chip">low · proven</span> <strong>Upgrade the PDF library.</strong> <code>pip-audit</code> lists one advisory for the pinned version.</li>
+          </ul>
+          <p class="needs"><strong>Covered:</strong> authorisation, uploads, secrets and logs, dependencies. <strong>Not covered:</strong> the deployment.</p>
+        </div>
+      </li>
+      <li class="step">
+        <div class="text">
+          <span class="label">4 · After</span>
+          <h3>What to fix is your call</h3>
+          <p>An audit changes no code. You pick what to fix, now or later, and your agent fixes it as it would any bug. The round's record is committed with a line per finding, and the count toward the next audit starts again.</p>
+        </div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="you">fix the first one</span><span class="tool"><b>Update</b>(api/invoices.py)</span><span class="tool"><b>Bash</b>(.nock/nock check)</span><span class="res quiet">(no output: every check passed)</span><span class="say">Fixed: the route checks the invoice's owner now, and a new test holds that another account gets a 404.</span></div>
+      </li>
+    </ol>
   </div>
 
-  <div class="round" data-panel="fuzz" data-panel-for="rounds" id="fuzz" role="tabpanel">
-    <div class="about">
-      <span class="label">The fuzz round</span>
-      <h2>What the project exposes, driven with odd input.</h2>
-      <p>The fuzz round runs the project locally, never against production, and does what careless, hurried and unusual users would. It changes no code: each break is reported to you.</p>
-      <ul class="subrounds">
-        <li><strong>fuzz.api</strong> <span>sends edge-case inputs to every route of the project's API on a local server, and reports each 5xx, wrong acceptance, leak, hang or broken state. Due on a change to the API's schema, or once 300 lines of route code changed.</span></li>
-        <li><strong>fuzz.ui</strong> <span>drives every page and dialog of the web UI with odd input, sizes, themes and states, and reports each break. Due once 300 lines of the UI changed.</span></li>
-      </ul>
-    </div>
-    <div class="run">
-      <span class="label">Run it</span>
-      <div class="terminal session"><span class="who">Claude Code</span><span class="you">/fuzz</span><span class="tool"><b>Bash</b>(.nock/nock reflect fuzz)</span><span class="res">the plan: api and ui, an agent each</span><span class="say">I'll start the app locally and take screenshots of the settings page at phone width, with a 300-character name, an emoji and an empty form.</span><span class="say">These two things are broken:
-1. A long project name pushes Save off the settings page on a phone.
-2. An order with quantity -1 gets a 500, not a 422 (api/orders.py:63).</span></div>
-      <p>In Claude Code: <code>/fuzz</code>, or <code>/fuzz-api</code>, <code>/fuzz-ui</code>.</p>
-    </div>
+  <div class="rounds-all">
+    <span class="label">Every round</span>
+    <ul class="subrounds">
+      <li><strong>Toolbox · /nock-reflect</strong> <span>Fits nock to your project, keeps the memory every agent reads first, and turns the work your agents keep redoing into tools. It changes only <code>.nock/</code>.</span> <span class="due">Due at once after you install, then after 10 sessions, 50 tool runs, or a tool failing 3 times.</span></li>
+      <li><strong>Audit · /audit</strong> <span>Looks for what is slow, what is exposed and what the tests miss, a part each, and reports every finding with its evidence. It changes nothing.</span> <span class="due">Due once 1,500 lines of source changed (performance), 300 lines of security-sensitive code or a dependency (security), 500 lines of source and tests (tests).</span></li>
+      <li><strong>Fuzz · /fuzz</strong> <span>Runs the project on your machine, never production, and drives its API and its UI with odd input. It changes no code and reports each break.</span> <span class="due">Due when the API's schema changes, or once 300 lines of route code or of the UI changed.</span></li>
+      <li><strong>Logika · /logika</strong> <span>In a <a href="{{ logika:rounds-list }}">Logika</a> project, logs what your code does and writes the rules that catch its bugs in production.</span> <span class="due">Due once 5 more items are open on Logika's map, or 5 events were added.</span></li>
+    </ul>
+    <p>Each round is a skill your agent runs, and each part has its own (<code>/audit-security</code>, <code>/fuzz-api</code>). The first toolbox round turns off the rounds that don't fit your project.</p>
   </div>
+</section>
 
-  <div class="round" data-panel="nock" data-panel-for="rounds" id="nock" role="tabpanel">
-    <div class="about">
-      <span class="label">The nock round</span>
-      <h2>nock fitted to the project, and its toolbox made better.</h2>
-      <p>The nock round improves how nock serves this project. It runs first, since it sets up the others.</p>
-      <ul class="subrounds">
-        <li><strong>nock.fit</strong> <span>judges how nock serves the project, sets up the other rounds, turning off those that don't fit and pointing each at the code it should look at, and keeps the memory every agent reads first, <code>.nock/shared/memory.md</code>. Due where it never ran, then after 10 sessions.</span></li>
-        <li><strong>nock.toolbox</strong> <span>improves the project's <code>.nock/</code> toolbox from its telemetry: tools for the work that keeps costing turns, repairs for the ones that misbehave, the unused ones retired. Due after 50 tool runs, or a tool failing 3 times.</span></li>
-      </ul>
-    </div>
-    <div class="run">
-      <span class="label">Run it</span>
-      <div class="terminal session"><span class="who">Claude Code</span><span class="you">/nock-reflect</span><span class="tool"><b>Bash</b>(.nock/nock reflect nock)</span><span class="res">the plan: fit and toolbox, an agent each</span><span class="say">I notice that agents keep running the tests by hand, 23 times in 9 sessions, each with different flags. I'll build a tool for it: one file or all of them, the way the check runs them.</span><span class="tool"><b>Write</b>(.nock/tools/test.py)</span><span class="say">And fit turned the logika round off (no logika.json here) and added two lines to the memory.</span></div>
-      <p>In Claude Code: <code>/nock-reflect</code>.</p>
-    </div>
+<section class="card close" aria-label="Install nock">
+  <h2>Try it in a repository of your own.</h2>
+  <div class="install">
+    <code id="command-again">uvx nock init</code>
+    <button type="button" class="copy" data-copy="command-again">copy</button>
   </div>
+  <p class="note">It lists every file it writes, and changes nothing else in the repository. <a href="{{ github }}">Read the code on GitHub.</a></p>
 </section>
 
 </div>
