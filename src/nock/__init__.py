@@ -1,6 +1,6 @@
 """nock: a project's toolbox, built by its agents for themselves — an
 agent-friendly CLI framework, telemetry of every call and session, and
-reflection rounds that turn that telemetry into better tools.
+rounds that improve the toolbox, audit the code and fuzz it.
 
 What a project's `.nock/tools/` modules use (`.nock/nock docs` explains it):
 

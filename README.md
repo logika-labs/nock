@@ -25,9 +25,10 @@ on:
 - **nock keeps a small memory** of what it learned about the project, which
   every agent starts from, and every agent reports its work to whoever
   dispatched it;
-- **every week or so a reflection round** reads the record and improves the
-  toolbox: tools for the work that keeps costing turns, repairs for the ones
-  that misbehave, the unused ones retired;
+- **rounds come due by what the record counts** (sessions, tool runs,
+  failures): the toolbox round improves the toolbox (tools for the work that
+  keeps costing turns, repairs for the ones that misbehave, the unused ones
+  retired), and the audit and fuzz rounds review and probe the code;
 - in a [Logika](https://logika.host) project, **the logika round** writes the
   rules that wake your agent when production breaks them.
 
