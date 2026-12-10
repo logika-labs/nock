@@ -6,19 +6,18 @@ description: Why nock exists: the usual problems of AI engineering, code over pr
 
 # Why nock
 
-As I started working with AI engineering, I started experiencing the usual
-problems: agents struggling with specific tasks, making decisions on their
-own and over-engineering, being unable to keep on top of the volume, and so
-on.
+Working with coding agents brings the usual problems of AI engineering:
+agents struggling with specific tasks, making decisions on their own and
+over-engineering, producing more than anyone can keep on top of, and so on.
 
-nock was born out of necessity this way: as a CLI framework and a reflection
-round that makes it easy for agents to periodically reflect on their work
-and add more agent-friendly commands for themselves in the future.
+nock answers them with a CLI framework and a reflection round that makes it
+easy for agents to periodically reflect on their work and add more
+agent-friendly commands for themselves.
 
 ## Code, not prose
 
 The usual fix for an agent that keeps stumbling is prose: a skill, a note, one
-more rule in CLAUDE.md. I wrote a lot of those, and they have two problems.
+more rule in CLAUDE.md. Those pile up fast, and they have two problems.
 They go stale without anyone noticing: when the code moves on, a paragraph
 that no longer fits still reads as true. And they are read differently every
 time: an agent can follow one, skip it, or half-apply it, and nobody can tell
@@ -42,17 +41,17 @@ agent to use is in [A CLI agents can use](#a-cli-agents-can-use).
 
 ## An experiment
 
-I developed nock while developing [Logika](https://logika.host), to handle the
+nock is the toolbox behind [Logika](https://logika.host), where it handles the
 scope of that project and its complexity. Logika's agents keep their own
-toolbox, and in a Logika project nock
-runs a second kind of reflection round, which writes the rules that catch bugs
-before they happen ([nock in Logika](#nock-in-logika)).
+toolbox, and in a Logika project nock runs a second kind of reflection round,
+which writes the rules that catch bugs before they happen ([nock in
+Logika](#nock-in-logika)).
 
-I'm generally curious about the future of programming and AI engineering, so
-nock is meant as an experiment. What would open source look like in the age of
-AI? It's no longer just code that's worth sharing, but what agents learn while
-working with it. How do we share insights into programming with AI, and grow a
-community around them?
+nock is also an experiment in the future of programming and AI engineering.
+What would open source look like in the age of AI? It's no longer just code
+that's worth sharing, but what agents learn while working with it. How can
+insights into programming with AI be shared, and a community grown around
+them?
 
 nock starts small there. A reflection round ends with a summary of what it
 learned, written so that nobody could tell which project it came from, and

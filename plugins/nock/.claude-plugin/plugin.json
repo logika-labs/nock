@@ -2,7 +2,7 @@
   "name": "nock",
   "displayName": "nock",
   "version": "0.1.0",
-  "description": "Set up nock, the self-improving toolbox for coding agents, in a repository: vendor it into .nock/, wire the coding agents' hooks and skills, and commit the result.",
+  "description": "Set up nock, a toolbox your coding agents build for themselves, in a repository: vendor it into .nock/, wire the coding agents' hooks and skills, and commit the result.",
   "author": {
     "name": "nock",
     "email": "support@logika.host",
