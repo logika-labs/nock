@@ -22,12 +22,6 @@
         <a class="button" href="{{ github }}">GitHub</a>
       </div>
     </div>
-    <ul class="tags" aria-label="What nock is">
-      <li>MIT</li><li>Python 3.12</li><li>No dependencies</li><li>No account</li>
-    </ul>
-    <ul class="tags agents" aria-label="The agents it works with">
-      <li>Claude Code</li><li>Codex</li><li>Cursor</li><li>Antigravity</li>
-    </ul>
   </div>
 </section>
 
@@ -86,7 +80,7 @@ tests/unit/test_cart.py::test_empty,KeyError: 'items'</span></div>
   <span class="label">Get started</span>
   <div class="brief">
     <h2 id="start-title">Start with one prompt.</h2>
-    <p>Paste this into Claude Code, Codex, Cursor or Antigravity, in the repository:</p>
+    <p>Paste this into Claude Code, Codex, Cursor or Gemini, in the repository:</p>
     <div class="prompt-box">
       <div class="prompt-head"><span>Prompt</span><button type="button" class="copy" data-copy="prompt">copy</button></div>
       <p id="prompt">Install nock in this repository: run uvx nock init (or pipx run nock init without uv) and tell me what it added. Then add our test suite and linters as checks in .nock/config.toml, one [checks.NAME] each with its command, and paths for the files it reads; run .nock/nock check until it passes, and commit what init added with the checks. Keep .nock/local/ out of git: it is this machine's telemetry.</p>
@@ -100,7 +94,7 @@ tests/unit/test_cart.py::test_empty,KeyError: 'items'</span></div>
       <div class="text">
         <span class="label">Step 1</span>
         <h3>Install</h3>
-        <p><code>uvx nock init</code> (or <code>pipx run nock init</code>) copies nock into <code>.nock/</code> and wires the coding agents it finds: Claude Code always, Codex, Cursor and Antigravity where they are. It lists every file it wrote, and nothing else in the repository changes. Run it again whenever you add an agent.</p>
+        <p><code>uvx nock init</code> (or <code>pipx run nock init</code>) copies nock into <code>.nock/</code> and wires the coding agents it finds: Claude Code always, Codex, Cursor and Gemini where they are. It lists every file it wrote, and nothing else in the repository changes. Run it again whenever you add an agent.</p>
         <p><code>uvx</code> is only how nock arrives. From then on your agents run the copy in the repository, <code>.nock/nock</code>.</p>
       </div>
       <div class="terminal session"><span class="who">Example · Claude Code</span><span class="you">install nock here</span><span class="tool"><b>Bash</b>(uvx nock init)</span><span class="res">Added .nock/ (nock's code, config.toml, context.md),
@@ -332,6 +326,7 @@ do: dispatch 2 general-purpose subagents in one message, in the background, one 
       <a class="button primary" href="#start">Or paste one prompt</a>
       <a class="button" href="{{ github }}">Read the code</a>
     </div>
+    <p class="note">MIT license. Standard-library Python 3.12, no dependencies, no account. For Claude Code, Codex, Cursor and Gemini.</p>
   </div>
 </section>
 
