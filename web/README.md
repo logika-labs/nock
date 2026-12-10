@@ -48,8 +48,9 @@ line is the one `nock.status` says (`tests/test_web.py` holds it to that), every
 `round.toml`. Under them, every round with what it does and when it is due.
 
 **The close** repeats the hero's install line and buttons. "tell us" in its title opens a floater
-about `nock report`: an HTML popover, no script, opened under the word where the browser anchors it
-and low on the screen elsewhere; Escape or a click outside closes it.
+asking for a note from a session: an HTML popover, no script, opened under the word where the browser
+anchors it and low on the screen elsewhere; its ×, Escape or a click outside closes it. The facts (license,
+runtime, agents) are the line under the title.
 
 **The icons** are a black lowercase n with nock's pink (#ff9ad5) offset up-left and cyan (#8fe9ff)
 down-right, no tile: `favicon.svg` is the drawing. The PNGs are rendered from it in Chromium (an `<img>` at the size,

@@ -425,8 +425,7 @@ footer .maker { flex-basis: 100%; margin: 0; }
 .close-words { display: grid; gap: 10px; justify-items: start; }
 .close .begin-box { display: grid; gap: 14px; justify-self: center; width: fit-content; max-width: 100%; }
 .close .actions { justify-content: center; }
-.close .begin-box .note { max-width: 22rem; margin: 0; text-align: center; }
-/* "tell us", in the close's title: a word that opens a floater about `nock report`. The floater is a
+/* "tell us", in the close's title: a word that opens a floater: why we ask, its × at the top right. The floater is a
    popover: it opens under the word where the browser can anchor it, else low on the screen; Escape
    or a click outside closes it. */
 .ask {
@@ -438,10 +437,13 @@ footer .maker { flex-basis: 100%; margin: 0; }
   inset: auto 16px 24px; margin: 0 auto; width: auto; max-width: 26rem; padding: 18px 20px; border-radius: 16px;
   border: 2px solid #111116; background: #fff; color: var(--foreground); box-shadow: 4px 4px 0 0 var(--cyan), -4px -4px 0 0 var(--pink), var(--lift);
 }
-.floater:popover-open { display: grid; gap: 10px; justify-items: start; }
-.story .card .floater p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
-.story .card .floater strong { color: var(--foreground); }
-.floater .copy { border-color: #111116; }
+.floater:popover-open { display: block; }
+.story .card .floater p { margin: 0; padding-right: 28px; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+.floater .shut {
+  position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--muted); font: 500 20px/28px var(--sans); cursor: pointer;
+}
+.floater .shut:hover { background: var(--selection-tint); color: var(--foreground); }
 @supports (position-anchor: --ask) {
   .floater { position-anchor: --ask; inset: auto; top: calc(anchor(bottom) + 12px); left: max(16px, anchor(left)); margin: 0; width: min(26rem, 100vw - 32px); position-try-fallbacks: flip-block; }
 }

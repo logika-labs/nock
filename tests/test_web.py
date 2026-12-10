@@ -155,7 +155,7 @@ def test_the_idea_and_get_started_are_short_under_a_tldr_switch_and_full_without
     assert home.count("uvx nock init</code>") >= 2
 
 
-def test_the_close_repeats_the_heros_buttons_and_opens_a_floater_about_nock_report(
+def test_the_close_repeats_the_heros_buttons_and_opens_a_floater_asking_for_a_note(
     tmp_path: Path,
 ) -> None:
     home = built(tmp_path)["/"]
@@ -165,8 +165,12 @@ def test_the_close_repeats_the_heros_buttons_and_opens_a_floater_about_nock_repo
     assert buttons.findall(close) == buttons.findall(hero) != []
     assert '<button type="button" class="ask" popovertarget="tell-us">tell us</button>' in close
     floater = close.split('<div class="floater" id="tell-us" popover>')[1].split("</div>")[0]
-    assert ".nock/nock report" in floater and "unless you say so" in floater
-    assert 'popovertarget="tell-us" popovertargetaction="hide"' in floater
+    assert "whenever you ask it to" in floater and "<code>" not in floater
+    assert floater.count("<p>") == 1
+    assert (
+        '<button type="button" class="shut" popovertarget="tell-us"'
+        ' popovertargetaction="hide" aria-label="Close">×</button>'
+    ) in floater
     assert (
         "MIT license. Standard-library Python 3.12, no dependencies, no account."
         " For Claude Code, Codex, Cursor and Gemini."
