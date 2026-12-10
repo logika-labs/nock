@@ -7,7 +7,7 @@ Standard library only, like nock.
 ```
 layout.html        every page's frame: the band and its menu, the main column, the footer
 home.html          the one page: the idea and getting started (each short under a TL;DR switch),
-                   the rounds as two example rounds
+                   the rounds as three example rounds
 legal/             privacy.md and terms.md, each with its plain-words summary (NAME-plain.md)
 site/              style.css, tabs.js (the rounds' tabs), tldr.js (the TL;DR switches of the idea and Get started), fonts/, the icons (favicon.svg,
                    favicon-32.png, favicon-16.png, favicon.ico, apple-touch-icon.png), og.jpg (the
@@ -39,9 +39,9 @@ repository for it rather than repeating it.
 page they are (`{{ logika:PLACE }}` in `home.html`; the footer's line on every page, `PAGE-footer`; written out in the legal pages' text), so Logika's sign-up
 counts nock.dev's referrals; `tests/test_web.py` holds every one to it. The JSON-LD names Logika bare.
 
-**The rounds** say what a round is, then show two from start to finish, a tab each (`data-tabs-for`,
-`site/tabs.js`; the address can name one, `/#audit`; without script, both show): a toolbox round, which
-builds, and an audit round, which only reports. Each is the same four steps (due, work, report, after),
+**The rounds** say what a round is, then show three from start to finish, a tab each (`data-tabs-for`,
+`site/tabs.js`; the address can name one, `/#audit`; without script, all show): a toolbox round, which
+builds, and an audit and a fuzz round, which only report. Each is the same four steps (due, work, report, after),
 the words beside what you would see: a Claude Code session, or the round's report (`.report`). The due
 line is the one `nock.status` says (`tests/test_web.py` holds it to that), every panel is marked
 "Example", and the numbers in them are examples; the thresholds in the text are each round's

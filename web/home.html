@@ -1,5 +1,5 @@
 <!-- nock.dev, the one page: the hero, the idea and getting started, each short under its TL;DR switch
-     and in full without it, and the rounds as two example rounds, step by step. build.py sets it in
+     and in full without it, and the rounds as three example rounds, step by step. build.py sets it in
      layout.html, filling in GitHub's address and Logika's, each Logika link tagged with its place. Its
      code examples are Claude Code sessions: you (.you), Claude's words (.say), its tool calls (.tool) and
      their results (.res); a round's report is a .report. Every one is marked as an example. -->
@@ -9,7 +9,6 @@
   <div class="card intro">
     <h1 id="hero-title">Your agent repeats itself. nock turns the repeats into tools.</h1>
     <p class="lead">nock is an open-source toolbox for coding agents. It records every session on your machine, and on your word your agent turns what it keeps doing by hand into commands and checks your project owns.</p>
-    <p class="note">Logika's own repository runs on nock: 47 project tools and 42 checks behind one command.</p>
   </div>
   <div class="card begin">
     <span class="label">Run it in your repository</span>
@@ -23,7 +22,12 @@
         <a class="button" href="{{ github }}">GitHub</a>
       </div>
     </div>
-    <p class="note">MIT license. Standard-library Python 3.12, no dependencies, no account. For Claude Code, Codex, Cursor and Antigravity.</p>
+    <ul class="tags" aria-label="What nock is">
+      <li>MIT</li><li>Python 3.12</li><li>No dependencies</li><li>No account</li>
+    </ul>
+    <ul class="tags agents" aria-label="The agents it works with">
+      <li>Claude Code</li><li>Codex</li><li>Cursor</li><li>Antigravity</li>
+    </ul>
   </div>
 </section>
 
@@ -139,12 +143,13 @@ CLAUDE.md, .claude/settings.json, .claude/skills/ …</span><span class="say">no
     <span class="label">Rounds</span>
     <h2 id="rounds-title">A round is a job your agent runs once enough has changed.</h2>
     <p>nock counts while you work: lines changed, sessions run, a tool failing. When a count passes its mark, your next session says so in one line. You say go, each part of the round runs in an agent of its own, and you get a report. Nothing starts unasked.</p>
-    <p>Here are two rounds from start to finish: one that builds, and one that only reports.</p>
+    <p>Here are three rounds from start to finish: one that builds, and two that only report.</p>
   </div>
   <div class="round-picker">
     <div class="tablist" role="tablist" aria-label="Example rounds" data-tabs-for="rounds">
       <button type="button" role="tab" data-tab="toolbox" aria-selected="true">A toolbox round</button>
       <button type="button" role="tab" data-tab="audit" aria-selected="false">An audit round</button>
+      <button type="button" role="tab" data-tab="fuzz" aria-selected="false">A fuzz round</button>
     </div>
   </div>
 
@@ -178,11 +183,12 @@ do: dispatch 2 general-purpose subagents in one message, in the background, one 
         <div class="report">
           <span class="who">Example · the toolbox round's report</span>
           <ul>
-            <li><span class="chip">add</span> <strong>A <code>test</code> tool.</strong> pytest was typed by hand 23 times in 9 sessions, with 6 sets of flags. Now one command runs the suite, or the files given, the way the check runs it. <em>By the next round: no pytest by hand.</em></li>
-            <li><span class="chip">change</span> <strong><code>seed</code> repaired.</strong> It failed 3 of its last 4 runs (exit 42) whenever Postgres was already up. It now reuses the running one. <em>By the next round: no failed runs.</em></li>
-            <li><span class="chip">retire</span> <strong><code>coverage</code> archived.</strong> Nobody called it since the last round. It is in <code>.nock/tools/archive/</code>, where a later round can bring it back.</li>
+            <li><span class="chip">add</span> <strong>A <code>db-reset</code> tool.</strong> In 9 sessions an agent retyped the same three commands to drop, migrate and seed the dev database, and got the order wrong twice. It is one command now. <em>By the next round: nobody resets it by hand.</em></li>
+            <li><span class="chip">check</span> <strong>Every migration has a way back.</strong> You sent back a migration with no <code>down()</code> twice this month. A check now fails any new one without it. <em>By the next round: you never have to say it again.</em></li>
+            <li><span class="chip">change</span> <strong>The <code>lint</code> check, fixed.</strong> It failed on 14 of 16 branches for the same reason: generated files nobody edits. It skips <code>gen/</code> now. <em>By the next round: it fails only on code someone wrote.</em></li>
+            <li><span class="chip">retire</span> <strong><code>coverage</code>, archived.</strong> Nobody has called it in 40 sessions. It is in <code>.nock/tools/archive/</code>, where a later round can bring it back.</li>
           </ul>
-          <p class="needs"><strong>Needs you:</strong> run <code>.nock/nock init</code> to allow the new <code>test</code> command.</p>
+          <p class="needs"><strong>Needs you:</strong> run <code>.nock/nock init</code> to allow the new <code>db-reset</code> command.</p>
         </div>
       </li>
       <li class="step">
@@ -194,8 +200,9 @@ do: dispatch 2 general-purpose subagents in one message, in the background, one 
         <div class="report">
           <span class="who">Example · the next toolbox round's verdicts</span>
           <ul>
-            <li><span class="chip held">held</span> <strong>No pytest by hand.</strong> 0 times in 11 sessions; <code>test</code> ran 31 times.</li>
-            <li><span class="chip held">held</span> <strong>No failed runs of <code>seed</code>.</strong> 14 runs, none failed.</li>
+            <li><span class="chip held">held</span> <strong>Nobody resets the database by hand.</strong> 0 times in 11 sessions; <code>db-reset</code> ran 17 times and never failed.</li>
+            <li><span class="chip held">held</span> <strong>The <code>lint</code> check fails only on written code.</strong> 2 failures on 12 branches, both real.</li>
+            <li><span class="chip">too early</span> <strong>Every migration has a way back.</strong> No migration was written since.</li>
           </ul>
         </div>
       </li>
@@ -208,43 +215,93 @@ do: dispatch 2 general-purpose subagents in one message, in the background, one 
         <div class="text">
           <span class="label">1 · Due</span>
           <h3>nock says a round is due</h3>
-          <p>The security audit comes due when a dependency file changes, or once 300 lines changed in code that authenticates, authorizes, routes requests or handles uploads.</p>
-          <p>You start it, or you don't.</p>
+          <p>Each part of the audit keeps its own count. The security part comes due when a dependency file changes, or once 300 lines changed in code that authenticates, authorizes, routes requests or handles uploads.</p>
+          <p>You start it, or you don't. Here you run the whole audit: security, performance and tests.</p>
         </div>
-        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — audit.security; offer the human `/audit-security`, never start one unasked.</span><span class="you">/audit-security</span></div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — audit.security; offer the human `/audit-security`, never start one unasked.</span><span class="you">/audit</span></div>
       </li>
       <li class="step">
         <div class="text">
           <span class="label">2 · Work</span>
-          <h3>One agent per area</h3>
-          <p>The audit maps what the project exposes and sends an agent to each area: sign-in and sessions, who can reach what, uploads, secrets and logs, dependencies.</p>
-          <p>They work against a local copy of the system, never production.</p>
+          <h3>One agent per part, and they only look</h3>
+          <p>One agent maps who can reach what. One measures what your users wait for. One reads the tests for what they miss, fake, or pass by luck.</p>
+          <p>They work against a local copy of the system, never production, and change no code.</p>
         </div>
-        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="tool"><b>Bash</b>(.nock/nock reflect audit.security)</span><span class="say">I mapped four areas and sent an agent to each: authorisation, uploads, secrets and logs, dependencies. They run against the local server. I'll check each finding they return before it reaches you.</span></div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="tool"><b>Bash</b>(.nock/nock reflect audit)</span><span class="res">round: audit
+do: dispatch 3 general-purpose subagents in one message, in the background, one per subround below …</span><span class="say">Three agents are at work: security, performance and tests. Each checks its own findings before they reach you.</span></div>
       </li>
       <li class="step">
         <div class="text">
           <span class="label">3 · Report</span>
           <h3>You get findings, ranked, with evidence</h3>
-          <p>Each finding is titled by its fix and carries its severity, how sure the audit is (proven by a repro, read in the code, or suspected), the file and line, and what the fix takes. Then the areas covered, and those not.</p>
+          <p>Each finding is titled by its fix and carries how it was found (a repro, a measurement, a reading of the code), the file and line, and what the fix takes. Then what was covered, and what was not.</p>
         </div>
         <div class="report">
-          <span class="who">Example · the security audit's report</span>
+          <span class="who">Example · the audit's reports, top findings</span>
           <ul>
-            <li><span class="chip high">high · proven</span> <strong>Check the invoice's owner, not only the session.</strong> Any signed-in user can read another account's invoice (<code>api/invoices.py:41</code>). The repro and its output are in the report.</li>
-            <li><span class="chip">medium · read in code</span> <strong>Limit an upload's size before parsing it.</strong> The whole body is read into memory first (<code>uploads/parse.py:17</code>).</li>
-            <li><span class="chip">low · proven</span> <strong>Upgrade the PDF library.</strong> <code>pip-audit</code> lists one advisory for the pinned version.</li>
+            <li><span class="chip high">security · high</span> <strong>Check the invoice's owner, not only the session.</strong> Change the id in the address and any signed-in user reads another account's invoice (<code>api/invoices.py:41</code>). Proven with two test accounts.</li>
+            <li><span class="chip">performance</span> <strong>Load a page of orders in one query.</strong> The orders page takes 2.8 s for an account with 400 orders: it asks the database once per row (<code>orders/list.py:88</code>).</li>
+            <li><span class="chip">tests · flaky</span> <strong>Stop <code>test_checkout_total</code> reading the clock.</strong> It failed 3 of 50 runs, each one started just before midnight (<code>tests/test_checkout.py:112</code>).</li>
+            <li><span class="chip">tests · weak</span> <strong>Make <code>test_refund</code> assert the amount.</strong> It still passes with the refund code deleted.</li>
           </ul>
-          <p class="needs"><strong>Covered:</strong> authorisation, uploads, secrets and logs, dependencies. <strong>Not covered:</strong> the deployment.</p>
+          <p class="needs"><strong>Not covered:</strong> the deployment, which the agents could not reach from here.</p>
         </div>
       </li>
       <li class="step">
         <div class="text">
           <span class="label">4 · After</span>
           <h3>What to fix is your call</h3>
-          <p>An audit changes no code. You pick what to fix, now or later, and your agent fixes it as it would any bug. The round's record is committed with a line per finding, and the count toward the next audit starts again.</p>
+          <p>An audit changes no code. You pick what to fix, now or later, and your agent fixes it as it would any bug. The round's record is committed with a line per finding, and each part's count starts again.</p>
         </div>
-        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="you">fix the first one</span><span class="tool"><b>Update</b>(api/invoices.py)</span><span class="tool"><b>Bash</b>(.nock/nock check)</span><span class="res quiet">(no output: every check passed)</span><span class="say">Fixed: the route checks the invoice's owner now, and a new test holds that another account gets a 404.</span></div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="you">fix the invoice one, test first</span><span class="tool"><b>Write</b>(tests/test_invoices.py)</span><span class="tool"><b>Update</b>(api/invoices.py)</span><span class="tool"><b>Bash</b>(.nock/nock check)</span><span class="res quiet">(no output: every check passed)</span><span class="say">Fixed: another account's invoice is a 404 now, and the new test failed before the fix and passes after it.</span></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="round" data-panel="fuzz" data-panel-for="rounds" id="fuzz" role="tabpanel">
+    <ol class="steps">
+      <li class="step">
+        <div class="text">
+          <span class="label">1 · Due</span>
+          <h3>nock says a round is due</h3>
+          <p>The API part of the fuzz round comes due when the API's schema changes, or once 300 lines of route code changed. The UI part, once 300 lines of the UI changed.</p>
+          <p>You start it, or you don't.</p>
+        </div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — fuzz.api; offer the human `/fuzz-api`, never start one unasked.</span><span class="you">/fuzz</span></div>
+      </li>
+      <li class="step">
+        <div class="text">
+          <span class="label">2 · Work</span>
+          <h3>Its agents act like your worst users</h3>
+          <p>They run the project on your machine, never production. One sends every API route the input nobody planned for: empty, huge, negative, an emoji, the same request twice. One drives every page and dialog at odd sizes, in both themes, with forms half filled.</p>
+        </div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="tool"><b>Bash</b>(.nock/nock reflect fuzz)</span><span class="res">round: fuzz
+do: dispatch 2 general-purpose subagents in one message, in the background, one per subround below …</span><span class="say">Two agents are at work against the local server: one on the API's 38 routes, one on the web UI.</span></div>
+      </li>
+      <li class="step">
+        <div class="text">
+          <span class="label">3 · Report</span>
+          <h3>You get each break, and the input that caused it</h3>
+          <p>A server error, an input wrongly accepted, a leak, a hang, a page that falls apart: each is reported with what was sent or done, so the fix can start from a failing test.</p>
+        </div>
+        <div class="report">
+          <span class="who">Example · the fuzz round's reports, top findings</span>
+          <ul>
+            <li><span class="chip high">api · 500</span> <strong>An emoji in a project's name crashes the server.</strong> A project named "🚀" gets a 500: its address comes out empty (<code>api/projects.py:63</code>).</li>
+            <li><span class="chip high">api · accepted</span> <strong>An order for -1 items goes through.</strong> The order is saved with a negative total where it should be refused with a 422 (<code>api/orders.py:27</code>).</li>
+            <li><span class="chip">api · state</span> <strong>Paying twice charges twice.</strong> The same payment request sent twice in a second makes two charges.</li>
+            <li><span class="chip">ui · phone</span> <strong>Save falls off the settings page.</strong> A 300-character project name pushes the button off a phone's screen.</li>
+            <li><span class="chip">ui · dark</span> <strong>The date picker is unreadable in the dark theme.</strong> Black text on a black ground.</li>
+          </ul>
+        </div>
+      </li>
+      <li class="step">
+        <div class="text">
+          <span class="label">4 · After</span>
+          <h3>What to fix is your call</h3>
+          <p>A fuzz round changes no code either. You pick, your agent fixes, and the round's record is committed with a line per break.</p>
+        </div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="you">fix the emoji one and the double charge</span><span class="tool"><b>Write</b>(tests/test_projects.py)</span><span class="tool"><b>Update</b>(api/projects.py)</span><span class="tool"><b>Update</b>(api/payments.py)</span><span class="tool"><b>Bash</b>(.nock/nock check)</span><span class="res quiet">(no output: every check passed)</span><span class="say">Both fixed, each with a test: an emoji name gets an address from its project's id, and a repeated payment request returns the first charge.</span></div>
       </li>
     </ol>
   </div>
@@ -255,19 +312,27 @@ do: dispatch 2 general-purpose subagents in one message, in the background, one 
       <li><strong>Toolbox · /nock-reflect</strong> <span>Fits nock to your project, keeps the memory every agent reads first, and turns the work your agents keep redoing into tools. It changes only <code>.nock/</code>.</span> <span class="due">Due at once after you install, then after 10 sessions, 50 tool runs, or a tool failing 3 times.</span></li>
       <li><strong>Audit · /audit</strong> <span>Looks for what is slow, what is exposed and what the tests miss, a part each, and reports every finding with its evidence. It changes nothing.</span> <span class="due">Due once 1,500 lines of source changed (performance), 300 lines of security-sensitive code or a dependency (security), 500 lines of source and tests (tests).</span></li>
       <li><strong>Fuzz · /fuzz</strong> <span>Runs the project on your machine, never production, and drives its API and its UI with odd input. It changes no code and reports each break.</span> <span class="due">Due when the API's schema changes, or once 300 lines of route code or of the UI changed.</span></li>
-      <li><strong>Logika · /logika</strong> <span>In a <a href="{{ logika:rounds-list }}">Logika</a> project, logs what your code does and writes the rules that catch its bugs in production.</span> <span class="due">Due once 5 more items are open on Logika's map, or 5 events were added.</span></li>
     </ul>
     <p>Each round is a skill your agent runs, and each part has its own (<code>/audit-security</code>, <code>/fuzz-api</code>). The first toolbox round turns off the rounds that don't fit your project.</p>
   </div>
 </section>
 
-<section class="card close" aria-label="Install nock">
-  <h2>Try it in a repository of your own.</h2>
-  <div class="install">
-    <code id="command-again">uvx nock init</code>
-    <button type="button" class="copy" data-copy="command-again">copy</button>
+<section class="card close" aria-labelledby="close-title">
+  <div class="close-words">
+    <span class="label">Your turn</span>
+    <h2 id="close-title">One command, in a repository of your own.</h2>
+    <p>It lists every file it writes and changes nothing else. Commit it, and your agents' next session starts with a toolbox.</p>
   </div>
-  <p class="note">It lists every file it writes, and changes nothing else in the repository. <a href="{{ github }}">Read the code on GitHub.</a></p>
+  <div class="begin-box">
+    <div class="install">
+      <code id="command-again">uvx nock init</code>
+      <button type="button" class="copy" data-copy="command-again">copy</button>
+    </div>
+    <div class="actions">
+      <a class="button primary" href="#start">Or paste one prompt</a>
+      <a class="button" href="{{ github }}">Read the code</a>
+    </div>
+  </div>
 </section>
 
 </div>
