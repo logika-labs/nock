@@ -134,15 +134,22 @@ RETIRED_ROUND_FILES = (
     ".claude/agents/nock-logika-analytics.md",
 )
 HOOK_COMMAND = '"$CLAUDE_PROJECT_DIR"/.nock/nock hook {event}'
-# Codex and Cursor give a hook no project directory, and may run it in a subdirectory.
+# The others give a hook no project directory, and may run it in a subdirectory
+# (Antigravity in the one holding its hooks file).
 OTHER_HOOK_COMMAND = '"$(git rev-parse --show-toplevel)"/.nock/nock hook {event} {harness}'
-# Seconds a Codex or Cursor hook may take: a session start may upgrade nock (`UPGRADE_DEADLINE`).
+# Seconds another harness's hook may take: a session start may upgrade nock (`UPGRADE_DEADLINE`).
 HOOK_TIMEOUT = 300
 HOOKS_WHAT = {
     Harness.CLAUDE_CODE: "Claude Code hooks, and a permission rule per nock command",
     Harness.CODEX: "Codex hooks: the rounds due at a session's start, what a stop leaves open",
     Harness.CURSOR: "Cursor hooks: the rounds due at a session's start, what a stop leaves open",
+    Harness.ANTIGRAVITY: (
+        "Antigravity hooks: the rounds due at a session's start, what a stop leaves open"
+    ),
 }
+# The key nock's hooks sit under in Antigravity's hooks file, whose top-level
+# keys name hooks, each mapping events to handlers.
+ANTIGRAVITY_HOOK = "nock"
 PRIMER_WHAT = "the primer: what nock is for here, as the settings have it"
 NEXT = (
     "Next: commit what nock changed; `.nock/nock` lists the toolbox, and each agent session"
@@ -302,7 +309,7 @@ class Installer:
             relative = path.relative_to(self.root).as_posix()
             outcome = "created" if path.name == PRIMER and not primed else "updated"
             self.changes.append(Change(relative, PRIMER_WHAT, outcome))
-        if {Harness.CODEX, Harness.CURSOR} & set(self.harnesses):
+        if set(self.harnesses) - {Harness.CLAUDE_CODE}:
             self.write_section()
         self.import_context()
         for harness in self.harnesses:
@@ -361,14 +368,19 @@ class Installer:
         pointing only at its brief in `nock docs`, with each subround's agents as
         Claude Code subagents; `/nock-work`, which any harness can follow,
         also in the skills directory of each other harness found that reads
-        none written already (Codex's), and taken out of a directory no
-        harness found reads. Kept in step with the core like the primer."""
+        none written already (`.agents/skills/`, Codex's and Antigravity's),
+        and taken out of a directory no harness found reads. Kept in step
+        with the core like the primer."""
         briefs = PACKAGE / "briefs"
-        portable = [
-            harness
+        installs = {
+            harness.skills_directory: harness
             for harness in harnesses.skill_installs(self.harnesses)
             if harness is not Harness.CLAUDE_CODE
-        ]
+        }
+        # Harnesses may share a directory: each is written or taken out once.
+        directories = dict.fromkeys(
+            harness.skills_directory for harness in Harness if harness is not Harness.CLAUDE_CODE
+        )
         for name in SKILLS:
             for source in sorted((briefs / name).glob("*.md")):
                 text = source.read_text(encoding="utf-8")
@@ -379,11 +391,11 @@ class Installer:
                 )
                 if name not in PORTABLE_SKILLS:
                     continue
-                for harness in Harness:
-                    relative = f"{harness.skills_directory}/{name}/{source.name}"
-                    if harness in portable:
+                for directory in directories:
+                    relative = f"{directory}/{name}/{source.name}"
+                    if harness := installs.get(directory):
                         self.put(relative, text, f"the /{name} skill, for {harness.label}")
-                    elif harness is not Harness.CLAUDE_CODE and self.ours(relative, text):
+                    elif self.ours(relative, text):
                         self.remove(relative, f"the /{name} skill: no harness found reads it here")
         self.install_rounds()
 
@@ -498,15 +510,16 @@ class Installer:
         )
 
     def write_section(self) -> None:
-        """The primer in AGENTS.md, between nock's markers: Codex and Cursor
-        read AGENTS.md and follow no import. `refresh` keeps it current."""
+        """The primer in AGENTS.md, between nock's markers: Codex, Cursor and
+        Antigravity read AGENTS.md and follow no import. `refresh` keeps it
+        current."""
         agents = self.root / AGENTS
         text = agents.read_text(encoding="utf-8") if agents.is_file() else ""
         primer_text = (self.directory / PRIMER).read_text(encoding="utf-8")
         self.put(
             AGENTS,
             with_section(text, primer_text),
-            "the primer, between nock's markers, for Codex and Cursor",
+            "the primer, between nock's markers, for Codex, Cursor and Antigravity",
         )
 
     def wire(self, harness: Harness) -> None:
@@ -519,10 +532,14 @@ class Installer:
             raise PreconditionError(f"{relative} is not a JSON object — fix it, then `nock init`")
         if harness is Harness.CURSOR and "version" not in settings:
             settings = {"version": 1, **settings}
-        hooks = settings.setdefault("hooks", {})
+        if harness is Harness.ANTIGRAVITY:
+            # Its own key, the whole of nock's hook, replaced where it stands.
+            hooks = settings[ANTIGRAVITY_HOOK] = {}
+        else:
+            hooks = settings.setdefault("hooks", {})
         project_events = (
             {entry.event for entry in Project(self.root).registry.hooks}
-            if harness is not Harness.CURSOR
+            if harness not in (Harness.CURSOR, Harness.ANTIGRAVITY)
             else set()
         )
         listened = {*harness.own_events, *project_events} & harness.events.keys()
@@ -571,6 +588,9 @@ def hook_entry(harness: Harness, event: Event, project_events: set[Event]) -> di
     if harness is Harness.CURSOR:
         return {"command": command, "timeout": HOOK_TIMEOUT}
     hook: dict[str, Any] = {"type": "command", "command": command}
+    if harness is Harness.ANTIGRAVITY:
+        # Its session start and stop take their handlers flat, with no group.
+        return {**hook, "timeout": HOOK_TIMEOUT}
     if harness is not Harness.CLAUDE_CODE:
         hook["timeout"] = HOOK_TIMEOUT
     entry: dict[str, Any] = {"hooks": [hook]}

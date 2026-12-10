@@ -1,5 +1,5 @@
-"""The agent harnesses `nock init` wires: Claude Code always, Codex and Cursor
-where the repository or PATH has them, each with its own skills, hooks and
+"""The agent harnesses `nock init` wires: Claude Code always, Codex, Cursor
+and Antigravity where the repository or PATH has them, each with its own skills, hooks and
 instructions; what init prints; and the hooks answering in each harness's
 format."""
 
@@ -24,6 +24,7 @@ from .conftest import git, nock
 
 CODEX_COMMAND = '"$(git rev-parse --show-toplevel)"/.nock/nock hook {event} codex'
 CURSOR_COMMAND = '"$(git rev-parse --show-toplevel)"/.nock/nock hook {event} cursor'
+ANTIGRAVITY_COMMAND = '"$(git rev-parse --show-toplevel)"/.nock/nock hook {event} antigravity'
 
 
 def hooks_of(path: Path) -> dict[str, list[str]]:
@@ -144,6 +145,60 @@ def test_cursor_found_on_path_gets_hooks_and_the_section_but_no_copy_of_a_skill(
     assert "`/hooks` in Codex" not in "\n".join(said)
 
 
+def test_antigravity_found_on_path_gets_its_named_hook_the_skill_and_the_section(
+    repository: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    on_path(tmp_path, monkeypatch, "agy")
+    hooks = repository / ".agents" / "hooks.json"
+    hooks.parent.mkdir()
+    logika = {"Stop": [{"type": "command", "command": "logika hook stop antigravity"}]}
+    stale = {"Stop": [{"command": ANTIGRAVITY_COMMAND.format(event="PreToolUse")}]}
+    hooks.write_text(json.dumps({"logika": logika, "nock": stale}), encoding="utf-8")
+    said = Installer(repository).install()
+    assert said[0] == "Found agent harnesses: Claude Code, Antigravity."
+    printed = "\n".join(said)
+    for path in (".agents/skills/nock-work/SKILL.md", ".agents/hooks.json", "AGENTS.md"):
+        assert f"  {path}" in printed, path
+    assert "`/hooks` in Codex" not in printed
+    # Each top-level key is a hook; a session start's and a stop's handlers are flat.
+    assert json.loads(hooks.read_text(encoding="utf-8")) == {
+        "logika": logika,
+        "nock": {
+            event: [
+                {
+                    "type": "command",
+                    "command": ANTIGRAVITY_COMMAND.format(event=event),
+                    "timeout": 300,
+                }
+            ]
+            for event in ("SessionStart", "Stop")
+        },
+    }
+    assert (repository / ".agents" / "skills" / "nock-work" / "SKILL.md").read_text(
+        encoding="utf-8"
+    ) == (repository / ".claude" / "skills" / "nock-work" / "SKILL.md").read_text(encoding="utf-8")
+    assert MARK_START in (repository / "AGENTS.md").read_text(encoding="utf-8")
+    assert not (repository / ".codex").exists()
+    # Its hooks file finds it without `agy` on PATH, and a re-run changes nothing.
+    monkeypatch.setenv("PATH", os.environ["PATH"].split(os.pathsep, 1)[1])
+    again = Installer(repository).install()
+    assert again[0] == "Found agent harnesses: Claude Code, Antigravity."
+    assert again[-1] == "Nothing changed: nock is set up and wired already."
+
+
+def test_codex_and_antigravity_share_one_copy_of_the_skill(repository: Path) -> None:
+    (repository / ".codex").mkdir()
+    (repository / ".agents").mkdir()
+    (repository / ".agents" / "hooks.json").write_text("{}", encoding="utf-8")
+    said = Installer(repository).install()
+    assert said[0] == "Found agent harnesses: Claude Code, Codex, Antigravity."
+    skill = ".agents/skills/nock-work/SKILL.md"
+    assert [line.split()[0] for line in said if line.startswith("  ")].count(skill) == 1
+    assert (repository / skill).is_file()
+    again = "\n".join(Installer(repository).install())
+    assert (repository / skill).is_file() and "(removed)" not in again
+
+
 def test_hooks_files_keep_everyone_else_s_entries_and_replace_nock_s(repository: Path) -> None:
     codex = repository / ".codex" / "hooks.json"
     codex.parent.mkdir()
@@ -163,11 +218,12 @@ def test_hooks_files_keep_everyone_else_s_entries_and_replace_nock_s(repository:
     assert codex.read_text(encoding="utf-8") == before and ".codex/hooks.json" not in again
 
 
-def test_a_project_hook_is_wired_into_codex_but_not_into_cursor(
+def test_a_project_hook_is_wired_into_codex_but_not_into_cursor_or_antigravity(
     repository: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (repository / ".codex").mkdir()
     (repository / ".cursor").mkdir()
+    on_path(tmp_path, monkeypatch, "agy")
     Installer(repository).install()
     tool = repository / ".nock" / "tools" / "guard.py"
     tool.write_text(
@@ -179,6 +235,8 @@ def test_a_project_hook_is_wired_into_codex_but_not_into_cursor(
         CODEX_COMMAND.format(event="PostToolUse")
     ]
     assert set(hooks_of(repository / ".cursor" / "hooks.json")) == {"sessionStart", "stop"}
+    antigravity = json.loads((repository / ".agents" / "hooks.json").read_text(encoding="utf-8"))
+    assert set(antigravity["nock"]) == {"SessionStart", "Stop"}
 
 
 def test_a_skill_copy_no_harness_found_reads_is_taken_out_unless_edited(repository: Path) -> None:
@@ -260,3 +318,42 @@ def test_codex_hears_claude_code_s_format_and_cursor_its_own(
     asked = HookRunner(project, {**stop, "loop_count": 0}, Harness.CURSOR).handle("Stop")
     assert asked is not None and set(asked) == {"followup_message"}
     assert "nock.toolbox" in asked["followup_message"]
+
+
+def test_antigravity_hears_its_own_format(
+    project: Project, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started = nock(
+        project.root,
+        "hook",
+        "SessionStart",
+        "antigravity",
+        stdin=json.dumps(
+            {
+                "conversationId": "a1",
+                "workspacePaths": [str(project.root)],
+                "hookEventName": "SessionStart",
+            }
+        ),
+    )
+    told = json.loads(started.stdout)
+    assert set(told) == {"injectSteps"}, "its answers are parsed strictly: no other key"
+    [step] = told["injectSteps"]
+    assert step["systemMessage"]["systemMessage"].startswith("nock: due — nock.fit;")
+
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "a2")
+    named(project, "nock.toolbox")[0].start()
+    stop = {
+        "conversationId": "a2",
+        "hookEventName": "Stop",
+        "cwd": str(project.root),
+        "executionNum": 1,
+        "terminationReason": "NO_TOOL_CALL",
+        "continuationActive": True,
+    }
+    assert HookRunner(project, stop, Harness.ANTIGRAVITY).handle("Stop") is None
+    asked = HookRunner(project, {**stop, "continuationActive": False}, Harness.ANTIGRAVITY).handle(
+        "Stop"
+    )
+    assert asked is not None and asked["decision"] == "continue"
+    assert set(asked) == {"decision", "reason"} and "nock.toolbox" in asked["reason"]

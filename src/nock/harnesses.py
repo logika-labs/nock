@@ -1,8 +1,8 @@
 """The hook events nock knows, by its names and Claude Code's, and the
 coding-agent harnesses nock wires itself into — Claude Code always,
-Codex and Cursor where the repository or `PATH` has them — and, for each,
-where its skills, hooks and instructions go and which of nock's hook events
-it can send."""
+Codex, Cursor and Antigravity where the repository or `PATH` has them — and,
+for each, where its skills, hooks and instructions go and which of nock's hook
+events it can send."""
 
 from __future__ import annotations
 
@@ -49,6 +49,7 @@ class Harness(StrEnum):
     CLAUDE_CODE = "claude"
     CODEX = "codex"
     CURSOR = "cursor"
+    ANTIGRAVITY = "antigravity"
 
     @property
     def label(self) -> str:
@@ -56,18 +57,21 @@ class Harness(StrEnum):
             Harness.CLAUDE_CODE: "Claude Code",
             Harness.CODEX: "Codex",
             Harness.CURSOR: "Cursor",
+            Harness.ANTIGRAVITY: "Antigravity",
         }[self]
 
     def found(self, root: Path) -> bool:
-        """Claude Code always; Codex and Cursor when the repository has their
-        directory or their command is on `PATH`."""
+        """Claude Code always; the others when the repository has their
+        directory (Antigravity's `.agents/` holds Codex's skills too, so its
+        hooks file) or their command is on `PATH`."""
         if self is Harness.CLAUDE_CODE:
             return True
-        directory, commands = {
+        marker, commands = {
             Harness.CODEX: (".codex", ("codex",)),
             Harness.CURSOR: (".cursor", ("cursor", "cursor-agent")),
+            Harness.ANTIGRAVITY: (".agents/hooks.json", ("agy",)),
         }[self]
-        return (root / directory).is_dir() or any(shutil.which(name) for name in commands)
+        return (root / marker).exists() or any(shutil.which(name) for name in commands)
 
     @property
     def skills_directory(self) -> str:
@@ -75,6 +79,7 @@ class Harness(StrEnum):
             Harness.CLAUDE_CODE: ".claude/skills",
             Harness.CODEX: ".agents/skills",
             Harness.CURSOR: ".cursor/skills",
+            Harness.ANTIGRAVITY: ".agents/skills",
         }[self]
 
     @property
@@ -91,17 +96,21 @@ class Harness(StrEnum):
             Harness.CLAUDE_CODE: ".claude/settings.json",
             Harness.CODEX: ".codex/hooks.json",
             Harness.CURSOR: ".cursor/hooks.json",
+            Harness.ANTIGRAVITY: ".agents/hooks.json",
         }[self]
 
     @property
     def events(self) -> dict[Event, str]:
         """The events it sends that nock handles, by its own name for each.
         Codex's payloads and answers are Claude Code's, without a session end
-        or a failed tool; Cursor can be told something only at a session's
-        start and its stop, and its payloads are its own, so a project's
-        `@nock.hook`s, written for Claude Code's, are not wired there."""
+        or a failed tool. Cursor can be told something only at a session's
+        start and its stop; Antigravity, beyond them, only by denying a tool
+        call. The payloads of both are their own, so a project's `@nock.hook`s,
+        written for Claude Code's, are not wired there."""
         if self is Harness.CURSOR:
             return {Event.SESSION_START: "sessionStart", Event.STOP: "stop"}
+        if self is Harness.ANTIGRAVITY:
+            return {Event.SESSION_START: "SessionStart", Event.STOP: "Stop"}
         if self is Harness.CODEX:
             return {
                 event: native

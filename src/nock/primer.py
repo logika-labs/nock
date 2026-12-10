@@ -1,6 +1,7 @@
 """The primer, `.nock/context.md`, which CLAUDE.md imports so every Claude
 Code session reads it, and which AGENTS.md holds between nock's markers for
-the harnesses that read AGENTS.md and follow no import (Codex, Cursor): what
+the harnesses that read AGENTS.md and follow no import (Codex, Cursor,
+Antigravity): what
 nock is for here and what to do with it — as the committed settings have it,
 so `reminders = false` leaves only a word on what nock is."""
 

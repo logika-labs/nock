@@ -54,7 +54,7 @@ def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv("GIT_COMMITTER_EMAIL", "test@example.com")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
     # Only Claude Code, unless a test puts another harness's command on PATH.
-    harnesses = ("codex", "cursor", "cursor-agent")
+    harnesses = ("codex", "cursor", "cursor-agent", "agy")
     monkeypatch.setenv(
         "PATH",
         os.pathsep.join(
