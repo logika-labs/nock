@@ -19,14 +19,22 @@ appended to the command, so `pytest` runs only the test files changed. Its
 any affecting change is focused, so `vitest related --run` runs only the tests
 of the files changed; with a `directory`, the paths are relative to it. A
 check with `gate_only` runs only with `--all` or when named, never on the
-branch's changes alone."""
+branch's changes alone.
+
+A check with `record` ("pytest", or "vitest" with `record.mjs` among its
+setup files) keeps a map of what each of its test files depends on
+(`dependencies.py`): a whole run on the main branch's code records it, and a
+branch run appends the test files its changes reach (`focus` names the test
+files), whether its `paths` name the changes or not — with a
+`focus_command`, beside the changed paths — or runs nothing when they reach
+none, and the whole command when there is no map to trust.
+`check NAME -- ARGUMENTS` appends them to that one check's command, so a
+suite split over machines records in parts."""
 
 from __future__ import annotations
 
-import functools
 import os
 import posixpath
-import re
 import shlex
 import time
 from collections.abc import Iterator
@@ -36,11 +44,12 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
-from nock.errors import Error, ExitCode, NotFoundError
+from nock.dependencies import Dependencies
+from nock.errors import Error, ExitCode, NotFoundError, UsageError
 from nock.fixtures import Call, CommandFailed, Scope
 from nock.git import Git, GitError
 from nock.render import CHARACTERS, PACKAGE_INTERNAL, crash
-from nock.utils import lock_file, unlock_file
+from nock.utils import lock_file, matches, unlock_file
 
 if TYPE_CHECKING:
     from nock.project import Project
@@ -97,6 +106,8 @@ class Checks:
 
     def __init__(self, project: Project) -> None:
         self.project = project
+        # The arguments `check NAME -- ARGUMENTS` appends to that check's command.
+        self.arguments: dict[str, list[str]] = {}
 
     def available(self) -> dict[str, str]:
         """Name → description."""
@@ -122,11 +133,16 @@ class Checks:
         return chains
 
     def run(
-        self, only: list[str] | None = None, fix: bool = False, changed: bool = False
+        self,
+        only: list[str] | None = None,
+        fix: bool = False,
+        changed: bool = False,
+        arguments: list[str] | None = None,
     ) -> Verdict:
         """The checks named (a chain's name stands for its checks), or all of
         them: each chain's checks one after another, the chains side by side;
-        with `changed`, only those the branch's changes can affect."""
+        with `changed`, only those the branch's changes can affect; with
+        `arguments`, appended to the one command check named."""
         available = self.available()
         chains = self.chains()
         missing = [name for name in only or [] if name not in available and name not in chains]
@@ -142,6 +158,12 @@ class Checks:
             for name in (chains[item] if item in chains and item not in available else [item])
         }
         focus: dict[str, list[str]] = {}
+        if arguments:
+            sections = self.project.configuration.section("checks")
+            named = only or []
+            if len(named) != 1 or not isinstance(sections.get(named[0]), dict):
+                raise UsageError("arguments go to one command check, named alone")
+            self.arguments = {named[0]: arguments}
         if changed:
             chosen -= self.gate_only()
             paths = self.changed_paths()
@@ -152,8 +174,9 @@ class Checks:
         if not plan:
             return Verdict({})
         results: dict[str, Result] = {}
+        whole = not changed or arguments is not None
         with self.slot(), ThreadPoolExecutor(max_workers=len(plan)) as pool:
-            for finished in pool.map(lambda chain: self.run_chain(chain, fix, focus), plan):
+            for finished in pool.map(lambda chain: self.run_chain(chain, fix, focus, whole), plan):
                 results.update(finished)
         return Verdict({name: results[name] for name in available if name in results})
 
@@ -183,12 +206,23 @@ class Checks:
     ) -> tuple[set[str], dict[str, list[str]]]:
         """Of the checks chosen, those the changed paths can affect, and for
         each focused one whose affecting paths all fit its `focus` (any, with
-        only a `focus_command`) and still exist, those paths."""
+        only a `focus_command`) and still exist, those paths; for each
+        recording one with a map to trust, the test files it chooses."""
         sections = self.project.configuration.section("checks")
         declared = {name: self.paths_of(name) for name in self.available()}
         unaffected = list(self.project.configuration.get("checks.unaffected", []) or [])
+        maps = {
+            name: (dependencies, dependencies.usable())
+            for name in chosen
+            if isinstance(settings := sections.get(name), dict) and settings.get("record")
+            for dependencies in [Dependencies(self.project, name, settings)]
+        }
+        mapped = {
+            path for _, found in maps.values() if found for path in changed if found.reached([path])
+        }
         if any(
             not matches(path, unaffected)
+            and path not in mapped
             and not any(matches(path, globs) for globs in declared.values() if globs)
             for path in changed
         ):
@@ -198,11 +232,28 @@ class Checks:
         for name in chosen:
             globs = declared.get(name, [])
             relevant = [path for path in changed if not globs or matches(path, globs)]
+            settings = sections.get(name)
+            settings = settings if isinstance(settings, dict) else {}
+            if name in maps:
+                dependencies, found = maps[name]
+                if found is None:
+                    if relevant:
+                        selected.add(name)
+                    continue
+                tests = dependencies.select(changed, relevant, found)
+                if tests and settings.get("focus_command"):
+                    tests += [
+                        path
+                        for path in relevant
+                        if path not in tests and (self.project.here / path).exists()
+                    ]
+                if tests:
+                    selected.add(name)
+                    focus[name] = tests
+                continue
             if not relevant:
                 continue
             selected.add(name)
-            settings = sections.get(name)
-            settings = settings if isinstance(settings, dict) else {}
             targets = list(settings.get("focus") or [])
             if not targets and not settings.get("focus_command"):
                 continue
@@ -221,18 +272,24 @@ class Checks:
         return list(entry.paths) if entry is not None else []
 
     def run_chain(
-        self, chain: list[str], fix: bool, focus: dict[str, list[str]]
+        self, chain: list[str], fix: bool, focus: dict[str, list[str]], whole: bool = True
     ) -> dict[str, Result]:
-        return {name: self.run_one(name, fix, focus.get(name)) for name in chain}
+        return {name: self.run_one(name, fix, focus.get(name), whole) for name in chain}
 
-    def run_one(self, name: str, fix: bool, focus: list[str] | None = None) -> Result:
+    def run_one(
+        self, name: str, fix: bool, focus: list[str] | None = None, whole: bool = True
+    ) -> Result:
         settings = self.project.configuration.section("checks").get(name)
         registry = self.project.registry
         values = {"project": self.project, "call": Call(None, f"check {name}"), "fix": fix}
         try:
             with Scope(registry, values) as scope:
                 if isinstance(settings, dict) and settings.get("command"):
-                    return self.run_command(scope, settings, fix, focus)
+                    settings = {**settings, "arguments": self.arguments.get(name, [])}
+                    if not (whole and settings.get("record")):
+                        return self.run_command(scope, settings, fix, focus)
+                    with Dependencies(self.project, name, settings).recording() as environment:
+                        return self.run_command(scope, settings, fix, focus, environment)
                 found = scope.call(registry.checks[name].function)
         except CommandFailed as failure:
             return Result(Outcome.FAILED, [str(failure.value)], ExitCode.SUBJECT_FAILED)
@@ -256,7 +313,12 @@ class Checks:
         return Result(Outcome.PASSED)
 
     def run_command(
-        self, scope: Scope, settings: dict[str, Any], fix: bool, focus: list[str] | None = None
+        self,
+        scope: Scope,
+        settings: dict[str, Any],
+        fix: bool,
+        focus: list[str] | None = None,
+        environment: dict[str, str] | None = None,
     ) -> Result:
         """A configured command, or its `focus_command`, pointed at `focus`
         when given (relative to its `directory`): exit 0 passes,
@@ -276,9 +338,16 @@ class Checks:
             command = (
                 f"{command} {shlex.join(focus)}" if isinstance(command, str) else [*command, *focus]
             )
+        extra = list(settings.get("arguments") or [])
+        if extra:
+            command = (
+                f"{command} {shlex.join(extra)}" if isinstance(command, str) else [*command, *extra]
+            )
         if fix and settings.get("fix"):
             sh(settings["fix"], check=False, directory=directory, **bounds)
-        output = sh(command, check=False, directory=directory, **bounds)
+        output = sh(
+            command, check=False, directory=directory, environment=environment or None, **bounds
+        )
         if output.ok:
             return Result(Outcome.PASSED)
         characters = CHARACTERS // 2
@@ -322,38 +391,3 @@ class Checks:
                     handle.close()
                 return
             time.sleep(1 + (os.getpid() % 7) / 10)
-
-
-def matches(path: str, globs: list[str]) -> bool:
-    """Whether the globs take in the path: the last that matches it decides,
-    and one starting with `!` leaves it out."""
-    taken = False
-    for glob in globs:
-        excluded = glob.startswith("!")
-        if compiled(glob.removeprefix("!")).fullmatch(path):
-            taken = not excluded
-    return taken
-
-
-@functools.cache
-def compiled(glob: str) -> re.Pattern[str]:
-    """`**` is any directories (`a/**/b` takes `a/b`), `*` and `?` stay
-    within one, the rest is literal."""
-    parts, index = [], 0
-    while index < len(glob):
-        if glob.startswith("**/", index):
-            parts.append("(?:.*/)?")
-            index += 3
-        elif glob.startswith("**", index):
-            parts.append(".*")
-            index += 2
-        elif glob[index] == "*":
-            parts.append("[^/]*")
-            index += 1
-        elif glob[index] == "?":
-            parts.append("[^/]")
-            index += 1
-        else:
-            parts.append(re.escape(glob[index]))
-            index += 1
-    return re.compile("".join(parts))

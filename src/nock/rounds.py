@@ -30,13 +30,13 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any
 
-from nock.checks import Checks, matches
+from nock.checks import Checks
 from nock.errors import Failed, NotFoundError, PreconditionError, UsageError
 from nock.git import Git, GitError
 from nock.reflect import RECORD_FILE, RUN_FILE, Record, Runs, schema
 from nock.schema import validate
 from nock.sessions import Sessions
-from nock.utils import now, posix_shell, read_json, write_json
+from nock.utils import matches, now, posix_shell, read_json, write_json
 
 if TYPE_CHECKING:
     from nock.project import Project
