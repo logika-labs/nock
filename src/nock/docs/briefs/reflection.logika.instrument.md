@@ -8,9 +8,12 @@ You are one part of a `logika.instrument` run: you instrument one area of
 the code, the one you were given, with everything beneath it, and write the
 rules that judge it. Your area, the material's path and how to treat what is
 in doubt come in the prompt. Other parts take the other areas at the same
-time, so in `logika.json` you add and change only your own entries, reading
-the file again right before each edit, and you change no code outside your
-area.
+time, so in `logika.json` you add and change only your own entries, and in
+`logika.reasons.json` only your own items' reasons, reading each file again
+right before each edit, and you change no code outside your area. The params
+are shared: read the ledger's `params` before naming one, reuse one that
+means the same, and name a new one by what it is about (`oauth2_token_type`,
+not `token_type`), since another part may be naming its own alike.
 
 Logika's docs hold what to log, the rules and their syntax; forms written
 from memory tend to be refused, so read them rather than recall them.
@@ -37,8 +40,13 @@ from memory tend to be refused, so read them rather than recall them.
    (Real Bug Or Noise).
 5. **Close the map:** `logika map <area>`, and again after each pass. Each
    item it lists is closed, or left with a one-line reason that holds
-   (`logika docs map`, Using It). The material has the reasons earlier runs
-   gave (`left:`): keep each, or close the item.
+   (`logika docs map`, Using It), written into `logika.reasons.json` beside
+   `logika.json`: `{"version": 1, "reasons": {"<item>": "<reason>"}}`, the
+   item exactly as the material names it (`silent <file> <function>`, the
+   file from the repository's root; `verdicts <event>`; `unread <event>`).
+   The map counts an item with a reason settled, so it converges as you
+   work. The material has the reasons earlier runs gave: keep each, or close
+   the item and take its reason out.
 6. **Check:** `logika check` passes. Then the noise check over your area:
    `logika test "<the command running its tests>"`, then `logika replay
    '{"on": "capture"}'`. Each event and outcome you declared shows in the

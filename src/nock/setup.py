@@ -398,11 +398,7 @@ class Installer:
 
     def install_rounds(self) -> None:
         project = Project(self.root)
-        wanted = [
-            subround
-            for subround in rounds.subrounds(project)
-            if subround.adopted() and not subround.unavailable()
-        ]
+        wanted = [subround for subround in rounds.subrounds(project) if subround.installed()]
         groups: dict[str, list[rounds.Subround]] = {}
         for subround in wanted:
             groups.setdefault(subround.manifest.round, []).append(subround)

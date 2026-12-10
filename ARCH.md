@@ -70,7 +70,8 @@ src/nock/
                      runs' records, and `commit`, the one way nock commits there
   logika.py          Ledger (logika.json read and counted), Logika (where its subrounds can run,
                      the ledger's problems), Map (`logika map --json`'s open items),
-                     and its subrounds' material: Instrument, Analytics
+                     Reasons (logika.reasons.json), and its subrounds' material:
+                     Instrument, Analytics
   status.py          Standing: the subrounds due, the last fit run, an unshared summary, a
                      newer nock; the one line a session start says
   share.py           Sharing: a fit run's summary, held to naming nothing, sent on the owner's word
@@ -582,14 +583,20 @@ and are on where the ledger is, due by their measures (the instrument:
 `logika map`'s unread and verdicts items grown by 5 since its last run; the
 analytics: 5 events added). The instrument's lead splits the code into
 areas and dispatches a `logika-instrument` agent per area, each changing its
-area's code and its own entries in `logika.json`
-(`reflection.logika.instrument`); its material (`logika.Instrument`) is
+area's code, its own entries in `logika.json` and its own items' reasons in
+`logika.reasons.json` (`reflection.logika.instrument`); its material
+(`logika.Instrument`) is
 the whole repository's `logika map --json` at the start (`logika.Map`, a
 subprocess at the working tree's root): the counts, the directories and
 each open item as a submission names it (`silent <file> <function>`,
-`verdicts <event>`, `unread <event>`), with the reason its latest earlier
-run gave (a change of kind `reason`, by target); `begun` and `kept` keep
-the open counts beside the ledger's. The analytics material is
+`verdicts <event>`, `unread <event>`), and the reasons items were left open
+with: `logika.reasons.json` beside the ledger (`logika.Reasons`, `{"version":
+1, "reasons": {item: reason}}`, which `logika map` reads to count an item
+settled rather than open), over the changes of kind `reason` earlier runs
+recorded; `begun` and `kept` keep the open counts beside the ledger's. Its
+end (`ending`) writes the run's reasons into `logika.reasons.json` and
+commits it with the ledger; a reason is the one change that carries no
+`expect` (`rounds.Subround.submit`). The analytics material is
 `analytics.md` (`logika.Analytics`: params and their flags, funnels,
 milestones, views), its one agent's brief `reflection.logika.analytics`,
 and its lead alone writes `logika.json`. Each end requires `report.md` and
