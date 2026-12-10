@@ -67,8 +67,8 @@ browser's `localStorage`, as the privacy policy says.
 ## Release to the box
 
 ```sh
-python3 web/deploy.py ops@box-1              # build from the committed tree, show the steps, ask, release
-python3 web/deploy.py ops@box-1 --rollback   # switch back to the release before the current one
+python3 web/deploy.py ops@195.154.239.121    # build from the committed tree, show the steps, ask, release
+python3 web/deploy.py ops@195.154.239.121 --rollback  # switch back to the release before the current one
 ```
 
 nock.dev is served from Logika's box, beside api.nock.dev (`deploy/runbooks/sites.md` in Logika's

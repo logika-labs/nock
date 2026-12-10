@@ -2,7 +2,7 @@
 
 ![nock](assets/logo.png)
 
-[nock](https://nock.dev) is a toolbox coding agents build for themselves: an agent-friendly CLI framework, telemetry of every call and session, a small memory of what it learned about the project, and reflection rounds that turn the record into better tools. It is standard-library Python 3.12 with no dependencies, vendored into the repository as the project's own code.
+[nock](https://nock.dev) is a toolbox your coding agents build for themselves: an agent-friendly CLI framework, telemetry of every call and session, a small memory of what it learned about the project, and rounds that improve the toolbox, audit the code and fuzz it. It is standard-library Python 3.12 with no dependencies, vendored into the repository as the project's own code.
 
 This plugin sets nock up in the repository you are working in. It has one skill, **nock-setup** (`/nock:nock-setup` in Claude Code, `/nock-setup` in Gemini), which you can also start by asking your agent to "set up nock in this repository". It has no hooks, MCP servers, rules or commands of its own. The same plugin works in Claude Code, Codex and Gemini: each reads its own manifest (`.claude-plugin/`, `.codex-plugin/`, `.antigravity-plugin/`) and the one skill.
 

@@ -67,7 +67,7 @@ class Answer(StrEnum):
 
 # The words the owner is asked; a new version is a new number, and an answer
 # records the version it answered.
-QUESTION_VERSION = 2
+QUESTION_VERSION = 3
 QUESTION = (
     "May nock share a weekly usage report with its makers, to improve nock? It holds counts"
     " and categories only (sessions, calls to nock's own commands and how they ended, how many"
@@ -75,7 +75,8 @@ QUESTION = (
     " for this project, made when the first report is sent and committed in .nock/project.json"
     " so its clones share it; never code, paths, names, prompts or arguments. Nothing is sent unless you say yes; the first report would go a week after, then at"
     " most weekly, and `.nock/nock config share` shows exactly what it would carry. You can change your"
-    " answer at any time with `share` in .nock/config.toml."
+    " answer at any time with `.nock/nock config share true` or `false`, which keeps it in"
+    " .nock/shared/settings.toml."
 )
 # How the agent who asked records the answer.
 RECORD = (
