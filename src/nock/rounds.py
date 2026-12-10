@@ -33,7 +33,7 @@ from typing import TYPE_CHECKING, Any
 from nock.checks import Checks
 from nock.errors import Failed, NotFoundError, PreconditionError, UsageError
 from nock.git import Git, GitError
-from nock.reflect import RECORD_FILE, RUN_FILE, Record, Runs, schema
+from nock.reflect import REASON, RECORD_FILE, RUN_FILE, Record, Runs, schema
 from nock.schema import validate
 from nock.sessions import Sessions
 from nock.utils import matches, now, posix_shell, read_json, write_json
@@ -181,6 +181,18 @@ class Subround:
         if self.manifest.section("due").get("measure") == "never":
             return False
         return bool(self.config().get("enabled", True)) and not self.unavailable()
+
+    def installed(self) -> bool:
+        """Whether `nock init` installs its skill and agents here: on by the
+        project's config, and the files it needs present. A command it needs
+        is not asked for: the program that ran `nock init` may not be on PATH
+        (the Logika CLI run by its full path), and running it says so."""
+        if self.manifest.section("due").get("measure") == "never":
+            return False
+        if not self.config().get("enabled", True):
+            return False
+        files = self.manifest.section("requires").get("files") or []
+        return all((self.project.here / file).exists() for file in files)
 
     def config(self) -> dict[str, Any]:
         """The project's settings for this subround: `.nock/config.toml`'s
@@ -476,7 +488,12 @@ class Subround:
             "agents": agents,
             "write": [str(self.runs.scratch / name / file) for file in self.files],
             "submit": f'.nock/nock reflect --submit \'{{"subround": "{self.name}", "summary": …,'
-            ' "changes": [{"kind": …, "target": …, "why": …, "expect": …}]}\'',
+            ' "changes": [{"kind": …, "target": …, "why": …, "expect": …}]}\''
+            + (
+                " (a reason carries no `expect`)"
+                if REASON in (self.manifest.section("end").get("kinds") or [])
+                else ""
+            ),
         }
 
     def unwritten(self, name: str) -> list[str]:
@@ -512,6 +529,16 @@ class Subround:
                 raise UsageError(
                     f"{self.name} records changes of kind {', '.join(kinds)}, not {', '.join(wrong)}"
                 )
+        unexpected = [
+            str(change["target"])
+            for change in record["changes"]
+            if change["kind"] != REASON and not str(change.get("expect") or "").strip()
+        ]
+        if unexpected:
+            raise UsageError(
+                "every change but a reason says what it should make different, its `expect`: "
+                + ", ".join(unexpected)
+            )
         scratch = self.runs.scratch / name
         missing = self.unwritten(name)
         if missing:
@@ -520,6 +547,9 @@ class Subround:
         if problems:
             raise Failed(f"the {self.name} run does not pass its checks yet", problems)
         started = read_json(scratch / RUN_FILE)
+        ending = self.hook("ending")
+        if ending:
+            ending(self, record)
         kept = self.hook("kept")
         directory = self.runs.directory / name
         write_json(

@@ -1,19 +1,31 @@
 """The logika instrument subround's material: the repository's `logika map`
 when the run starts, its open items and the reasons earlier runs left them
-with; and its measure, how much the map's open items grew since the last run."""
+with; its measure, how much the map's open items grew since the last run; and
+its end, the run's reasons written into `logika.reasons.json`."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from nock.logika import Instrument, Logika, Map
+from nock.errors import Failed
+from nock.logika import Instrument, Logika, Map, Reasons, given
 
 # The open items its measure counts: events no rule reads, verdict-only events.
 COUNTED = ("unread", "verdicts")
 
 
 def instrument(subround: Any) -> str:
-    return Instrument(Map(subround.project), subround.runs.all()).render()
+    try:
+        kept = Reasons(subround.project).read()
+    except Failed:  # A broken reasons file is the end's to name (`problems`), not the material's.
+        kept = {}
+    return Instrument(Map(subround.project), subround.runs.all(), kept).render()
+
+
+def ending(subround: Any, record: dict[str, Any]) -> None:
+    """The run's reasons into `logika.reasons.json`, where `logika map` reads
+    them, committed with the ledger."""
+    Reasons(subround.project).add(given(record.get("changes") or []))
 
 
 def unavailable(subround: Any) -> str:
@@ -51,4 +63,9 @@ def kept(subround: Any, started: dict[str, Any]) -> dict[str, Any]:
 
 
 def problems(subround: Any) -> list[str]:
-    return Logika(subround.project).problems()
+    found = Logika(subround.project).problems()
+    try:
+        Reasons(subround.project).read()
+    except Failed as error:
+        found.append(f"{error}: {error.value}" if error.value else str(error))
+    return found

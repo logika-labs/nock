@@ -58,7 +58,6 @@ RECORD = {
             "kind": "reason",
             "target": "unread refund",
             "why": "the provider refuses a second refund of an order",
-            "expect": "no rule while refunds go through the provider",
         },
         {
             "kind": "instrumentation",
@@ -159,6 +158,18 @@ def test_init_installs_the_logika_skills_in_a_logika_project(logika: Project) ->
     )
 
 
+def test_init_installs_the_logika_skills_without_the_logika_cli_on_path(
+    project: Project, on_path: Path
+) -> None:
+    write_ledger(project, LEDGER)
+    on_path.unlink()
+    assert nock(project.root, "init").returncode == 0
+    assert (project.root / ".claude" / "skills" / "logika-analytics" / "SKILL.md").is_file()
+    assert (project.root / ".claude" / "agents" / "logika-instrument.md").is_file()
+    refused = nock(project.root, "reflect", "logika.instrument")
+    assert refused.returncode == 42 and "`logika` is not on PATH" in refused.stderr
+
+
 def test_a_skill_of_the_project_s_own_keeps_its_name_from_a_round(logika: Project) -> None:
     own = logika.root / ".claude" / "skills" / "logika-instrument" / "SKILL.md"
     own.write_text(
@@ -235,13 +246,27 @@ def test_a_logika_run_finishes_and_commits_the_ledger_apart_from_nock_s(
     ledger = copy.deepcopy(LEDGER)
     ledger["events"][1]["validate"] = "amount > 0"
     write_ledger(logika, ledger)
+    unexpected = copy.deepcopy(RECORD)
+    del unexpected["changes"][2]["expect"]
+    refused = submit(logika, unexpected)
+    assert refused.returncode == 40 and "its `expect`: refund" in refused.stderr
+    reasons = logika.root / "logika.reasons.json"
+    reasons.write_text(
+        json.dumps({"version": 1, "reasons": {"silent src/shop.py checkout": "a stub"}}),
+        encoding="utf-8",
+    )
     finished = submit(logika, RECORD)
     assert finished.returncode == 0, finished.stdout + finished.stderr
     assert git(logika.root, "status", "--porcelain") == ""
     subjects = git(logika.root, "log", "-3", "--format=%s").splitlines()
     assert f"logika.instrument run {started['run']}: Refunds are positive." in subjects
     committed = git(logika.root, "log", "-3", "--name-only", "--format=")
-    assert "logika.json" in committed
+    assert "logika.json" in committed and "logika.reasons.json" in committed
+    # The part's reason stands beside the run's: `logika map` counts both items settled.
+    assert reasons.read_text(encoding="utf-8") == (
+        '{\n  "version": 1,\n  "reasons": {\n    "silent src/shop.py checkout": "a stub",\n'
+        '    "unread refund": "the provider refuses a second refund of an order"\n  }\n}\n'
+    )
     # The report stays on this machine; the lead reports the subround in its final message.
     assert "report the subround to the session that ran it" in finished.stdout
     shared = logika.root / ".nock" / "shared" / "rounds" / "logika.instrument" / started["run"]
@@ -258,6 +283,7 @@ def test_a_logika_run_finishes_and_commits_the_ledger_apart_from_nock_s(
     assert again["run"] == f"{started['run']}-2"
     material = Path(again["material"]["instrument"]).read_text(encoding="utf-8")
     assert "- unread refund — left: the provider refuses a second refund of an order" in material
+    assert "- silent src/shop.py checkout — left: a stub" in material
 
 
 def test_a_logika_round_is_quiet_until_fit_ran_then_due_by_its_measure(logika: Project) -> None:
@@ -301,10 +327,9 @@ def test_a_logika_round_is_quiet_until_fit_ran_then_due_by_its_measure(logika: P
 
 MAP: dict[str, Any] = {
     "path": ".",
-    "mode": "logika",
     "files": 12,
     "events": 9,
-    "counts": {"silent": 2, "verdicts": 1, "unread": 2},
+    "counts": {"silent": 2, "verdicts": 1, "unread": 2, "settled": 4},
     "open": {
         "silent": [{"file": "app/billing/refunds.py", "functions": ["Refunds.refund", "clean"]}],
         "verdicts": ["refund.decided"],
@@ -344,7 +369,11 @@ def test_the_instrument_subround_splits_the_code_and_starts_from_the_map(
     brief = nock(logika.root, "docs", "logika.instrument").stdout
     assert "logika-instrument" in brief and "logika map" in brief
     material = Path(started["material"]["instrument"]).read_text(encoding="utf-8")
-    assert "logika, 12 files, 9 events; open: 2 silent, 1 verdicts, 2 unread." in material
+    assert (
+        "12 files, 9 events; open: 2 silent, 1 verdicts, 2 unread; settled with a reason: 4 "
+        "(`logika.reasons.json`)." in material
+    )
+    assert "?" not in material.split("# Directories")[0]
     assert "- app/: 9 events, 5 open" in material
     for item in (
         "silent app/billing/refunds.py Refunds.refund",
@@ -431,3 +460,31 @@ def test_the_instrument_material_says_when_the_map_fails(logika: Project, mapped
         in material
     )
     assert "No earlier instrument run left an item with a reason." in material
+
+
+def test_the_material_takes_each_reason_from_logika_reasons_json_over_the_records(
+    logika: Project, mapped: Path
+) -> None:
+    started = start(logika, "logika.instrument")
+    (logika.root / started["write"][0]).write_text("# The run\n", encoding="utf-8")
+    reason = {"kind": "reason", "target": "unread refund", "why": "recorded"}
+    finished = submit(
+        logika, {"subround": "logika.instrument", "summary": "Left one.", "changes": [reason]}
+    )
+    assert finished.returncode == 0, finished.stdout + finished.stderr
+    (logika.root / "logika.reasons.json").write_text(
+        json.dumps({"version": 1, "reasons": {"unread refund": "rewritten by a part"}}),
+        encoding="utf-8",
+    )
+    again = start(logika, "logika.instrument")
+    material = Path(again["material"]["instrument"]).read_text(encoding="utf-8")
+    assert "- unread refund — left: rewritten by a part\n" in material
+    assert "recorded" not in material
+    (logika.root / "logika.reasons.json").write_text("[]", encoding="utf-8")
+    (logika.root / again["write"][0]).write_text("# The run\n", encoding="utf-8")
+    broken = submit(
+        logika, {"subround": "logika.instrument", "summary": "Left one.", "changes": [reason]}
+    )
+    assert (
+        broken.returncode == 1 and 'logika.reasons.json holds no "reasons" object' in broken.stdout
+    )

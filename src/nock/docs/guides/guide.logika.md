@@ -46,7 +46,8 @@ starts) before its run.
   validations, paths, timeouts, invariants, error marking, each rule with a
   one-sentence description that becomes the anomaly's title when it fires.
   It works until `logika map` leaves each item in its area closed or with a
-  one-line reason. It is due once the map's open items grew by 5 since its
+  one-line reason, kept in `logika.reasons.json` beside `logika.json`, which
+  the map counts settled. It is due once the map's open items grew by 5 since its
   last run;
 - **`logika.analytics`** declares what you want to measure: which params are identities
   and dimensions, the funnels, milestones and views, so that Logika's analytics
@@ -59,8 +60,8 @@ session start says so, in its one line; `nock status` always says.
 
 1. **`nock reflect logika.instrument`**, once the project is set up, in its
    brief (`nock docs logika.instrument`), starts a run and writes its
-   material: the repository's `logika map` when it starts, each open item
-   with the reason an earlier run left it with.
+   material: the repository's `logika map` when it starts, its open items,
+   and the reasons earlier runs left items open with.
 2. **The lead splits the code** into areas, a component's directory or part
    of a large one, and dispatches one part per area, all at once. Each part
    reads the code, the product's docs and copy and real captures (`logika
@@ -82,7 +83,8 @@ session start says so, in its one line; `nock status` always says.
 6. **`nock reflect --submit JSON`**, once per run, requires its report and
    a `logika.json` that parses, records the rules, reasons and declarations
    changed, each with what showed it, the ledger's numbers and the map's
-   open items before and after, and commits the record and `logika.json`.
+   open items before and after, writes the reasons into `logika.reasons.json`,
+   and commits the record, `logika.json` and `logika.reasons.json`.
    Deploying the ledger (`logika sync`) is left to your word.
 
 The analytics subround goes the same way, with one part for the whole and

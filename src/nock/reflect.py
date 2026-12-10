@@ -47,6 +47,8 @@ FIT = "toolbox.fit"
 # Those quick enough for the end of a turn, when a run is left open.
 RUN_FILE = "run.json"
 RECORD_FILE = "record.json"
+# The change kind a logika instrument run leaves an open item with: its `why` is all it says.
+REASON = "reason"
 # The window's calls, each marked `wrapped` when its exit code is the one a
 # command it supervised (`nock run -- pytest`, a tool's `sh`) exited with — not
 # one nock gave it for a run it could not start or killed, which has a note.
@@ -101,8 +103,9 @@ class Change(TypedDict):
     refund.decided`, `unread refund`."""
     why: str
     """The evidence: what in the material called for it."""
-    expect: str
-    """What should be measurably different by the next run, and how to tell."""
+    expect: NotRequired[str]
+    """What should be measurably different by the next run, and how to tell:
+    every change but a reason, whose `why` says it all."""
     tested: NotRequired[str]
     """A logika run's, optional: what showed the change, such as the noise
     check a rule stayed quiet in, or the captures that showed the events and

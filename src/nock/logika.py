@@ -5,7 +5,8 @@ areas, an agent each, instrumenting it and writing its rules until `logika
 map` leaves each item closed or with its reason; **analytics** declares what
 is worth measuring (identities, dimensions, funnels, milestones, views).
 `Instrument` and `Analytics` are what each reads; `Logika`, the ledger and
-its problems; `Map`, what `logika map` leaves open."""
+its problems; `Map`, what `logika map` leaves open; `Reasons`, the items left
+open with a reason, which `logika map` counts settled."""
 
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 
 from nock.errors import Failed, PreconditionError
 from nock.git import Git, GitError
+from nock.reflect import REASON
 from nock.utils import read_json
 
 if TYPE_CHECKING:
@@ -29,8 +31,10 @@ SECTION_ROWS = 40
 # What `logika map` leaves open, by kind: functions that log nothing, events whose
 # params are all verdicts, events no rule reads.
 OPEN = ("silent", "verdicts", "unread")
-# The change kind an instrument run leaves an open item with, its target the item.
-REASON = "reason"
+# Beside the ledger, committed: each item left open with its one-line reason,
+# by the item as a submission targets it. `logika map` counts those settled.
+REASONS = "logika.reasons.json"
+REASONS_VERSION = 1
 # `logika map` reads the tree offline: past this it is stuck, not slow.
 MAP_SECONDS = 300
 
@@ -375,19 +379,63 @@ def items(found: dict[str, Any]) -> list[str]:
     return listed
 
 
+class Reasons:
+    """`logika.reasons.json` beside the ledger: `{"version": 1, "reasons":
+    {item: reason}}`, each item as a submission targets it (`silent <file>
+    <function>`, `verdicts <event>`, `unread <event>`). `logika map` counts an
+    item it names settled rather than open; the parts write it as they work,
+    and a run's submit adds the reasons it records."""
+
+    def __init__(self, project: Project) -> None:
+        self.path = project.here / REASONS
+
+    def read(self) -> dict[str, str]:
+        if not self.path.is_file():
+            return {}
+        try:
+            found = read_json(self.path)
+        except PreconditionError as error:
+            raise Failed(f"{REASONS} does not parse", str(error)) from error
+        reasons = found.get("reasons") if isinstance(found, dict) else None
+        if not isinstance(reasons, dict):
+            raise Failed(f'{REASONS} holds no "reasons" object')
+        return {str(item): str(reason) for item, reason in reasons.items()}
+
+    def add(self, given: dict[str, str]) -> None:
+        """The reasons given added to those kept, each item's latest standing."""
+        if not given:
+            return
+        reasons = {**self.read(), **given}
+        self.path.write_text(
+            json.dumps(
+                {"version": REASONS_VERSION, "reasons": reasons}, indent=2, ensure_ascii=False
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+
+def given(changes: list[dict[str, Any]]) -> dict[str, str]:
+    """The reasons among a run's changes, by the item each leaves open."""
+    return {
+        str(change.get("target")): str(change.get("why"))
+        for change in changes
+        if change.get("kind") == REASON
+    }
+
+
 class Instrument:
     """What an instrument run reads: the repository's map when it starts —
-    its counts, its directories and each open item — and the reasons earlier
-    instrument runs left items open with (changes of kind `reason`, by
-    their target, the latest standing)."""
+    its counts, its directories and each open item — and the reasons items
+    were left open with: `logika.reasons.json`, over the changes of kind
+    `reason` earlier runs recorded (the latest standing)."""
 
-    def __init__(self, mapping: Map, runs: list[dict[str, Any]]) -> None:
+    def __init__(self, mapping: Map, runs: list[dict[str, Any]], kept: dict[str, str]) -> None:
         self.mapping = mapping
         self.reasons: dict[str, str] = {}
         for record in runs:
-            for change in record.get("changes") or []:
-                if change.get("kind") == REASON:
-                    self.reasons[str(change.get("target"))] = str(change.get("why"))
+            self.reasons |= given(record.get("changes") or [])
+        self.reasons |= kept
 
     def render(self) -> str:
         try:
@@ -395,7 +443,12 @@ class Instrument:
         except Failed as error:
             sections = [f"# The map\n\n{error}: run it yourself.", self.earlier()]
         else:
-            sections = [self.overview(found), self.directories(found), self.open(found)]
+            sections = [
+                self.overview(found),
+                self.directories(found),
+                self.open(found),
+                self.earlier(),
+            ]
         return "\n\n".join(section for section in sections if section) + "\n"
 
     def overview(self, found: dict[str, Any]) -> str:
@@ -404,8 +457,9 @@ class Instrument:
         left = ", ".join(f"{int(counts.get(kind) or 0)} {kind}" for kind in OPEN)
         return (
             f"# The map\n\n`{PROGRAM} map --json` at the repository's root when the run "
-            f"started: {found.get('mode', '?')}, {found.get('files', '?')} files, "
-            f"{found.get('events', '?')} events; open: {left}."
+            f"started: {int(found.get('files') or 0)} files, {int(found.get('events') or 0)} "
+            f"events; open: {left}; settled with a reason: {int(counts.get('settled') or 0)} "
+            f"(`{REASONS}`)."
         )
 
     def directories(self, found: dict[str, Any]) -> str:
@@ -434,8 +488,8 @@ class Instrument:
             [
                 "# Open items",
                 "",
-                "Each as a submission's target names it. `left:` is the reason an earlier "
-                "run gave: keep it, or close the item.",
+                f"Each as a submission's target and `{REASONS}` name it. `left:` is a reason "
+                "given earlier that no longer settles it: keep it, or close the item.",
                 "",
             ]
             + [
@@ -448,6 +502,12 @@ class Instrument:
         if not self.reasons:
             return "# Reasons given\n\nNo earlier instrument run left an item with a reason."
         return "\n".join(
-            ["# Reasons given", "", "What earlier instrument runs left open, and why:", ""]
+            [
+                "# Reasons given",
+                "",
+                f"What earlier runs left open, and why (`{REASONS}`): keep each, or close "
+                "the item and take its reason out.",
+                "",
+            ]
             + [f"- {item} — left: {reason}" for item, reason in self.reasons.items()]
         )

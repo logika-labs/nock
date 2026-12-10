@@ -22,9 +22,9 @@ writes = ["report.md"]
 [[agents]]
 name = "instrument"
 reads = ["instrument"]
-changes = ["the code of its area", "its own entries in logika.json"]
+changes = ["the code of its area", "its own entries in logika.json and logika.reasons.json"]
 fan_out = "each area of the code"
 
 [end]
-commit = ["logika.json"]
+commit = ["logika.json", "logika.reasons.json"]
 kinds = ["validate", "path", "timeout", "rule", "invariant", "error", "reason", "instrumentation", "other"]
