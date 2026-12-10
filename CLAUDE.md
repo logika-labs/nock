@@ -25,8 +25,8 @@ standard library and nothing else: schemas are the JSON Schema subset in
   the owner; `release.yaml` then gates the
   tagged commit and publishes to PyPI (README, "Developing nock"). Never push,
   tag or publish without the owner's word.
-- `plugins/nock/` is the plugin for coding agents (Claude Code, Codex, and
-  skills.sh through `.claude-plugin/marketplace.json`): one skill, `setup`,
+- `plugins/nock/` is the plugin for coding agents (Claude Code, Codex,
+  Antigravity, and skills.sh through `.claude-plugin/marketplace.json`): one skill, `setup`,
   that runs `nock init`, worded for any agent, and defers to `nock docs`
   after it. `python3 scripts/plugin.py` holds it to Anthropic's and
   OpenAI's directories and writes the ZIP OpenAI's portal takes; nothing

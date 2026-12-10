@@ -80,7 +80,7 @@ src/nock/
                      asked on a terminal, sent with no terminal only with `--yes`
   dispatch.py        Dispatcher: launch a headless `claude -p` session in a seat and ingest it
   hooks.py           `nock hook EVENT [HARNESS]`: nock's own handlers, then the project's
-  harnesses.py       Harness: Claude Code, Codex, Cursor; which are found, and each one's
+  harnesses.py       Harness: Claude Code, Codex, Cursor, Antigravity; which are found, and each one's
                      skills directory, hooks file and events
   primer.py          the primer `.nock/context.md`, as the committed settings have it, and
                      its copy between nock's markers in AGENTS.md
@@ -367,10 +367,12 @@ upgrade changes what a skill says without rewriting the skill.
 `nock init` writes entries into each found harness's hooks file that call
 `.nock/nock hook <NativeEvent> [HARNESS]`, the event by Claude Code's name:
 `.claude/settings.json` (`"$CLAUDE_PROJECT_DIR"/.nock/nock hook EVENT`),
-`.codex/hooks.json` and `.cursor/hooks.json` (`"$(git rev-parse
---show-toplevel)"/.nock/nock hook EVENT codex|cursor`, since neither names
-the project directory, with a 300-second timeout, past the upgrade a session
-start may run). `python -m nock hook` goes to `hooks.main` without loading
+`.codex/hooks.json`, `.cursor/hooks.json` and `.agents/hooks.json`
+(`"$(git rev-parse --show-toplevel)"/.nock/nock hook EVENT
+codex|cursor|antigravity`, since none names the project directory, with a
+300-second timeout, past the upgrade a session start may run). Antigravity's
+file is keyed by hook name, each mapping events to handlers: nock's are the
+`nock` key, replaced whole, its session start's and stop's handlers flat. `python -m nock hook` goes to `hooks.main` without loading
 the rest of the CLI (`__main__.py`), which enters the environment and hands
 it to `hooks.run`. A hook runs on every tool call, so each handler imports
 what only it needs inside itself (the package's public names load on first
@@ -381,7 +383,9 @@ re-execution; the project's modules are left as the variable says).
 
 1. reads the payload from stdin, in Claude Code's words (`hooks.normalized`:
    Cursor's `conversation_id` is the session, its first `workspace_roots`
-   the directory, a `loop_count` above 0 a `stop_hook_active`), and
+   the directory, a `loop_count` above 0 a `stop_hook_active`; Antigravity's
+   `conversationId` the session, its `cwd` or first `workspacePaths` the
+   directory, its `continuationActive` a `stop_hook_active`), and
    discovers the project from its `cwd`;
 2. runs nock's own handlers:
    - **SessionStart** rewrites the primer when the committed settings say
@@ -418,15 +422,17 @@ re-execution; the project's modules are left as the variable says).
 4. answers in the harness's format: Claude Code's and Codex's are the same
    (`hookSpecificOutput.additionalContext`, `systemMessage`, `decision:
    block`); Cursor's session start says it all as `additional_context`, and
-   its stop's block is a `followup_message`;
+   its stop's block is a `followup_message`; Antigravity's session start says
+   it all as one injected `systemMessage` step (`injectSteps`), and its stop's
+   block is `decision: continue` with the reason;
 5. **fails open**: any exception is printed to stderr, and the hook exits 0.
 
 Each harness is wired with the events it sends that nock handles
 (`Harness.events`, `own_events`): Claude Code all of the above; Codex
 SessionStart and Stop, and a project hook's other events but a session end
 (its tool calls name no subagent, and it has none); Cursor sessionStart and
-stop, and no project hook, its
-payloads not being Claude Code's. The background-agents wait at a stop reads
+stop, and Antigravity SessionStart and Stop, and no project hook at either,
+their payloads not being Claude Code's. The background-agents wait at a stop reads
 Claude Code's transcript, so it applies there only.
 
 `reminders = false` turns off everything nock's own handlers would add to
@@ -661,7 +667,7 @@ Everything a project adds lives in `.nock/` and is committed:
 | command check | `.nock/config.toml` | `[checks.NAME] command = …` (and `fix = …`) | `checks.Checks`, through the `sh` fixture |
 | hook | `.nock/tools/*.py` | `@nock.hook(event)` | `hooks.HookRunner` |
 | brief | `.nock/briefs/share.md` | the file's presence | `share.Sharing.brief`, before the packaged brief |
-| skill | `.claude/skills/nock-reflect/`, `.claude/skills/nock-work/` (and `.agents/skills/nock-work/` where Codex is found), a skill per other round with two or more subrounds on and per subround on (`.claude/skills/audit/`, `audit-security/`; `logika/`, `logika-instrument/`, `logika-analytics/` in Logika projects), and the subrounds' agents in `.claude/agents/` | `nock init` | Claude Code and Cursor, and Codex for `/nock-work`; `nock init` rewrites them |
+| skill | `.claude/skills/nock-reflect/`, `.claude/skills/nock-work/` (and `.agents/skills/nock-work/` where Codex or Antigravity is found), a skill per other round with two or more subrounds on and per subround on (`.claude/skills/audit/`, `audit-security/`; `logika/`, `logika-instrument/`, `logika-analytics/` in Logika projects), and the subrounds' agents in `.claude/agents/` | `nock init` | Claude Code and Cursor, and Codex and Antigravity for `/nock-work`; `nock init` rewrites them |
 | settings | `.nock/config.toml`, `.nock/local/config.toml` | — | `configuration.Configuration` |
 | the core itself | `.nock/core/nock/` | edit it | kept by `nock upgrade`'s three-way merge |
 
@@ -710,7 +716,8 @@ worktree's install is that branch's change, never the main checkout's):
 - finds the agent harnesses the repository uses (`harnesses.found`): Claude
   Code always; Codex when there is a `.codex/` or `codex` on PATH; Cursor
   when there is a `.cursor/` or `cursor` or `cursor-agent` on PATH;
-- where Codex or Cursor is found, writes the primer into AGENTS.md between
+  Antigravity when there is a `.agents/hooks.json` or `agy` on PATH;
+- where Codex, Cursor or Antigravity is found, writes the primer into AGENTS.md between
   `<!-- nock -->` and `<!-- /nock -->` (they read AGENTS.md and follow no
   import), replaced in place; `primer.refresh` keeps it current like
   `context.md`;
@@ -729,7 +736,8 @@ worktree's install is that branch's change, never the main checkout's):
   `.claude/agents/`. `/nock-work`, which any harness can follow, goes also
   into each found harness's skills directory that no directory written
   before is one it reads (`harnesses.skill_installs`): `.agents/skills/` for
-  Codex, nothing for Cursor, which reads `.claude/skills/`; a copy nock wrote
+  Codex and Antigravity, written once when both are found, nothing for
+  Cursor, which reads `.claude/skills/`; a copy nock wrote
   where no found harness reads it is taken out, an edited one kept;
 - prints what it found, each file it created, updated or removed with what
   it holds, Codex's word on trusting hooks, and the next step; a file

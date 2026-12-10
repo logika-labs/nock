@@ -53,7 +53,7 @@
   <span class="label">Get started</span>
   <div class="brief">
     <h2 id="start-title">One prompt to your agent.</h2>
-    <p>Paste this into Claude Code, Codex or Cursor, in the repository:</p>
+    <p>Paste this into Claude Code, Codex, Cursor or Antigravity, in the repository:</p>
     <div class="prompt-box">
       <div class="prompt-head"><span>Prompt</span><button type="button" class="copy" data-copy="prompt">copy</button></div>
       <p id="prompt">Install nock in this repository: run uvx nock init (or pipx run nock init without uv) and tell me what it added. Then add our test suite and linters as checks in .nock/config.toml, one [checks.NAME] each with its command, and paths for the files it reads; run .nock/nock check until it passes, and commit what init added with the checks. Keep .nock/local/ out of git: it is this machine's telemetry.</p>
@@ -67,7 +67,7 @@
       <div class="text">
         <span class="label">Step 1</span>
         <h3>Install it</h3>
-        <p>Inside the repository, run <code>uvx nock init</code> (or <code>pipx run nock init</code>), or ask your agent to. It vendors nock into <code>.nock/</code> and wires each coding agent it finds, Claude Code always, Codex and Cursor where they are: hooks, skills, permissions, and a primer every session reads. It lists exactly what it wrote, and nothing else in the repository changes. Run it again whenever you add an agent, or after editing its settings, to re-wire.</p>
+        <p>Inside the repository, run <code>uvx nock init</code> (or <code>pipx run nock init</code>), or ask your agent to. It vendors nock into <code>.nock/</code> and wires each coding agent it finds, Claude Code always, Codex, Cursor and Antigravity where they are: hooks, skills, permissions, and a primer every session reads. It lists exactly what it wrote, and nothing else in the repository changes. Run it again whenever you add an agent, or after editing its settings, to re-wire.</p>
         <p>nock is standard-library Python 3.12 with no dependencies, so <code>uvx</code> is only how it arrives: from then on your agents run the vendored copy, <code>.nock/nock</code>, and <code>.nock/nock upgrade</code> brings a newer one, keeping your edits to it.</p>
       </div>
       <div class="terminal session"><span class="who">Claude Code</span><span class="you">install nock here</span><span class="tool"><b>Bash</b>(uvx nock init)</span><span class="res">Added .nock/ (nock's code, config.toml, context.md),

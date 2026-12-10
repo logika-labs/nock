@@ -1,0 +1,19 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "nock",
+  "displayName": "nock",
+  "version": "0.1.0",
+  "description": "Set up nock, a toolbox your coding agents build for themselves, in a repository: vendor it into .nock/, wire the coding agents' hooks and skills, and commit the result.",
+  "author": {
+    "name": "nock",
+    "email": "support@logika.host",
+    "url": "https://nock.dev"
+  },
+  "homepage": "https://nock.dev",
+  "repository": "https://github.com/logika-labs/nock",
+  "license": "MIT",
+  "keywords": ["agents", "toolbox", "cli", "telemetry", "memory", "reflection"],
+  "logo": "./assets/logo.png",
+  "suggestedPrompts": ["Set up nock in this repository"],
+  "skills": "./skills/"
+}

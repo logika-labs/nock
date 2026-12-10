@@ -1,9 +1,11 @@
 """Check nock's plugin for coding agents (`plugins/nock`) against what
-Anthropic's and OpenAI's directories ask of it, and write the ZIP OpenAI's
-portal takes. Anthropic's directory, Claude Code and Codex read the plugin
-from this public repository through the marketplace at
-`.claude-plugin/marketplace.json`; skills.sh finds its skill through that
-marketplace too. Nothing is uploaded or submitted. Standard library only.
+Anthropic's and OpenAI's directories and Antigravity's marketplace ask of it,
+and write the ZIP OpenAI's portal takes. Anthropic's directory, Claude Code
+and Codex read the plugin from this public repository through the
+marketplace at `.claude-plugin/marketplace.json`; skills.sh finds its skill
+through that marketplace too; Antigravity installs it from the repository
+(`agy plugin install`), reading `.antigravity-plugin/plugin.json`. Nothing is
+uploaded or submitted. Standard library only.
 
     python3 scripts/plugin.py [--out DIRECTORY]
 """
@@ -22,10 +24,13 @@ ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = Path("plugins/nock")
 MARKETPLACE = Path(".claude-plugin/marketplace.json")
 # What a skills-only submission to OpenAI may not carry, and Claude Code's
-# plugin components this plugin does not use.
+# and Antigravity's plugin components this plugin does not use.
 FORBIDDEN = (
     "hooks",
+    "hooks.json",
     ".mcp.json",
+    "mcp_config.json",
+    "rules",
     ".app.json",
     "commands",
     "agents",
@@ -37,6 +42,9 @@ SKIPPED = (".DS_Store", "Thumbs.db", "desktop.ini")
 # OpenAI's limits on the listing fields, in characters.
 LIMITS = {"displayName": 30, "shortDescription": 30, "longDescription": 4000, "developerName": 80}
 MINIMUM_SIDE, MAXIMUM_SIDE = 48, 4096
+# What Antigravity's marketplace requires of a manifest, and how many suggested prompts it shows.
+ANTIGRAVITY_REQUIRED = ("name", "displayName", "description", "version", "logo", "author")
+SUGGESTED_PROMPTS = 3
 FRONTMATTER = re.compile(
     r"\A---\nname: (?P<name>[a-z0-9-]+)\ndescription: (?P<description>.+)\n---\n"
 )
@@ -56,7 +64,7 @@ def png_size(path: Path) -> tuple[int, int] | None:
 
 
 class Plugin:
-    """The plugin directory, its two manifests and the marketplace that lists it."""
+    """The plugin directory, its three manifests and the marketplace that lists it."""
 
     def __init__(self, path: Path, marketplace: Path | None = None) -> None:
         self.path = path
@@ -66,6 +74,10 @@ class Plugin:
         )
         self.codex: dict[str, Any] = json.loads(
             (path / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8")
+        )
+        antigravity = path / ".antigravity-plugin" / "plugin.json"
+        self.antigravity: dict[str, Any] | None = (
+            json.loads(antigravity.read_text(encoding="utf-8")) if antigravity.is_file() else None
         )
 
     def image_problems(self, field: str, value: object) -> list[str]:
@@ -100,6 +112,24 @@ class Plugin:
         if source != self.path.resolve():
             return [f"the marketplace's source {entries[0].get('source')!r} is not the plugin"]
         return []
+
+    def antigravity_problems(self) -> list[str]:
+        if self.antigravity is None:
+            return [".antigravity-plugin/plugin.json is missing"]
+        found = [
+            f".antigravity-plugin/plugin.json has no {key}"
+            for key in ANTIGRAVITY_REQUIRED
+            if not self.antigravity.get(key)
+        ]
+        for key in ("name", "version", "description", "license", "author"):
+            if self.antigravity.get(key) != self.claude.get(key):
+                found.append(f"the Antigravity manifest differs in {key}")
+        prompts: list[str] = self.antigravity.get("suggestedPrompts") or []
+        if len(prompts) > SUGGESTED_PROMPTS:
+            found.append(f"suggestedPrompts has {len(prompts)}, over {SUGGESTED_PROMPTS}")
+        if self.antigravity.get("logo"):
+            found += self.image_problems("antigravity logo", self.antigravity["logo"])
+        return found
 
     def skill_problems(self) -> list[str]:
         skills = sorted((self.path / "skills").glob("*/SKILL.md"))
@@ -143,6 +173,7 @@ class Plugin:
         found += self.image_problems("interface.logo", interface.get("logo"))
         found += self.image_problems("interface.composerIcon", interface.get("composerIcon"))
         found += self.image_problems("icon", self.claude.get("icon"))
+        found += self.antigravity_problems()
         for name in FORBIDDEN:
             if (self.path / name).exists():
                 found.append(f"{name} is in the plugin, which is skills only")

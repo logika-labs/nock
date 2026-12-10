@@ -1,5 +1,5 @@
 """`scripts/plugin.py` and the plugin it checks (`plugins/nock`): ready for
-both directories as committed, its images nock's own icon, what either
+both directories and Antigravity's marketplace as committed, its images nock's own icon, what either
 directory refuses found, and the ZIP for OpenAI's portal the plugin alone
 under one directory, the same bytes each time."""
 
@@ -141,17 +141,39 @@ def test_an_image_that_is_not_square_or_missing_is_found(tmp_path: Path) -> None
         "interface.logo ./assets/logo.png is no PNG",
         "interface.composerIcon names ./assets/none.png, which is not in the plugin",
         "icon ./assets/logo.png is no PNG",
+        "antigravity logo ./assets/logo.png is no PNG",
     ]
+
+
+def test_an_antigravity_manifest_that_disagrees_or_lacks_its_fields_is_found(
+    tmp_path: Path,
+) -> None:
+    plugin = copy(tmp_path)
+    path = plugin / ".antigravity-plugin" / "plugin.json"
+    antigravity = json.loads(path.read_text(encoding="utf-8"))
+    del antigravity["displayName"]
+    antigravity["version"] = "9.9.9"
+    antigravity["suggestedPrompts"] = ["a", "b", "c", "d"]
+    path.write_text(json.dumps(antigravity), encoding="utf-8")
+    assert script().Plugin(plugin).problems() == [
+        ".antigravity-plugin/plugin.json has no displayName",
+        "the Antigravity manifest differs in version",
+        "suggestedPrompts has 4, over 3",
+    ]
+    path.unlink()
+    assert script().Plugin(plugin).problems() == [".antigravity-plugin/plugin.json is missing"]
 
 
 def test_hooks_an_mcp_server_or_a_skill_naming_one_agent_are_found(tmp_path: Path) -> None:
     plugin = copy(tmp_path)
     (plugin / "hooks").mkdir()
     (plugin / ".mcp.json").write_text("{}", encoding="utf-8")
+    (plugin / "hooks.json").write_text("{}", encoding="utf-8")
     skill = plugin / "skills" / "setup" / "SKILL.md"
     skill.write_text(skill.read_text(encoding="utf-8") + "\nTell Claude.\n", encoding="utf-8")
     assert script().Plugin(plugin).problems() == [
         "hooks is in the plugin, which is skills only",
+        "hooks.json is in the plugin, which is skills only",
         ".mcp.json is in the plugin, which is skills only",
         "skills/setup/SKILL.md names Claude; a skill reads the same in every agent",
     ]
@@ -183,6 +205,7 @@ def test_the_zip_holds_the_plugin_alone_under_one_directory_the_same_each_time(
     assert first.read_bytes() == second.read_bytes()
     with zipfile.ZipFile(first) as zipped:
         assert zipped.namelist() == [
+            "nock/.antigravity-plugin/plugin.json",
             "nock/.claude-plugin/plugin.json",
             "nock/.codex-plugin/plugin.json",
             "nock/LICENSE",

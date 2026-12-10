@@ -104,12 +104,20 @@ class HookRunner:
             reason = "\n".join(blocks)
             if self.harness is Harness.CURSOR:
                 return {"followup_message": reason}
+            if self.harness is Harness.ANTIGRAVITY:
+                return {"decision": "continue", "reason": reason}
             return {"decision": "block", "reason": reason}
         text = "\n\n".join(message for message in messages if message)
         if self.harness is Harness.CURSOR:
             # Cursor shows the human nothing a hook says; the agent reads it.
             told = "\n\n".join(part for part in (text, *self.notices) if part)
             return {"additional_context": told} if told and event is Event.SESSION_START else None
+        if self.harness is Harness.ANTIGRAVITY:
+            # Its system message is the agent's, and a row the human can open.
+            told = "\n\n".join(part for part in (text, *self.notices) if part)
+            if not told or event is not Event.SESSION_START:
+                return None
+            return {"injectSteps": [{"systemMessage": {"systemMessage": told}}]}
         output: dict[str, Any] = {}
         if self.notices:
             output["systemMessage"] = "\n".join(self.notices)
@@ -118,9 +126,10 @@ class HookRunner:
         return output or None
 
     def own_hooks(self, event: Event) -> list[Hook]:
-        """The project's hooks for the event; none at Cursor, whose payloads
-        they are not written for. The toolbox is loaded only when it may hold one."""
-        if self.harness is Harness.CURSOR:
+        """The project's hooks for the event; none at Cursor or Antigravity,
+        whose payloads they are not written for. The toolbox is loaded only
+        when it may hold one."""
+        if self.harness in (Harness.CURSOR, Harness.ANTIGRAVITY):
             return []
         known = self.project.hook_events()
         if known is not None and event not in known:
@@ -219,19 +228,29 @@ class HookRunner:
 
 
 def normalized(payload: dict[str, Any], harness: Harness) -> dict[str, Any]:
-    """Cursor's payload in Claude Code's words: its conversation is the
-    session, its first workspace root the directory, and a stop it already
-    continued after (`loop_count`) a stop hook's."""
-    if harness is not Harness.CURSOR:
-        return payload
-    roots = payload.get("workspace_roots")
-    count = payload.get("loop_count")
-    return {
-        **payload,
-        "session_id": payload.get("session_id") or payload.get("conversation_id"),
-        "cwd": payload.get("cwd") or (roots[0] if isinstance(roots, list) and roots else None),
-        "stop_hook_active": isinstance(count, int) and count > 0,
-    }
+    """Cursor's and Antigravity's payloads in Claude Code's words: the
+    conversation is the session, the agent's directory (or else the first
+    workspace root) the directory, and a stop the harness is already
+    continuing after a stop hook (Cursor's `loop_count`, Antigravity's
+    `continuationActive`) a stop hook's."""
+    if harness is Harness.CURSOR:
+        roots = payload.get("workspace_roots")
+        count = payload.get("loop_count")
+        return {
+            **payload,
+            "session_id": payload.get("session_id") or payload.get("conversation_id"),
+            "cwd": payload.get("cwd") or (roots[0] if isinstance(roots, list) and roots else None),
+            "stop_hook_active": isinstance(count, int) and count > 0,
+        }
+    if harness is Harness.ANTIGRAVITY:
+        roots = payload.get("workspacePaths")
+        return {
+            **payload,
+            "session_id": payload.get("session_id") or payload.get("conversationId"),
+            "cwd": payload.get("cwd") or (roots[0] if isinstance(roots, list) and roots else None),
+            "stop_hook_active": payload.get("continuationActive") is True,
+        }
+    return payload
 
 
 def main() -> None:
@@ -245,8 +264,8 @@ def main() -> None:
 
 def run(native: str, stdin_text: str, word: str = Harness.CLAUDE_CODE) -> int:
     """The hook entry point, `nock hook EVENT [HARNESS]`: EVENT by Claude
-    Code's name, HARNESS `claude` (the default), `codex` or `cursor`; always
-    exits 0 — a block is said in the output."""
+    Code's name, HARNESS `claude` (the default), `codex`, `cursor` or
+    `antigravity`; always exits 0 — a block is said in the output."""
     if native not in EVENTS:
         print(f"nock: unknown hook event {native!r}; known: {', '.join(EVENTS)}", file=sys.stderr)
         return 0
