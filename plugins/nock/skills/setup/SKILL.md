@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up nock in this repository - vendor nock into .nock/, wire the coding agents' hooks and skills, and commit the result. Use when the user asks to set up, install, add or try nock, the self-improving toolbox for coding agents.
+description: Set up nock in this repository - vendor nock into .nock/, wire the coding agents' hooks and skills, and commit the result. Use when the user asks to set up, install, add or try nock, a toolbox your coding agents build for themselves.
 ---
 
 nock is a toolbox coding agents build for themselves: it records every call and session on this machine, keeps a small memory of what it learned about the project, and runs reflection rounds that turn the record into better tools. It is vendored into the repository as the project's own code. Setting it up takes three steps.

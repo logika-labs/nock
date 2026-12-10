@@ -111,24 +111,24 @@ def test_the_signature_is_the_command_line(project: Project) -> None:
     write_tool(project, "house", TOOLS)
     name = project.root.name
     result = nock(
-        project.root, "house", "hello", "dan", "--loud", "--times", "2", "--color", "blue"
+        project.root, "house", "hello", "ada", "--loud", "--times", "2", "--color", "blue"
     )
     assert result.returncode == 0, result.stderr
-    line = f"HELLO FROM {name.upper()}, DAN IN BLUE"
+    line = f"HELLO FROM {name.upper()}, ADA IN BLUE"
     assert (
         result.stdout == f"teardown\n{line * 2}\n"
     )  # torn down when the call ends, before printing
     help_text = nock(project.root, "house", "hello", "--help").stdout
     assert "Greet someone" in help_text and "--color" in help_text and "greeting" not in help_text
-    bad = nock(project.root, "house", "hello", "dan", "--color", "green")
+    bad = nock(project.root, "house", "hello", "ada", "--color", "green")
     assert bad.returncode == 40 and "invalid choice" in bad.stderr
 
 
 def test_a_record_parameter_takes_json_checked_against_its_type(project: Project) -> None:
     write_tool(project, "house", TOOLS)
-    shown = nock(project.root, "person", '{"name": "dan", "age": 3}')
-    assert shown.returncode == 0 and shown.stdout == "name: dan\nage: 3\n"
-    typo = nock(project.root, "person", '{"name": "dan", "agee": 3}')
+    shown = nock(project.root, "person", '{"name": "ada", "age": 3}')
+    assert shown.returncode == 0 and shown.stdout == "name: ada\nage: 3\n"
+    typo = nock(project.root, "person", '{"name": "ada", "agee": 3}')
     assert typo.returncode == 40 and "did you mean 'age'" in typo.stderr
     from_stdin = nock(project.root, "team", stdin='{"team": "a", "limit": 2}')
     assert from_stdin.stdout == "name,team,age\np0,a,0\np1,a,1\n"
@@ -172,7 +172,7 @@ def test_a_wrong_call_says_what_was_meant_and_is_recorded(project: Project) -> N
     write_tool(project, "house", TOOLS)
     unknown = nock(project.root, "persn", "{}")
     assert unknown.returncode == 40 and "did you mean `person`" in unknown.stderr
-    option = nock(project.root, "house", "hello", "dan", "--lod")
+    option = nock(project.root, "house", "hello", "ada", "--lod")
     assert option.returncode == 40 and "did you mean --loud" in option.stderr
     calls = project.store.rows("SELECT tool, exit_code FROM calls ORDER BY id")
     assert calls == [{"tool": "persn", "exit_code": 40}, {"tool": "house hello", "exit_code": 40}]
