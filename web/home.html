@@ -314,8 +314,13 @@ do: dispatch 2 general-purpose subagents in one message, in the background, one 
 <section class="card close" aria-labelledby="close-title">
   <div class="close-words">
     <span class="label">Your turn</span>
-    <h2 id="close-title">One command, in a repository of your own.</h2>
+    <h2 id="close-title">Try it, and <button type="button" class="ask" popovertarget="tell-us">tell us</button> how it goes.</h2>
     <p>It lists every file it writes and changes nothing else. Commit it, and your agents' next session starts with a toolbox.</p>
+    <div class="floater" id="tell-us" popover>
+      <p><strong>Tell us from inside your session.</strong> Ask your agent to run <code>.nock/nock report "…"</code> and your note reaches us. Nothing is sent unless you say so.</p>
+      <p>Programming is changing, and we are trying to learn how to work well with AI. We want to hear what works for you and what doesn't.</p>
+      <button type="button" class="copy" popovertarget="tell-us" popovertargetaction="hide">close</button>
+    </div>
   </div>
   <div class="begin-box">
     <div class="install">
@@ -323,8 +328,8 @@ do: dispatch 2 general-purpose subagents in one message, in the background, one 
       <button type="button" class="copy" data-copy="command-again">copy</button>
     </div>
     <div class="actions">
-      <a class="button primary" href="#start">Or paste one prompt</a>
-      <a class="button" href="{{ github }}">Read the code</a>
+      <a class="button primary" href="#start">Get started</a>
+      <a class="button" href="{{ github }}">GitHub</a>
     </div>
     <p class="note">MIT license. Standard-library Python 3.12, no dependencies, no account. For Claude Code, Codex, Cursor and Gemini.</p>
   </div>

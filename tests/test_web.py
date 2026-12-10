@@ -155,6 +155,24 @@ def test_the_idea_and_get_started_are_short_under_a_tldr_switch_and_full_without
     assert home.count("uvx nock init</code>") >= 2
 
 
+def test_the_close_repeats_the_heros_buttons_and_opens_a_floater_about_nock_report(
+    tmp_path: Path,
+) -> None:
+    home = built(tmp_path)["/"]
+    hero = home.split('class="hero-b"')[1].split("</section>")[0]
+    close = home.split('class="card close"')[1].split("</section>")[0]
+    buttons = re.compile(r'<a class="button[^>]*>[^<]*</a>')
+    assert buttons.findall(close) == buttons.findall(hero) != []
+    assert '<button type="button" class="ask" popovertarget="tell-us">tell us</button>' in close
+    floater = close.split('<div class="floater" id="tell-us" popover>')[1].split("</div>")[0]
+    assert ".nock/nock report" in floater and "unless you say so" in floater
+    assert 'popovertarget="tell-us" popovertargetaction="hide"' in floater
+    assert (
+        "MIT license. Standard-library Python 3.12, no dependencies, no account."
+        " For Claude Code, Codex, Cursor and Gemini."
+    ) in close
+
+
 def test_every_command_round_and_skill_the_page_names_is_nocks(tmp_path: Path) -> None:
     home = html.unescape(re.sub(r"<[^>]+>", " ", built(tmp_path)["/"]))
     listed = subprocess.run(

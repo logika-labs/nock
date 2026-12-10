@@ -47,6 +47,10 @@ line is the one `nock.status` says (`tests/test_web.py` holds it to that), every
 "Example", and the numbers in them are examples; the thresholds in the text are each round's
 `round.toml`. Under them, every round with what it does and when it is due.
 
+**The close** repeats the hero's install line and buttons. "tell us" in its title opens a floater
+about `nock report`: an HTML popover, no script, opened under the word where the browser anchors it
+and low on the screen elsewhere; Escape or a click outside closes it.
+
 **The icons** are a black lowercase n with nock's pink (#ff9ad5) offset up-left and cyan (#8fe9ff)
 down-right, no tile: `favicon.svg` is the drawing. The PNGs are rendered from it in Chromium (an `<img>` at the size,
 screenshotted with a transparent background): `favicon-32.png` as drawn; `favicon-16.png` from the
