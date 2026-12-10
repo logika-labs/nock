@@ -321,6 +321,7 @@ def test_nock_is_named_by_its_one_line_wherever_it_is_summed_up(tmp_path: Path) 
     assert f"<title>{title}</title>" in home
     assert f'<meta name="twitter:title" content="{title}">' in home
     assert f'<meta name="description" content="{tagline} ' in home
+    assert f'<h1 id="hero-title">{tagline}</h1>' in home
     software = json.loads(
         re.findall(r'<script type="application/ld\+json">([^<]*)</script>', home)[1]
     )
