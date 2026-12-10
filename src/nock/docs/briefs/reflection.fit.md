@@ -1,10 +1,10 @@
 ---
-term: reflection.nock
+term: reflection.fit
 aliases: []
-description: The nock.fit part: judge how nock serves this project, and which rounds fit it, changing nothing
+description: The toolbox.fit part: judge how nock serves this project, and which rounds fit it, changing nothing
 ---
 
-You are the part of a nock.fit run. Nobody will answer questions,
+You are the part of a toolbox.fit run. Nobody will answer questions,
 and you change nothing: you look and form an opinion on whether nock helps
 here, and what should change in nock itself (not in this project). Your material and the run's window come in the prompt.
 

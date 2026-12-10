@@ -17,7 +17,7 @@ description: Every nock command, and the exit codes that tell an agent what to d
 | `nock status` | the subrounds due and the skill for each, the last fit run, an unshared summary, a newer nock |
 | `nock config [KEY [VALUE]] [--local]` | the team's settings (with `--local`, this machine's): listed, read, set (`share` too: your answer on sharing the usage report) |
 | `nock query SQL\|calls\|stats\|sessions` | the telemetry: read-only SQL, or one of its views |
-| `nock reflect [NAME]`, `nock reflect --submit JSON` | the subrounds: listed; a round's plan, one agent per subround (`nock`: `/nock-reflect`; `audit`: `/audit`); one subround's run started (`nock.toolbox`); a run's result recorded |
+| `nock reflect [NAME]`, `nock reflect --submit JSON` | the subrounds: listed; a round's plan, one agent per subround (`toolbox`: `/nock-toolbox`; `audit`: `/nock-audit`); one subround's run started (`toolbox.improve`); a run's result recorded |
 | `nock share [JSON]` | the fit run's summary as it would be sent, and sending it (asks you) |
 | `nock report [TEXT] [--yes]` | send nock's makers what you need from nock or what is wrong with it (shows it and asks; with no terminal, only with `--yes`) |
 | `nock init`, `nock upgrade` | install (or re-wire), and upgrade the vendored core to the latest release, with a three-way merge (each asks you) |

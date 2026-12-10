@@ -7,7 +7,7 @@ telemetry of every call and session (`store.py`, `telemetry.py`,
 `shared.py`), and reflection and audit rounds (`rounds.py`, `rounds/`) that
 turn it all into better tools, the memory and an account of how nock is
 doing (`reflect.py`, `share.py`; in a Logika project, the logika round in
-`logika.py`). A round (audit, fuzz, logika, nock) is a group of subrounds
+`logika.py`). A round (audit, fuzz, logika, toolbox) is a group of subrounds
 (`audit.security`); `nock reflect ROUND` prints the plan, one agent per
 subround, and each subround's lead reports its findings to the session that
 ran it, in its final message, with its report in `.nock/local/reflections/`. It is
@@ -26,7 +26,7 @@ standard library and nothing else: schemas are the JSON Schema subset in
   tagged commit and publishes to PyPI (README, "Developing nock"). Never push,
   tag or publish without the owner's word.
 - `plugins/nock/` is the plugin for coding agents (Claude Code, Codex,
-  Antigravity, and skills.sh through `.claude-plugin/marketplace.json`): one skill, `setup`,
+  Antigravity, and skills.sh through `.claude-plugin/marketplace.json`): one skill, `nock-setup`,
   that runs `nock init`, worded for any agent, and defers to `nock docs`
   after it. `python3 scripts/plugin.py` holds it to Anthropic's and
   OpenAI's directories and writes the ZIP OpenAI's portal takes; nothing

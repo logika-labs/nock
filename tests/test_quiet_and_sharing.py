@@ -53,7 +53,7 @@ def test_with_reminders_off_nock_says_nothing_unasked_and_still_records(
     HookRunner(quiet, {"session_id": "s1", "transcript_path": str(path)}).handle("SessionEnd")
     assert quiet.store.rows("SELECT id FROM sessions") == [{"id": "s1"}]
     assert "deploy" in nock(project.root).stdout
-    assert "nock.fit" in json.loads(nock(project.root, "status", "--json").stdout)["due"]
+    assert "toolbox.fit" in json.loads(nock(project.root, "status", "--json").stdout)["due"]
 
 
 class Receiver(BaseHTTPRequestHandler):
@@ -110,10 +110,10 @@ def test_unanswered_is_asked_once_and_sends_nothing(
     before = usage(project)
     assert before["share"] == "unanswered" and before["next"] is None
     assert before["question"] == QUESTION and before["would_send"]["project"] == UNMADE
-    started = json.loads(nock(project.root, "reflect", "nock.fit", "--json").stdout)
+    started = json.loads(nock(project.root, "reflect", "toolbox.fit", "--json").stdout)
     assert started["ask_the_owner"].startswith(QUESTION)
     assert "`.nock/nock config share true`" in started["ask_the_owner"]
-    again = json.loads(nock(project.root, "reflect", "nock.fit", "--json").stdout)
+    again = json.loads(nock(project.root, "reflect", "toolbox.fit", "--json").stdout)
     assert "ask_the_owner" not in again
     path = project.root / ".nock" / "local" / "usage.json"
     state = json.loads(path.read_text(encoding="utf-8"))
@@ -143,7 +143,7 @@ def test_the_command_writes_a_yes_and_a_report_goes_a_week_later_counts_only(
     assert git(project.root, "status", "--porcelain") == ""
     assert "share = true" in git(project.root, "log", "-1", "--format=%s")
     assert "ask_the_owner" not in json.loads(
-        nock(project.root, "reflect", "nock.fit", "--json").stdout
+        nock(project.root, "reflect", "toolbox.fit", "--json").stdout
     )
     end_session(project, "s1")
     assert receiver == [], "the first report goes a week after the answer"
@@ -188,7 +188,7 @@ def test_a_no_never_sends_and_a_later_yes_replaces_it(
     assert receiver == []
     assert not (project.root / ".nock" / IDENTITY).exists()
     assert "ask_the_owner" not in json.loads(
-        nock(project.root, "reflect", "nock.fit", "--json").stdout
+        nock(project.root, "reflect", "toolbox.fit", "--json").stdout
     )
     nock(project.root, "config", "share", "true")
     config = (project.root / ".nock" / "shared" / "settings.toml").read_text(encoding="utf-8")
@@ -200,7 +200,9 @@ def test_an_explicit_share_true_already_in_the_config_is_respected(
     project: Project, receiver: list[dict[str, object]]
 ) -> None:
     yes = shared(project, "true")
-    assert "ask_the_owner" not in json.loads(nock(yes.root, "reflect", "nock.fit", "--json").stdout)
+    assert "ask_the_owner" not in json.loads(
+        nock(yes.root, "reflect", "toolbox.fit", "--json").stdout
+    )
     assert usage(yes)["share"] == "yes"
     end_session(yes, "s1")
     assert receiver == [], "counting starts when the yes is first seen"
@@ -214,7 +216,7 @@ def test_with_share_false_nothing_is_asked_made_or_sent(
 ) -> None:
     silent = shared(project, "false")
     assert "ask_the_owner" not in json.loads(
-        nock(silent.root, "reflect", "nock.fit", "--json").stdout
+        nock(silent.root, "reflect", "toolbox.fit", "--json").stdout
     )
     shown = usage(silent)
     assert shown["share"] == "no" and shown["would_send"] is None and shown["to"] is None

@@ -175,12 +175,12 @@ def test_the_briefs_point_only_at_terms_and_the_toolbox_brief_at_the_framework()
                 if word != "--full":
                     assert docs.find(word), f"{path.name} points at `{word}`, not a term"
                     named.setdefault(path.name, set()).add(word)
-    toolbox = named["reflection.toolbox.md"]
+    toolbox = named["reflection.improve.md"]
     leads = set(rounds.manifests(None))
     for term in docs.terms:
         if term.term.split(".")[0] in FRAMEWORK and term.term not in leads:
             assert term.term in toolbox, f"the toolbox brief doesn't point at {term.term}"
-    assert "reflection.nock.md" in named
+    assert "reflection.fit.md" in named
 
 
 def test_every_skill_and_subagent_nock_installs_points_at_its_brief() -> None:
@@ -204,7 +204,7 @@ def test_every_skill_and_subagent_nock_installs_points_at_its_brief() -> None:
 def test_every_shipped_round_and_subround_has_its_lead_s_brief_and_one_for_each_agent() -> None:
     manifests = rounds.manifests(None)
     assert set(manifests) == {
-        "nock.toolbox", "nock.fit", "logika.analytics",
+        "toolbox.improve", "toolbox.fit", "logika.analytics",
         "logika.instrument", "audit.performance", "audit.security", "audit.tests", "fuzz.api",
         "fuzz.ui",
     }  # fmt: skip

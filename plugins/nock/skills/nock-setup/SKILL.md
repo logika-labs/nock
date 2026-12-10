@@ -1,5 +1,5 @@
 ---
-name: setup
+name: nock-setup
 description: Set up nock in this repository - vendor nock into .nock/, wire the coding agents' hooks and skills, and commit the result. Use when the user asks to set up, install, add or try nock, a toolbox your coding agents build for themselves.
 ---
 

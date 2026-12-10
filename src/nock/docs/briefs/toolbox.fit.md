@@ -1,14 +1,14 @@
 ---
-term: nock.fit
+term: toolbox.fit
 aliases: []
-description: "The nock.fit lead's brief: judge how nock serves the project, set its rounds up, keep the memory"
+description: "The toolbox.fit lead's brief: judge how nock serves the project, set its rounds up, keep the memory"
 ---
 
-# The nock.fit subround
+# The toolbox.fit subround
 
-Start the run with `.nock/nock reflect nock.fit`, or pick up the one under way: it prints the run's material, its agents with their briefs, the files to write and the submit.
+Start the run with `.nock/nock reflect toolbox.fit`, or pick up the one under way: it prints the run's material, its agents with their briefs, the files to write and the submit.
 
-1. Dispatch the `nock-fit` subagent with its material (below) and the
+1. Dispatch the `nock-toolbox-fit` subagent with its material (below) and the
    run's window. It judges how nock serves this project and which rounds
    fit it and how each should be set here, changing nothing, reading its own
    brief. If it fails, say so in the report; don't do its part yourself.

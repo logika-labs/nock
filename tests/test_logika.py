@@ -127,7 +127,7 @@ def test_a_logika_round_needs_a_ledger_and_the_logika_cli(project: Project, on_p
     refused = nock(project.root, "reflect", "logika")
     assert refused.returncode == 42 and "not a Logika project" in refused.stderr
     assert not (project.root / ".claude" / "skills" / "logika").exists()
-    assert list(json.loads(nock(project.root, "status", "--json").stdout)["due"]) == ["nock.fit"]
+    assert list(json.loads(nock(project.root, "status", "--json").stdout)["due"]) == ["toolbox.fit"]
     write_ledger(project, LEDGER)
     on_path.unlink()
     refused = nock(project.root, "reflect", "logika")
@@ -136,8 +136,8 @@ def test_a_logika_round_needs_a_ledger_and_the_logika_cli(project: Project, on_p
 
 def test_init_installs_the_logika_skills_in_a_logika_project(logika: Project) -> None:
     skills = logika.root / ".claude" / "skills"
+    assert not (skills / "logika").exists(), "the logika round's parts are its entry points"
     for name, target in (
-        ("logika", "logika"),
         ("logika-instrument", "logika.instrument"),
         ("logika-analytics", "logika.analytics"),
     ):
@@ -251,7 +251,7 @@ def test_a_logika_run_finishes_and_commits_the_ledger_apart_from_nock_s(
     assert record["changes"][0]["tested"].startswith("quiet in the noise check")
     assert "tested" not in record["changes"][1]
     assert subround(logika, "logika.analytics").runs.all() == []
-    assert subround(logika, "nock.fit").runs.all() == []
+    assert subround(logika, "toolbox.fit").runs.all() == []
     assert Reflection(logika).window().since is None
 
     again = start(logika, "logika.instrument")
@@ -268,12 +268,12 @@ def test_a_logika_round_is_quiet_until_fit_ran_then_due_by_its_measure(logika: P
     assert "logika" not in said("s1")
     assert subround(logika, "logika.analytics").due() == ""
     # The fit subround ran: from its run on, each subround is due by its own measure.
-    fit = logika.root / ".nock" / "shared" / "rounds" / "nock.fit" / "2026-01-01"
+    fit = logika.root / ".nock" / "shared" / "rounds" / "toolbox.fit" / "2026-01-01"
     fit.mkdir(parents=True)
     (fit / "record.json").write_text(
         json.dumps(
             {
-                "subround": "nock.fit",
+                "subround": "toolbox.fit",
                 "summary": "set up",
                 "changes": [],
                 "run": "2026-01-01",
@@ -363,10 +363,10 @@ def test_the_instrument_subround_splits_the_code_and_starts_from_the_map(
 def test_the_instrument_subround_is_due_once_the_map_s_open_items_grew_by_5(
     logika: Project, mapped: Path
 ) -> None:
-    fit = logika.root / ".nock" / "shared" / "rounds" / "nock.fit" / "2026-01-01"
+    fit = logika.root / ".nock" / "shared" / "rounds" / "toolbox.fit" / "2026-01-01"
     fit.mkdir(parents=True)
     (fit / "record.json").write_text(
-        json.dumps({"subround": "nock.fit", "summary": "set up", "changes": [],
+        json.dumps({"subround": "toolbox.fit", "summary": "set up", "changes": [],
                     "finished": "2026-01-01T00:00:00Z"}), encoding="utf-8"
     )  # fmt: skip
     instrument = subround(logika, "logika.instrument")

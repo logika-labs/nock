@@ -90,29 +90,30 @@ filtered by hand every time, are each a tool waiting to be written.
 
 A round is a group of subrounds, each one part of it: `audit` is
 `audit.performance`, `audit.security` and `audit.tests`. nock ships its own
-round, `nock`, and a project can have more (see [Subrounds](#subrounds)):
+round, `toolbox`, and a project can have more (see [Subrounds](#subrounds)):
 
-- **`nock.toolbox`** reads the work and the telemetry: what you asked for,
+- **`toolbox.improve`** reads the work and the telemetry: what you asked for,
   where the code is going, each tool's calls and failures, the commands
   agents tried that don't exist, the raw shell work that recurs, and what the
   last run expected. It adds, changes or retires tools and checks, or
   changes nothing, when nothing earns a change;
-- **`nock.fit`** reads the window's numbers beside every earlier run's (the
+- **`toolbox.fit`** reads the window's numbers beside every earlier run's (the
   first run's are the baseline), looks behind them, and forms an opinion:
   what works, what doesn't, what nock should change. It sets up the other
   subrounds for the project, and keeps the memory (`.nock/shared/memory.md`:
   what is where, the owner's preferences), reshaping it from how it was used.
 
-When they are due, the session start says so. The `/nock-reflect` skill,
-which `nock init` installs, runs the round in a session like any other: like
+When they are due, the session start says so. The `/nock-toolbox` skill,
+which `nock init` installs, runs the round in a session like any other
+(`/nock-toolbox-fit` and `/nock-toolbox-improve` one subround each): like
 every skill nock installs, it says only which brief to follow (`nock docs
-nock`), so the brief can improve without touching the skill.
+toolbox`), so the brief can improve without touching the skill.
 
-1. **`nock reflect nock`** prints the plan: one subagent per subround that is
+1. **`nock reflect toolbox`** prints the plan: one subagent per subround that is
    on here, each with its prompt, which points it at its lead's brief (`nock
-   docs nock.fit`). The session dispatches them all at once, in the
+   docs toolbox.fit`). The session dispatches them all at once, in the
    background, and tells you each one's report as it ends.
-2. **Each subagent leads its subround** by its brief: `nock reflect nock.fit` starts a run,
+2. **Each subagent leads its subround** by its brief: `nock reflect toolbox.fit` starts a run,
    named by its date, and writes what its agents will read into
    `.nock/local/reflections/`. Run again while a run is open, it picks it up
    and rewrites nothing; a run started after one finished the same day is
@@ -179,9 +180,11 @@ fuzzing (`audit.performance`, `audit.security`, `audit.tests`, `fuzz.api`,
 `fuzz.ui`); a project adds
 its own, or overrides a shipped one by name, in `.nock/rounds/`, with its
 briefs in `.nock/docs/briefs/` (`team.docs.md`, and `team.md` for the round).
-`nock init` installs a skill for each one that is on outside nock's
-(`/team-docs` says to follow the brief `team.docs`) and one for a round with
-two or more (`/audit` says to follow `nock docs audit`).
+`nock init` installs a skill for each one that is on
+(`/nock-team-docs` says to follow the brief `team.docs`) and one for a round
+with two or more (`/nock-audit` says to follow `nock docs audit`); the logika
+round's parts are `/logika-instrument` and `/logika-analytics`, with no skill
+for the round.
 
 **When a subround is due.** Every subround whose `requires` holds is on (the
 logika subrounds where there is a `logika.json`), and due when enough changed since its
@@ -201,8 +204,8 @@ each `round.toml`:
 | `fuzz.ui` | 300 lines in the web UI |
 | `logika.instrument` | 5 more open items in `logika map` (events no rule reads, verdict-only events) |
 | `logika.analytics` | 5 events added to `logika.json` |
-| `nock.fit` | 10 agent sessions |
-| `nock.toolbox` | 50 tool runs, or a tool failing 3 times |
+| `toolbox.fit` | 10 agent sessions |
+| `toolbox.improve` | 50 tool runs, or a tool failing 3 times |
 
 At first only the fit subround is due. Its job is to set the others up for the
 project: which fit, the paths each looks at (where this project
@@ -212,7 +215,7 @@ them in `.nock/config.toml` (`[rounds."audit.security"]`: `enabled`,
 says in its report what it set. From then on each subround is due by its own
 measure, and the session start names it (`nock status` says why: "1,240
 of 500 lines changed in what Tests looks at"). Nothing starts one but your
-request: its skill (`/audit-tests`, or `/audit` for the whole round) runs
+request: its skill (`/nock-audit-tests`, or `/nock-audit` for the whole round) runs
 it, and the session tells you what it found. Each subround keeps its own
 runs, so none moves another's window.
 

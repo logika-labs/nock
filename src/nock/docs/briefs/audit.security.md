@@ -31,7 +31,7 @@ freely, send it no traffic. Never print a secret; name the file and key.
      service hardening, backups;
    - dependencies: the ecosystems' advisory audits (`pip-audit`,
      `cargo audit`, `pnpm audit`, `npm audit`, `govulncheck`, …).
-2. Dispatch one `audit-security` subagent per area, with the material
+2. Dispatch one `nock-audit-security` subagent per area, with the material
    (below), the area, the files and docs that bear on it and how to run the
    system locally. Small projects may need two or three; do a tiny area
    yourself. If one fails, say so in the report; don't redo its part.

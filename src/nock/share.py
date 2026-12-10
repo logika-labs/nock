@@ -60,7 +60,7 @@ class Sharing:
         if name is not None:
             runs = [record for record in runs if record["run"] == name]
         if not runs:
-            raise NotFoundError(f"no finished nock.fit run{f' {name}' if name else ''} to share")
+            raise NotFoundError(f"no finished toolbox.fit run{f' {name}' if name else ''} to share")
         return runs[-1]
 
     def text(self, name: str) -> str:
@@ -130,7 +130,7 @@ class Sharing:
         self.reflection.record_shared(name, shared)
         commit(
             self.project,
-            f"nock.fit run {name}: shared",
+            f"toolbox.fit run {name}: shared",
             [],
             self.reflection.runs.directory / name / RECORD_FILE,
         )

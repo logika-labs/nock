@@ -126,7 +126,7 @@ CLAUDE.md, .claude/settings.json, .claude/skills/ …</span><span class="say">no
         <p>Every session is recorded. When a round is due, the session's first line says so and names the skill that runs it. The first is due at once: it fits the other rounds to your project.</p>
         <p>When your agent keeps doing the same thing by hand, ask it to make that a tool. And when nock lacks something, <code>.nock/nock report "…"</code> tells its makers, on your word.</p>
       </div>
-      <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — nock.fit; offer the human `/nock-reflect`, never start one unasked.</span><span class="you">you keep resetting the dev database by hand; make it a tool</span><span class="tool"><b>Write</b>(.nock/tools/db.py)</span><span class="res">db reset: drop, migrate and seed the dev database</span><span class="say">Done: it's one command now, beside the checks in .nock/nock. And nock's first round is due, to fit it to this project; shall I run it after this?</span></div>
+      <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — toolbox.fit; offer the human `/nock-toolbox-fit`, never start one unasked.</span><span class="you">you keep resetting the dev database by hand; make it a tool</span><span class="tool"><b>Write</b>(.nock/tools/db.py)</span><span class="res">db reset: drop, migrate and seed the dev database</span><span class="say">Done: it's one command now, beside the checks in .nock/nock. And nock's first round is due, to fit it to this project; shall I run it after this?</span></div>
     </li>
   </ol>
   </div>
@@ -156,7 +156,7 @@ CLAUDE.md, .claude/settings.json, .claude/skills/ …</span><span class="say">no
           <p>The toolbox round comes due after 50 tool runs, or once a tool has failed 3 times. The next session you start opens with one line, and <code>.nock/nock status</code> says why.</p>
           <p>You start it, or you don't.</p>
         </div>
-        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — nock.toolbox; offer the human `/nock-reflect`, never start one unasked.</span><span class="you">/nock-reflect</span></div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — toolbox.improve; offer the human `/nock-toolbox-improve`, never start one unasked.</span><span class="you">/nock-toolbox</span></div>
       </li>
       <li class="step">
         <div class="text">
@@ -165,7 +165,7 @@ CLAUDE.md, .claude/settings.json, .claude/skills/ …</span><span class="say">no
           <p>Your agent prints the round's plan and starts one agent per part, in the background, so your session stays free.</p>
           <p>The toolbox agent reads the record of your sessions: what you asked for and had to correct, which commands were typed by hand again and again, which tools failed, which nobody called.</p>
         </div>
-        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="tool"><b>Bash</b>(.nock/nock reflect nock)</span><span class="res">round: nock
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="tool"><b>Bash</b>(.nock/nock reflect toolbox)</span><span class="res">round: toolbox
 do: dispatch 2 general-purpose subagents in one message, in the background, one per subround below …</span><span class="say">Two agents are at work in the background: one fits nock to the project, one improves the toolbox. I'll pass on each report as it ends.</span></div>
       </li>
       <li class="step">
@@ -212,7 +212,7 @@ do: dispatch 2 general-purpose subagents in one message, in the background, one 
           <p>Each part of the audit keeps its own count. The security part comes due when a dependency file changes, or once 300 lines changed in code that authenticates, authorizes, routes requests or handles uploads.</p>
           <p>You start it, or you don't. Here you run the whole audit: security, performance and tests.</p>
         </div>
-        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — audit.security; offer the human `/audit-security`, never start one unasked.</span><span class="you">/audit</span></div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — audit.security; offer the human `/nock-audit-security`, never start one unasked.</span><span class="you">/nock-audit</span></div>
       </li>
       <li class="step">
         <div class="text">
@@ -261,7 +261,7 @@ do: dispatch 3 general-purpose subagents in one message, in the background, one 
           <p>The API part of the fuzz round comes due when the API's schema changes, or once 300 lines of route code changed. The UI part, once 300 lines of the UI changed.</p>
           <p>You start it, or you don't.</p>
         </div>
-        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — fuzz.api; offer the human `/fuzz-api`, never start one unasked.</span><span class="you">/fuzz</span></div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — fuzz.api; offer the human `/nock-fuzz-api`, never start one unasked.</span><span class="you">/nock-fuzz</span></div>
       </li>
       <li class="step">
         <div class="text">
@@ -303,11 +303,11 @@ do: dispatch 2 general-purpose subagents in one message, in the background, one 
   <div class="rounds-all">
     <span class="label">Every round</span>
     <ul class="subrounds">
-      <li><strong>Toolbox · /nock-reflect</strong> <span>Fits nock to your project, keeps the memory every agent reads first, and turns the work your agents keep redoing into tools. It changes only <code>.nock/</code>.</span> <span class="due">Due at once after you install, then after 10 sessions, 50 tool runs, or a tool failing 3 times.</span></li>
-      <li><strong>Audit · /audit</strong> <span>Looks for what is slow, what is exposed and what the tests miss, a part each, and reports every finding with its evidence. It changes nothing.</span> <span class="due">Due once 1,500 lines of source changed (performance), 300 lines of security-sensitive code or a dependency (security), 500 lines of source and tests (tests).</span></li>
-      <li><strong>Fuzz · /fuzz</strong> <span>Runs the project on your machine, never production, and drives its API and its UI with odd input. It changes no code and reports each break.</span> <span class="due">Due when the API's schema changes, or once 300 lines of route code or of the UI changed.</span></li>
+      <li><strong>Toolbox · /nock-toolbox</strong> <span>Fits nock to your project, keeps the memory every agent reads first, and turns the work your agents keep redoing into tools. It changes only <code>.nock/</code>.</span> <span class="due">Due at once after you install, then after 10 sessions, 50 tool runs, or a tool failing 3 times.</span></li>
+      <li><strong>Audit · /nock-audit</strong> <span>Looks for what is slow, what is exposed and what the tests miss, a part each, and reports every finding with its evidence. It changes nothing.</span> <span class="due">Due once 1,500 lines of source changed (performance), 300 lines of security-sensitive code or a dependency (security), 500 lines of source and tests (tests).</span></li>
+      <li><strong>Fuzz · /nock-fuzz</strong> <span>Runs the project on your machine, never production, and drives its API and its UI with odd input. It changes no code and reports each break.</span> <span class="due">Due when the API's schema changes, or once 300 lines of route code or of the UI changed.</span></li>
     </ul>
-    <p>Each round is a skill your agent runs, and each part has its own (<code>/audit-security</code>, <code>/fuzz-api</code>). The first toolbox round turns off the rounds that don't fit your project.</p>
+    <p>Each round is a skill your agent runs, and each part has its own (<code>/nock-audit-security</code>, <code>/nock-fuzz-api</code>). The first toolbox round turns off the rounds that don't fit your project.</p>
   </div>
 </section>
 

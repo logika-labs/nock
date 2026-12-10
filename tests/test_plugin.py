@@ -169,13 +169,13 @@ def test_hooks_an_mcp_server_or_a_skill_naming_one_agent_are_found(tmp_path: Pat
     (plugin / "hooks").mkdir()
     (plugin / ".mcp.json").write_text("{}", encoding="utf-8")
     (plugin / "hooks.json").write_text("{}", encoding="utf-8")
-    skill = plugin / "skills" / "setup" / "SKILL.md"
+    skill = plugin / "skills" / "nock-setup" / "SKILL.md"
     skill.write_text(skill.read_text(encoding="utf-8") + "\nTell Claude.\n", encoding="utf-8")
     assert script().Plugin(plugin).problems() == [
         "hooks is in the plugin, which is skills only",
         "hooks.json is in the plugin, which is skills only",
         ".mcp.json is in the plugin, which is skills only",
-        "skills/setup/SKILL.md names Claude; a skill reads the same in every agent",
+        "skills/nock-setup/SKILL.md names Claude; a skill reads the same in every agent",
     ]
 
 
@@ -212,7 +212,7 @@ def test_the_zip_holds_the_plugin_alone_under_one_directory_the_same_each_time(
             "nock/README.md",
             "nock/assets/icon.png",
             "nock/assets/logo.png",
-            "nock/skills/setup/SKILL.md",
+            "nock/skills/nock-setup/SKILL.md",
         ]
 
 

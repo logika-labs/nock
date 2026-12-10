@@ -32,7 +32,7 @@ REPORT: dict[str, Any] = {
         "decisions edit": {"calls": 2, "failures": 1},
     },
     "toolbox": {"tools": 1, "checks": 2, "hooks": 0, "generators": 0, "load_failures": 0},
-    "rounds": {"nock": 1, "logika": 0},
+    "rounds": {"toolbox.fit": 1, "logika.instrument": 0},
 }
 # A copy of a few entries of LiteLLM's price table (nock's own tests'), so no test reaches the network.
 PRICES = Path(__file__).resolve().parents[2] / "tests" / "prices.json"
@@ -95,7 +95,7 @@ def test_the_report_nock_builds_is_kept_as_it_arrived(
         ({"metrics": {"sessions": float("inf")}}, "metrics.sessions"),
         ({"toolbox": {**REPORT["toolbox"], "tools": -1}}, "toolbox.tools"),
         ({"toolbox": {**REPORT["toolbox"], "tools": 1.5}}, "toolbox.tools"),
-        ({"rounds": {"nock": 10**12}}, "rounds.nock"),
+        ({"rounds": {"toolbox.fit": 10**12}}, "rounds.toolbox.fit"),
         ({"settings": {**REPORT["settings"], "consult": 1}}, "settings.consult"),
         ({"project": "/Users/someone/acme"}, "`project` is a random UUID"),
         ({"project": "6F1C2B9E-3D4A-4E5F-8A7B-1C2D3E4F5A6B"}, "`project` is a random UUID"),

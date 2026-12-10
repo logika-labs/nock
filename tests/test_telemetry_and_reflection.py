@@ -139,7 +139,7 @@ def test_a_session_start_says_only_the_rounds_due_and_its_end_reads_the_transcri
         "import nock\n\n@nock.command\ndef deploy(*, target: str = 'staging'):\n    '''Ship it. Carefully.'''\n",
     )
     start = HookRunner(project, {"session_id": "s2"}).handle("SessionStart")
-    line = "nock: due — nock.fit; offer the human `/nock-reflect`, never start one unasked."
+    line = "nock: due — toolbox.fit; offer the human `/nock-toolbox-fit`, never start one unasked."
     assert start == {
         "systemMessage": line,
         "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": line},
@@ -154,7 +154,7 @@ def test_a_session_start_says_only_the_rounds_due_and_its_end_reads_the_transcri
 
 
 def fit(project: Project) -> Subround:
-    (subround,) = named(project, "nock.fit")
+    (subround,) = named(project, "toolbox.fit")
     return subround
 
 
@@ -165,10 +165,10 @@ def subround(project: Project, name: str) -> Subround:
 
 def fit_ran(project: Project, finished: str = "2020-01-01T00:00:00Z") -> None:
     """A fit round on record, as if it had run when FINISHED says, at HEAD."""
-    folder = project.root / ".nock" / "shared" / "rounds" / "nock.fit" / "2020-01-01"
+    folder = project.root / ".nock" / "shared" / "rounds" / "toolbox.fit" / "2020-01-01"
     folder.mkdir(parents=True, exist_ok=True)
     record = {
-        "subround": "nock.fit",
+        "subround": "toolbox.fit",
         "summary": "set up",
         "changes": [],
         "run": "2020-01-01",
@@ -187,11 +187,11 @@ def configure_round(project: Project, name: str, text: str) -> None:
 
 def test_fit_is_due_first_and_the_others_by_their_measure_once_it_ran(project: Project) -> None:
     assert fit(project).due() == "it has never run here"
-    assert subround(project, "nock.toolbox").due() == ""
+    assert subround(project, "toolbox.improve").due() == ""
     start = HookRunner(project, {"session_id": "s9"}).handle("SessionStart")
-    assert start is not None and start["systemMessage"].startswith("nock: due — nock.fit;")
+    assert start is not None and start["systemMessage"].startswith("nock: due — toolbox.fit;")
     fit_ran(project)
-    configure_round(project, "nock.fit", "threshold = 4")
+    configure_round(project, "toolbox.fit", "threshold = 4")
     for index in range(3):
         transcript(project, f"s{index}", ["work"], [])
     Sessions(project).catch_up()
@@ -257,7 +257,7 @@ def test_the_material_starts_from_the_work_and_names_the_waste(project: Project)
     nock(project.root, "unusd")
     for _ in range(12):
         nock(project.root, "query", "calls", "--limit", "1")
-    started = subround(project, "nock.toolbox").start()
+    started = subround(project, "toolbox.improve").start()
     material = (project.root / started["material"]["process"]).read_text(encoding="utf-8")
     assert material.index("# What the human asked for") < material.index("# The toolbox")
     assert "- no — run the slow suite too" in material
@@ -280,7 +280,7 @@ def submit(project: Project, record: dict[str, object]) -> subprocess.CompletedP
 
 
 RECORD = {
-    "subround": "nock.fit",
+    "subround": "toolbox.fit",
     "summary": "Added nothing; calls is fine.",
     "changes": [
         {"kind": "other", "target": "calls", "why": "used twice", "expect": "calls stays under 1k"}
@@ -312,11 +312,11 @@ def test_a_round_is_submitted_with_its_report_its_summary_and_its_numbers(
     for _ in range(2):
         nock(project.root, "query", "calls", "--limit", "1")
     assert submit(project, RECORD).returncode == 42
-    plan = json.loads(nock(project.root, "reflect", "nock", "--json").stdout)
-    assert [entry["subround"] for entry in plan["subrounds"]] == ["nock.fit", "nock.toolbox"]
+    plan = json.loads(nock(project.root, "reflect", "toolbox", "--json").stdout)
+    assert [entry["subround"] for entry in plan["subrounds"]] == ["toolbox.fit", "toolbox.improve"]
     rounds = {
         name: json.loads(nock(project.root, "reflect", name, "--json").stdout)
-        for name in ("nock.toolbox", "nock.fit")
+        for name in ("toolbox.improve", "toolbox.fit")
     }
     material = {
         part: Path(path).read_text(encoding="utf-8")
@@ -327,13 +327,16 @@ def test_a_round_is_submitted_with_its_report_its_summary_and_its_numbers(
     assert "# The memory as it stands" in material["knowledge"]
     assert "Read first" in material["knowledge"]
     assert "these numbers are the baseline" in material["evidence"]
-    assert "`nock.toolbox` (on; " in material["catalogue"]
+    assert "`toolbox.improve` (on; " in material["catalogue"]
     assert "`logika.instrument` (cannot run here: not a Logika project" in material["catalogue"]
-    begun = rounds["nock.fit"]
-    assert begun["brief"] == ".nock/nock docs nock.fit"
-    assert nock(project.root, "docs", "nock.fit").stdout.startswith("# The nock.fit subround")
+    begun = rounds["toolbox.fit"]
+    assert begun["brief"] == ".nock/nock docs toolbox.fit"
+    assert nock(project.root, "docs", "toolbox.fit").stdout.startswith("# The toolbox.fit subround")
     (agent,) = begun["agents"]
-    assert agent["type"] == "nock-fit" and Path(agent["brief"]).parts[-2:] == ("agents", "fit.md")
+    assert agent["type"] == "nock-toolbox-fit" and Path(agent["brief"]).parts[-2:] == (
+        "agents",
+        "fit.md",
+    )
     assert agent["reads"] == [
         begun["material"][part] for part in ("evidence", "catalogue", "knowledge")
     ]
@@ -357,32 +360,32 @@ def test_a_round_is_submitted_with_its_report_its_summary_and_its_numbers(
     assert finished.returncode == 0, finished.stdout + finished.stderr
     assert git(project.root, "status", "--porcelain") == ""
     assert any(
-        subject.startswith(f"nock.fit run {begun['run']}")
+        subject.startswith(f"toolbox.fit run {begun['run']}")
         for subject in git(project.root, "log", "-4", "--format=%s").splitlines()
     )
     assert "report the subround to the session that ran it" in finished.stdout
     (round_,) = fit(project).runs.all()
-    assert round_["subround"] == "nock.fit" and round_["since"] is None
+    assert round_["subround"] == "toolbox.fit" and round_["since"] is None
     assert round_["changes"][0]["expect"] == "calls stays under 1k"
     assert round_["metrics"]["nock_calls"] >= 2 and round_["shared"] is None
-    record = project.root / ".nock" / "shared" / "rounds" / "nock.fit" / begun["run"]
+    record = project.root / ".nock" / "shared" / "rounds" / "toolbox.fit" / begun["run"]
     assert {path.name for path in record.iterdir()} == {"record.json"}
-    assert report.parent == project.local / "reflections" / "nock.fit" / begun["run"]
+    assert report.parent == project.local / "reflections" / "toolbox.fit" / begun["run"]
 
-    toolbox = rounds["nock.toolbox"]
+    toolbox = rounds["toolbox.improve"]
     (project.root / toolbox["write"][0]).write_text(
         "# The toolbox\n\nNothing changed.\n", encoding="utf-8"
     )
-    done = submit(project, {**RECORD, "subround": "nock.toolbox"})
+    done = submit(project, {**RECORD, "subround": "toolbox.improve"})
     assert done.returncode == 0, done.stdout + done.stderr
-    (kept,) = subround(project, "nock.toolbox").runs.all()
+    (kept,) = subround(project, "toolbox.improve").runs.all()
     assert kept["snapshot"]["query"]["calls"] == 2
 
     again = fit(project).start()
     assert again["run"] == f"{begun['run']}-2"
     evidence = Path(again["material"]["evidence"]).read_text(encoding="utf-8")
     assert f"| {begun['run']} | this window |" in evidence
-    process = Path(subround(project, "nock.toolbox").start()["material"]["process"]).read_text(
+    process = Path(subround(project, "toolbox.improve").start()["material"]["process"]).read_text(
         encoding="utf-8"
     )
     assert "# The last run" in process and "expected calls stays under 1k" in process
@@ -392,15 +395,15 @@ def test_a_second_start_picks_up_the_open_round_and_rewrites_nothing(
     project: Project, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s1")
-    first = json.loads(nock(project.root, "reflect", "nock.fit", "--json").stdout)
+    first = json.loads(nock(project.root, "reflect", "toolbox.fit", "--json").stdout)
     evidence = Path(first["material"]["evidence"])
     evidence.write_text("the material as the first start wrote it\n", encoding="utf-8")
-    kept = project.local / "reflections" / "nock.fit" / first["run"] / "run.json"
+    kept = project.local / "reflections" / "toolbox.fit" / first["run"] / "run.json"
     begun = json.loads(kept.read_text(encoding="utf-8"))
     for _ in range(3):
         nock(project.root, "query", "calls", "--limit", "1")
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s2")
-    second = json.loads(nock(project.root, "reflect", "nock.fit", "--json").stdout)
+    second = json.loads(nock(project.root, "reflect", "toolbox.fit", "--json").stdout)
     assert second["run"] == first["run"] and second["material"] == first["material"]
     assert f"the run {first['run']}, started {begun['started']}" in second["picked_up"]
     assert evidence.read_text(encoding="utf-8") == "the material as the first start wrote it\n"
@@ -480,21 +483,30 @@ def test_a_summary_is_vetted_and_shared_only_when_sent(
 
 def test_init_installs_the_skills(project: Project) -> None:
     skills = project.root / ".claude" / "skills"
-    lead = (skills / "nock-reflect" / "SKILL.md").read_text(encoding="utf-8")
-    assert lead.startswith("---\nname: nock-reflect\n")
-    assert lead.endswith("\n---\n\nRun `.nock/nock docs nock` and do what it says.\n")
-    assert {path.name for path in (skills / "nock-reflect").iterdir()} == {"SKILL.md"}
-    assert not (skills / "logika").exists(), "no logika.json here (tests/test_logika.py)"
+    for name, target in (
+        ("nock-toolbox", "toolbox"),
+        ("nock-toolbox-fit", "toolbox.fit"),
+        ("nock-toolbox-improve", "toolbox.improve"),
+        ("nock-audit", "audit"),
+        ("nock-audit-security", "audit.security"),
+        ("nock-fuzz-api", "fuzz.api"),
+    ):
+        lead = (skills / name / "SKILL.md").read_text(encoding="utf-8")
+        assert lead.startswith(f"---\nname: {name}\n")
+        assert lead.endswith(f"\n---\n\nRun `.nock/nock docs {target}` and do what it says.\n")
+        assert {path.name for path in (skills / name).iterdir()} == {"SKILL.md"}
+    assert all(path.name.startswith("nock-") for path in skills.iterdir())
+    assert not (skills / "logika-instrument").exists(), "no logika.json here (tests/test_logika.py)"
     agents = project.root / ".claude" / "agents"
     assert {path.name for path in agents.iterdir()} == {
-        "nock-toolbox.md", "nock-fit.md",
-        "audit-security.md", "audit-tests-package.md", "audit-tests-promises.md",
+        "nock-toolbox-improve.md", "nock-toolbox-fit.md",
+        "nock-audit-security.md", "nock-audit-tests-package.md", "nock-audit-tests-promises.md",
     }  # fmt: skip
-    toolbox = (agents / "nock-toolbox.md").read_text(encoding="utf-8")
-    assert toolbox.startswith("---\nname: nock-toolbox\n")
-    assert toolbox.endswith("Run `.nock/nock docs reflection.toolbox` and do what it says.\n")
+    toolbox = (agents / "nock-toolbox-improve.md").read_text(encoding="utf-8")
+    assert toolbox.startswith("---\nname: nock-toolbox-improve\n")
+    assert toolbox.endswith("Run `.nock/nock docs reflection.improve` and do what it says.\n")
     assert ".nock/nock docs --full tools tools.signature" in (
-        nock(project.root, "docs", "reflection.toolbox").stdout
+        nock(project.root, "docs", "reflection.improve").stdout
     )
     assert not (skills / "nock-triage").exists()
     work = (skills / "nock-work" / "SKILL.md").read_text(encoding="utf-8")
@@ -509,21 +521,35 @@ def test_init_installs_the_skills(project: Project) -> None:
     assert nock(project.root, "init").returncode == 0
 
 
-def test_init_removes_the_skills_and_subagents_of_an_earlier_nock_s_rounds(
+def test_init_removes_the_skills_and_subagents_no_round_has_any_more(
     project: Project,
 ) -> None:
-    old = [
-        ".claude/skills/nock-reflect-logika/SKILL.md",
-        ".claude/agents/nock-reflect-toolbox.md",
-        ".claude/agents/nock-logika-rules.md",
-    ]
-    for relative in old:
+    pointer = "---\nname: {}\ndescription: Earlier.\n---\n\nRun `.nock/nock docs {}` and do what it says.\n"
+    old = {
+        ".claude/skills/earlier/SKILL.md": pointer.format("earlier", "earlier"),
+        ".claude/agents/earlier-part.md": pointer.format("earlier-part", "reflection.earlier"),
+    }
+    own = {
+        ".claude/skills/ours/SKILL.md": "---\nname: ours\ndescription: Ours.\n---\n\nDo ours.\n",
+        ".claude/agents/ours.md": "---\nname: ours\n---\n\nRun `.nock/nock docs work`, then ours.\n",
+    }
+    for relative, text in (old | own).items():
         (project.root / relative).parent.mkdir(parents=True, exist_ok=True)
-        (project.root / relative).write_text("---\nname: old\n---\n", encoding="utf-8")
+        (project.root / relative).write_text(text, encoding="utf-8")
+    # A round turned off takes its skills and subagents with it.
+    configure_round(project, "audit.tests", "enabled = false")
     assert nock(project.root, "init").returncode == 0
     assert not any((project.root / relative).exists() for relative in old)
-    assert not (project.root / ".claude" / "skills" / "nock-reflect-logika").exists()
-    assert (project.root / ".claude" / "agents" / "nock-toolbox.md").is_file()
+    assert not (project.root / ".claude" / "skills" / "earlier").exists()
+    assert not (project.root / ".claude" / "skills" / "nock-audit-tests").exists()
+    assert not (project.root / ".claude" / "agents" / "nock-audit-tests-package.md").exists()
+    assert all(
+        (project.root / relative).read_text(encoding="utf-8") == text
+        for relative, text in own.items()
+    )
+    assert (project.root / ".claude" / "skills" / "nock-work" / "SKILL.md").is_file()
+    assert (project.root / ".claude" / "skills" / "nock-audit-security" / "SKILL.md").is_file()
+    assert (project.root / ".claude" / "agents" / "nock-toolbox-improve.md").is_file()
 
 
 def test_a_round_s_window_opens_at_its_moment_whatever_the_machine_s_time_zone(
@@ -555,10 +581,10 @@ def test_a_session_cannot_end_its_turn_with_the_round_it_started_open(
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s1")
     rounds = {
         name: json.loads(nock(project.root, "reflect", name, "--json").stdout)
-        for name in ("nock.fit", "nock.toolbox")
+        for name in ("toolbox.fit", "toolbox.improve")
     }
-    assert rounds["nock.fit"]["submit"].startswith(
-        '.nock/nock reflect --submit \'{"subround": "nock.fit"'
+    assert rounds["toolbox.fit"]["submit"].startswith(
+        '.nock/nock reflect --submit \'{"subround": "toolbox.fit"'
     )
     refused = stop("s1")
     assert refused is not None and refused["decision"] == "block"
@@ -566,7 +592,7 @@ def test_a_session_cannot_end_its_turn_with_the_round_it_started_open(
     for name, begun in rounds.items():
         assert f"the {name} run {begun['run']} is under way and not finished" in reason
     assert "write report.md" in reason and "write share.md" in reason
-    assert '`.nock/nock reflect --submit \'{"subround": "nock.fit", …}\'` records it' in reason
+    assert '`.nock/nock reflect --submit \'{"subround": "toolbox.fit", …}\'` records it' in reason
     assert stop("s1", active=True) is None
     assert stop("s2") is None
     for begun in rounds.values():
@@ -588,7 +614,7 @@ def test_the_stop_waits_with_a_round_s_lead_while_its_parts_run_in_the_backgroun
     project: Project, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s1")
-    assert nock(project.root, "reflect", "nock.fit").returncode == 0
+    assert nock(project.root, "reflect", "toolbox.fit").returncode == 0
     path = project.root / "s1.jsonl"
 
     def launched(agent: str) -> dict[str, object]:
@@ -629,7 +655,7 @@ def test_reflect_lists_the_subrounds_plans_a_round_and_starts_a_subround(
         row["subround"]: row for row in json.loads(nock(project.root, "reflect", "--json").stdout)
     }
     assert set(listed) == {
-        "nock.toolbox", "nock.fit", "logika.analytics",
+        "toolbox.improve", "toolbox.fit", "logika.analytics",
         "logika.instrument", "audit.performance", "audit.security", "audit.tests", "fuzz.api",
         "fuzz.ui",
     }  # fmt: skip
@@ -637,11 +663,11 @@ def test_reflect_lists_the_subrounds_plans_a_round_and_starts_a_subround(
     assert "not a Logika project" in listed["logika.instrument"]["unavailable"]
     assert listed["logika.instrument"]["skill"] == "/logika-instrument"
     assert listed["audit.performance"]["on"] and listed["audit.tests"]["unavailable"] is None
-    assert listed["nock.fit"]["on"] and listed["nock.fit"]["skill"] == "/nock-reflect"
-    assert listed["nock.fit"]["due"] == "it has never run here"
-    assert listed["nock.toolbox"]["due"] is None and listed["nock.toolbox"]["last"] is None
+    assert listed["toolbox.fit"]["on"] and listed["toolbox.fit"]["skill"] == "/nock-toolbox-fit"
+    assert listed["toolbox.fit"]["due"] == "it has never run here"
+    assert listed["toolbox.improve"]["due"] is None and listed["toolbox.improve"]["last"] is None
     assert listed["audit.tests"]["measure"]["threshold"] == 500
-    assert "task" not in listed["fuzz.ui"] and listed["fuzz.ui"]["skill"] == "/fuzz-ui"
+    assert "task" not in listed["fuzz.ui"] and listed["fuzz.ui"]["skill"] == "/nock-fuzz-ui"
     fuzz = json.loads(nock(project.root, "reflect", "fuzz.ui", "--json").stdout)
     assert fuzz["agents"] == [] and fuzz["brief"] == ".nock/nock docs fuzz.ui"
     assert Path(fuzz["material"]["earlier"]).read_text(encoding="utf-8") == "No earlier run.\n"
@@ -686,13 +712,13 @@ def test_a_project_s_own_subround_overrides_a_shipped_one_and_adds_its_own(
     (project.root / "README.md").write_text("# A project\n", encoding="utf-8")
     git(project.root, "add", "README.md")
     git(project.root, "commit", "-qm", "Say what the project is")
-    shipped = project.root / ".nock" / "rounds" / "nock" / "toolbox"
+    shipped = project.root / ".nock" / "rounds" / "toolbox" / "improve"
     shipped.mkdir(parents=True)
     (shipped / "round.toml").write_text(
         'title = "Our toolbox"\nsummary = "Ours."\n[lead]\nwrites = ["report.md"]\n',
         encoding="utf-8",
     )
-    assert subround(project, "nock.toolbox").title == "Our toolbox"
+    assert subround(project, "toolbox.improve").title == "Our toolbox"
     started = json.loads(nock(project.root, "reflect", "team.docs", "--json").stdout)
     assert started["brief"] == ".nock/nock docs team.docs"
     assert nock(project.root, "docs", "team.docs").stdout.startswith("# The docs round")
@@ -700,17 +726,17 @@ def test_a_project_s_own_subround_overrides_a_shipped_one_and_adds_its_own(
     assert "Say what the project is" in Path(started["material"]["recent"]).read_text(
         encoding="utf-8"
     )
-    assert started["agents"][0]["type"] == "team-docs"
+    assert started["agents"][0]["type"] == "nock-team-docs"
     assert nock(project.root, "init").returncode == 0
     skills = project.root / ".claude" / "skills"
     assert (
-        (skills / "team-docs" / "SKILL.md")
+        (skills / "nock-team-docs" / "SKILL.md")
         .read_text(encoding="utf-8")
         .endswith("Run `.nock/nock docs team.docs` and do what it says.\n")
     )
-    assert not (skills / "team").exists(), "one subround on: no skill for the round"
-    agent = (project.root / ".claude" / "agents" / "team-docs.md").read_text(encoding="utf-8")
-    assert agent.startswith("---\nname: team-docs\ndescription: Keeps the docs.\n")
+    assert not (skills / "nock-team").exists(), "one subround on: no skill for the round"
+    agent = (project.root / ".claude" / "agents" / "nock-team-docs.md").read_text(encoding="utf-8")
+    assert agent.startswith("---\nname: nock-team-docs\ndescription: Keeps the docs.\n")
     (project.root / started["write"][0]).write_text("# Docs\n\nTrue.\n", encoding="utf-8")
     (project.root / "README.md").write_text("# A project, documented\n", encoding="utf-8")
     record = {**RECORD, "subround": "team.docs"}

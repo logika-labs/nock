@@ -33,8 +33,11 @@ catches something. So nock makes it a round.
 
 In a project with a `logika.json` at its root and the `logika` CLI on PATH,
 nock has one more round, `logika`, with two subrounds, and `nock init`
-installs their skills: `/logika` runs both, each in its own agent,
-`/logika-instrument` and `/logika-analytics` one each.
+installs a skill for each: `/logika-instrument` and `/logika-analytics`.
+`/logika-instrument` is how a Logika project is instrumented, the first time
+as much as again: it sets the project up where it isn't yet (how doubts are
+settled, the components in `logika.json`, the enhancer where each process
+starts) before its run.
 
 - **`logika.instrument`** splits the code into areas, a subagent each. Each
   logs what its area does and writes its rules in one pass: for each
@@ -54,8 +57,8 @@ session start says so, in its one line; `nock status` always says.
 
 ## How a run goes
 
-1. **`nock reflect logika.instrument`**, the first step of its brief (`nock
-   docs logika.instrument`), starts a run and writes its
+1. **`nock reflect logika.instrument`**, once the project is set up, in its
+   brief (`nock docs logika.instrument`), starts a run and writes its
    material: the repository's `logika map` when it starts, each open item
    with the reason an earlier run left it with.
 2. **The lead splits the code** into areas, a component's directory or part
@@ -87,7 +90,7 @@ the lead alone writing `logika.json`.
 
 ## Why it is a round
 
-The same idea as nock's own round, applied to a different kind of tool. A rule
+The same idea as the toolbox round, applied to a different kind of tool. A rule
 in a ledger is code, not prose: it fires or it doesn't, and the next run can
 see which. A run reads what the code does and what production actually
 sends, writes down what must hold, and checks it against real traffic before
