@@ -224,7 +224,7 @@ def test_a_closed_site_is_the_coming_soon_page_and_the_legal_pages(tmp_path: Pat
     home = (staged / "index.html").read_text(encoding="utf-8")
     assert "<title>nock — coming soon</title>" in home
     assert '<h1 id="coming-soon-title">Coming soon</h1>' in home
-    assert "<p>A self-improving toolbox for coding agents.</p>" in home
+    assert "<p>A toolbox your coding agents build for themselves.</p>" in home
     assert '<meta property="og:title" content="nock — coming soon">' in home
     assert '<meta property="og:url" content="https://nock.dev/">' in home
     links = re.findall(r'href="(/[^"]*)"', home)

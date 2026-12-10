@@ -144,7 +144,7 @@ HOOKS_WHAT = {
     Harness.CODEX: "Codex hooks: the rounds due at a session's start, what a stop leaves open",
     Harness.CURSOR: "Cursor hooks: the rounds due at a session's start, what a stop leaves open",
     Harness.ANTIGRAVITY: (
-        "Antigravity hooks: the rounds due at a session's start, what a stop leaves open"
+        "Gemini hooks: the rounds due at a session's start, what a stop leaves open"
     ),
 }
 # The key nock's hooks sit under in Antigravity's hooks file, whose top-level
@@ -519,7 +519,7 @@ class Installer:
         self.put(
             AGENTS,
             with_section(text, primer_text),
-            "the primer, between nock's markers, for Codex, Cursor and Antigravity",
+            "the primer, between nock's markers, for Codex, Cursor and Gemini",
         )
 
     def wire(self, harness: Harness) -> None:

@@ -1,6 +1,6 @@
 # nock
 
-A self-improving toolbox for coding agents.
+A toolbox your coding agents build for themselves.
 
 Agents repeat themselves: the same five shell commands to find out why a test
 fails, the same throwaway script, the mistake you have already corrected

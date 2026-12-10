@@ -9,6 +9,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+from nock.project import Project
+from nock.status import Standing
+
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 
@@ -74,16 +77,15 @@ def test_the_site_is_one_page_beside_the_legal_pages_with_no_video_or_picture(
     assert shipped == {"og.jpg", "favicon-16.png", "favicon-32.png", "apple-touch-icon.png"}
 
 
-def test_the_rounds_are_tabs_reflection_first_then_one_per_round(tmp_path: Path) -> None:
+def test_the_rounds_are_three_example_rounds_in_four_steps_then_every_round(tmp_path: Path) -> None:
     home = built(tmp_path)["/"]
     rounds = home.split('id="rounds"')[1].split("</section>")[0]
+    assert rounds.index('class="rounds-head"') < rounds.index('role="tablist"')
     tabs = re.findall(r'data-tab="(\w+)" aria-selected="(\w+)">([^<]+)<', rounds)
     assert tabs == [
-        ("reflection", "true", "Reflection"),
-        ("logika", "false", "Logika"),
-        ("audit", "false", "Audit"),
-        ("fuzz", "false", "Fuzz"),
-        ("nock", "false", "nock"),
+        ("toolbox", "true", "A toolbox round"),
+        ("audit", "false", "An audit round"),
+        ("fuzz", "false", "A fuzz round"),
     ]
     panels = dict(
         re.findall(
@@ -93,21 +95,82 @@ def test_the_rounds_are_tabs_reflection_first_then_one_per_round(tmp_path: Path)
         )
     )
     assert list(panels) == [name for name, _, _ in tabs]
-    picker = rounds.split('role="tablist"')[1].split("</div>")[0]
-    assert picker.index('data-tab="reflection"') < picker.index('class="divider"')
-    assert picker.index('class="divider"') < picker.index('data-tab="logika"')
-    skills = {"logika": "logika", "audit": "audit", "fuzz": "fuzz", "nock": "nock-reflect"}
+    # Each example is the same four steps: due, the agents' work, the report, what follows.
+    # The subround nock says is due and its skill, the skill the owner runs, the plan it prints.
+    started = {
+        "toolbox": ("nock.toolbox", "nock-reflect", "nock-reflect", "nock"),
+        "audit": ("audit.security", "audit-security", "audit", "audit"),
+        "fuzz": ("fuzz.api", "fuzz-api", "fuzz", "fuzz"),
+    }
     for name, panel in panels.items():
-        assert "<h2>" in panel and "<p>" in panel, name
-        assert '<div class="terminal session"><span class="who">Claude Code</span>' in panel, name
-        if name != "reflection":
-            assert f'<span class="you">/{skills[name]}</span>' in panel, name
-            assert f'<span class="tool"><b>Bash</b>(.nock/nock reflect {name})</span>' in panel, (
-                name
-            )
-    assert "<h2>Logika's instrumentation runs as nock's logika round.</h2>" in panels["logika"]
-    for subround in ("instrument", "analytics"):
-        assert f"<strong>logika.{subround}</strong>" in panels["logika"]
+        labels = re.findall(r'<span class="label">(\d) · (\w+)</span>', panel)
+        assert labels == [("1", "Due"), ("2", "Work"), ("3", "Report"), ("4", "After")], name
+        assert panel.count('<li class="step">') == 4 and panel.count("<h3>") == 4, name
+        subround, skill, run, plan = started[name]
+        assert (
+            f'<span class="hook">nock: due — {subround}; offer the human `/{skill}`,'
+            " never start one unasked.</span>"
+            f'<span class="you">/{run}</span>'
+        ) in panel, name
+        assert f'<span class="tool"><b>Bash</b>(.nock/nock reflect {plan})</span>' in panel, name
+        assert '<div class="report">' in panel.split("3 · Report")[1].split("4 · After")[0], name
+        for example in re.findall(r'<span class="who">([^<]+)</span>', panel):
+            assert example.startswith("Example · "), (name, example)
+    every = rounds.split('class="rounds-all"')[1]
+    assert re.findall(r"<li><strong>(\w+) · /([a-z-]+)</strong>", every) == [
+        ("Toolbox", "nock-reflect"),
+        ("Audit", "audit"),
+        ("Fuzz", "fuzz"),
+    ]
+    assert every.count('<span class="due">Due ') == 3
+
+
+def test_the_due_line_the_page_shows_is_the_one_nock_says(project: Project) -> None:
+    home = (WEB / "home.html").read_text(encoding="utf-8")
+    shown = re.findall(
+        r'<span class="hook">nock: due — ([a-z.]+); [^<]*`(/[a-z-]+)`[^<]*</span>', home
+    )
+    assert len(shown) == 4
+    for subround, skill in shown:
+        line = Standing(project).line({subround: {"skill": skill}})
+        assert f'<span class="hook">{line}</span>' in home
+
+
+def test_the_idea_and_get_started_are_short_under_a_tldr_switch_and_full_without(
+    tmp_path: Path,
+) -> None:
+    home = built(tmp_path)["/"]
+    assert '<script src="/tldr.js" defer></script>' in home
+    for name in ("idea", "start"):
+        section = home.split(f'id="{name}"')[1].split("</section>")[0]
+        assert f'data-tldr-section="{name}"' in section and 'role="switch"' in section
+        assert section.index('<div class="brief">') < section.index('<div class="long">')
+    glance = home.split('<ul class="glance">')[1].split("</ul>")[0]
+    assert re.findall(r"<li><strong>([^<]+)</strong>", glance) == [
+        "One command.",
+        "A record.",
+        "A memory.",
+        "Rounds.",
+    ]
+    assert home.count("uvx nock init</code>") >= 2
+
+
+def test_the_close_repeats_the_heros_buttons_and_opens_a_floater_about_nock_report(
+    tmp_path: Path,
+) -> None:
+    home = built(tmp_path)["/"]
+    hero = home.split('class="hero-b"')[1].split("</section>")[0]
+    close = home.split('class="card close"')[1].split("</section>")[0]
+    buttons = re.compile(r'<a class="button[^>]*>[^<]*</a>')
+    assert buttons.findall(close) == buttons.findall(hero) != []
+    assert '<button type="button" class="ask" popovertarget="tell-us">tell us</button>' in close
+    floater = close.split('<div class="floater" id="tell-us" popover>')[1].split("</div>")[0]
+    assert ".nock/nock report" in floater and "unless you say so" in floater
+    assert 'popovertarget="tell-us" popovertargetaction="hide"' in floater
+    assert (
+        "MIT license. Standard-library Python 3.12, no dependencies, no account."
+        " For Claude Code, Codex, Cursor and Gemini."
+    ) in close
 
 
 def test_every_command_round_and_skill_the_page_names_is_nocks(tmp_path: Path) -> None:
@@ -121,8 +184,11 @@ def test_every_command_round_and_skill_the_page_names_is_nocks(tmp_path: Path) -
     ).stdout
     commands = set(re.findall(r"^  ([a-z]+) ", listed, re.M))
     assert {"check", "reflect", "status", "docs", "query", "report", "init"} <= commands
+    # Besides nock's own, a command the page itself defines as its example of a project's tool.
+    defined = set(re.findall(r"@nock\.command\([^)]*\)\s+def ([a-z_]+)\(", home))
+    assert defined == {"failures"}
     named = re.findall(r"\.nock/nock ([a-z]+)", home)
-    assert named and set(named) <= commands, set(named) - commands
+    assert named and set(named) <= commands | defined, set(named) - commands - defined
     rounds = ROOT / "src" / "nock" / "rounds"
     for name in re.findall(r"\.nock/nock reflect ([a-z.]+)", home):
         assert (rounds / name.replace(".", "/")).is_dir(), name
@@ -267,11 +333,13 @@ def test_every_page_is_previewed_by_its_own_title_description_and_address_with_t
 
 
 def test_nock_is_named_by_its_one_line_wherever_it_is_summed_up(tmp_path: Path) -> None:
-    tagline = "A self-improving toolbox for coding agents."
+    tagline = "A toolbox your coding agents build for themselves."
+    title = "nock: a toolbox your coding agents build for themselves"
     home = built(tmp_path)["/"]
-    assert f"<title>nock — {tagline}</title>" in home
-    assert f'<meta name="twitter:title" content="nock — {tagline}">' in home
+    assert f"<title>{title}</title>" in home
+    assert f'<meta name="twitter:title" content="{title}">' in home
     assert f'<meta name="description" content="{tagline} ' in home
+    assert f'<h1 id="hero-title">{tagline}</h1>' in home
     software = json.loads(
         re.findall(r'<script type="application/ld\+json">([^<]*)</script>', home)[1]
     )
