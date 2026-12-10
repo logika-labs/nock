@@ -1,7 +1,8 @@
-"""The plumbing every module shares: time, atomic files, file locks, JSON and slugs."""
+"""The plumbing every module shares: time, atomic files, file locks, JSON, slugs and globs."""
 
 from __future__ import annotations
 
+import functools
 import importlib.util
 import json
 import os
@@ -207,3 +208,38 @@ def terminal(stream: IO[str]) -> bool:
     mode = ctypes.c_ulong()
     handle = msvcrt.get_osfhandle(descriptor)
     return bool(ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)))
+
+
+def matches(path: str, globs: list[str]) -> bool:
+    """Whether the globs take in the path: the last that matches it decides,
+    and one starting with `!` leaves it out."""
+    taken = False
+    for glob in globs:
+        excluded = glob.startswith("!")
+        if compiled(glob.removeprefix("!")).fullmatch(path):
+            taken = not excluded
+    return taken
+
+
+@functools.cache
+def compiled(glob: str) -> re.Pattern[str]:
+    """`**` is any directories (`a/**/b` takes `a/b`), `*` and `?` stay
+    within one, the rest is literal."""
+    parts, index = [], 0
+    while index < len(glob):
+        if glob.startswith("**/", index):
+            parts.append("(?:.*/)?")
+            index += 3
+        elif glob.startswith("**", index):
+            parts.append(".*")
+            index += 2
+        elif glob[index] == "*":
+            parts.append("[^/]*")
+            index += 1
+        elif glob[index] == "?":
+            parts.append("[^/]")
+            index += 1
+        else:
+            parts.append(re.escape(glob[index]))
+            index += 1
+    return re.compile("".join(parts))

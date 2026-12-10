@@ -104,6 +104,12 @@ src/nock/
   # the rest of the toolbox
   checks.py          Checks: command checks and @check functions → one Verdict;
                      those the branch's changes can affect (`check`), or all (`--all`)
+  dependencies.py    a check's map of what each test file depends on: recorded by a whole
+                     run on the main branch's code or fetched from CI's artifacts, and the
+                     test files a branch's changes reach, chosen from it
+  record.py          the pytest plugin that records it (opens, listings, programs run,
+                     imports and code executed, per test file); pytest only, never nock
+  record.mjs         vitest's recorder, a setup file (node:fs reads and listings)
   schema.py          JSON Schema subset validation
   builtin.py         nock's own commands and checks, as tools
 
@@ -671,7 +677,18 @@ Notes:
   share a `chain` run one after another, in the order they are configured
   (they share a build lock or a cache). Calls take machine-wide slots
   (`checks.CONCURRENCY`, via file locks), so parallel sessions don't pile up
-  test suites. A check's
+  test suites. A check with `record` is narrowed on a branch by its map
+  (`dependencies.py`): the test files whose recorded dependencies a change
+  touches (named by its `paths` or not), those changed since the map's commit, and those it lacks; a whole
+  run on the main branch's unchanged code rewrites the map (merged with one
+  of the same commit, so a suite split over CI's jobs records in parts), and
+  a branch fetches CI's newer one with `gh` (`checks.map_workflow`). A
+  dependency is a path, `dir/**` for a directory listed, or a built
+  program's `sources`; what a module body or a cached function read is
+  every test's that reaches that module. The full gate is never narrowed,
+  and with no map to trust (none, older than `checks.map_age` days, another
+  lockfile's, a commit neither the branch nor main descends from) the check runs
+  whole. A check's
   verdict is 1 (the code is wrong) or 42 (the machine is not ready). The
   first look names the cause.
 - **The archive.** `.nock/tools/archive/` holds retired tools. It is not

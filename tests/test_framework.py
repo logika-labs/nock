@@ -319,3 +319,20 @@ def test_a_nock_call_made_while_another_runs_is_not_recorded(project: Project) -
     assert nock(project.root, "inner").returncode == 0
     calls = [row["tool"] for row in project.store.rows("SELECT tool FROM calls ORDER BY id")]
     assert calls == ["outer", "check", "run", "inner"]
+
+
+def test_after_two_dashes_a_rest_parameter_takes_all_and_a_positional_its_word(
+    project: Project,
+) -> None:
+    write_tool(
+        project,
+        "dashes",
+        "import nock\n\n"
+        "@nock.command(rest='extra')\ndef split(names: list[str] | None = None, extra: list[str] | None = None) -> str:\n"
+        "    '''Names, then the rest.'''\n    return f'{names} {extra}'\n\n"
+        "@nock.command\ndef host(host: str) -> str:\n    '''A host.'''\n    return host\n",
+    )
+    assert (
+        nock(project.root, "split", "a", "b", "--", "c", "-d").stdout == "['a', 'b'] ['c', '-d']\n"
+    )
+    assert nock(project.root, "host", "--", "-weird").stdout == "-weird\n"

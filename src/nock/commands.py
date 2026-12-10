@@ -482,6 +482,12 @@ class Group:
         target = getattr(namespace, DESTINATION)
         if isinstance(target, Group) and target.default:
             target = target.default
+        rest = target.rest if isinstance(target, Command) else None
+        if rest is not None and "--" in arguments:
+            # What follows `--` is the rest parameter's whole, never another positional's.
+            split = arguments.index("--")
+            namespace, extras = parser.parse_known_args(arguments[:split])
+            setattr(namespace, rest, arguments[split:])
         if extras:
             raise UsageError(self.unrecognized(target, extras))
         return target, namespace

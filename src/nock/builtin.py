@@ -51,10 +51,11 @@ EXAMPLE_DEADLINE = 300
 # --- working -------------------------------------------------------------------
 
 
-@command(name="check")
+@command(name="check", rest="arguments")
 def check_command(
     project: Project,
     names: list[str] | None = None,
+    arguments: list[str] | None = None,
     *,
     fix: Annotated[bool, Option(help="Run each command check's `fix` first.")] = False,
     all: Annotated[
@@ -64,9 +65,12 @@ def check_command(
 ) -> None:
     """Run the checks the branch's changes (since the main branch, committed or
     not) can affect, by each check's `paths`; `--all` runs every one, and
-    names run exactly those. Prints nothing when all pass. Exit 1: the code is
-    wrong. 42 (or 54/55): the machine is."""
-    verdict = Checks(project).run(names or None, fix=fix, changed=not all and not names)
+    names run exactly those; `check NAME -- ARGUMENTS` appends the arguments
+    to one command check's command. Prints nothing when all pass. Exit 1: the
+    code is wrong. 42 (or 54/55): the machine is."""
+    verdict = Checks(project).run(
+        names or None, fix=fix, changed=not all and not names, arguments=arguments or None
+    )
     if verdict.exit_code == ExitCode.SUCCESS:
         return
     problems = verdict.problems()
