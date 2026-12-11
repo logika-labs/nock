@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 
 from nock.hooks import HookRunner
+from nock.logika import Analytics, Ledger, Logika
 from nock.project import Project
 from nock.reflect import Reflection
 from nock.rounds import Subround, named
@@ -41,7 +42,18 @@ LEDGER: dict[str, Any] = {
     ],
     "rules": [{"on": "checkout.order_id", "expect": ["refund.order_id"], "within": "7d"}],
     "invariants": [],
-    "map": {"components": [{"name": "shop", "paths": ["src"], "instrumented": True}]},
+    "components": [
+        {
+            "name": "shop",
+            "paths": ["src/"],
+            "languages": ["python"],
+            "init": ["src/shop.py"],
+            "instrumented": True,
+            "conventions": {"helpers": ["traced"]},
+        },
+        {"name": "worker", "paths": ["worker/"], "languages": ["go"]},
+    ],
+    "config": {"questions": "decide"},
 }
 RECORD = {
     "subround": "logika.instrument",
@@ -201,9 +213,25 @@ def test_the_round_s_plan_is_an_agent_per_subround_and_starts_none(logika: Proje
     analytics = Path(started["material"]["analytics"]).read_text(encoding="utf-8")
     assert "3 events, 3 params (0 identities, 0 dimensions), 0 funnels" in analytics
     assert "order_id,str,-,-,-,checkout refund" in analytics
-    assert "shop,src,,yes,1," in analytics
+    assert "shop,src/,python,yes,1" in analytics
+    assert "worker,worker/,go,no,0" in analytics
     assert "Instrument the shop" in analytics
     assert "This is the first run." in analytics
+
+
+def test_the_ledger_s_counts_read_the_components_where_logika_json_keeps_them(
+    logika: Project,
+) -> None:
+    """`components` is a top-level section of `logika.json`, beside the ledger's own keys."""
+    counts = Ledger(logika).counts(LEDGER)
+    assert (counts["components"], counts["instrumented"]) == (2, 1)
+    started = start(logika, "logika.analytics")
+    analytics = Path(started["material"]["analytics"]).read_text(encoding="utf-8")
+    assert "component,paths,languages,instrumented,commits_since" in analytics
+    bare = {key: value for key, value in LEDGER.items() if key != "components"}
+    assert Analytics(Logika(logika), bare, None).components() == (
+        "# Components\n\n`logika.json` names none: the whole repository is one component."
+    )
 
 
 def test_the_analytics_part_reads_what_is_measured(logika: Project) -> None:
