@@ -34,9 +34,31 @@ from memory tend to be refused, so read them rather than recall them.
    why it can't go wrong there; don't stop at the first that fits. The
    places missed most are refusals and empty answers, figures and lists a
    page or response shows, and values dropped before logging: look for them
-   on purpose. Consider everything in scope: the map's items are where it
-   measures you, not the whole of the work. Keep every existing event and
-   param.
+   on purpose. Three more, each on purpose:
+   - **What a decision looked at, not only what it decided.** Where the code
+     looks something up and decides on what it found (a rule for a route,
+     an account for an identity, the rows a change applies to), log what
+     was searched and considered beside the result: the audience
+     searched, the fields tried, whether a candidate the caller qualifies
+     for existed (`logika docs decisions`). A pure helper doing the lookup
+     needs no event when its callers log its inputs.
+   - **What remains, counted apart.** After a cascade, bulk or destructive
+     change, count what is left with a query of your own, never the one
+     the change ran, and log it beside the change's counts; the rule holds
+     it at zero. A change judged by its own counts agrees with its own
+     query's mistake.
+   - **Every error answer.** Each path that returns an error to its caller
+     is logged: failed with its reason, or, for the client's own mistake
+     only, a refusal outcome with the values judged. A validation or
+     permission refusal that wraps a lower error (a library's, a
+     dependency's, a lookup's) is failed with that error, whatever status
+     it answers with. Follow each error answer back through the shared
+     checks it passes (a create also runs the rule check, which may return
+     the field's error): the path a request takes, not only the one the
+     error's own code sits on.
+
+   Consider everything in scope: the map's items are where it measures
+   you, not the whole of the work. Keep every existing event and param.
 4. **Against real captures**, where there are any: `logika query sql`
    (`logika docs query`) confirms each rule's fields are filled and counts
    the rows that break it; settle those as `logika docs fix.issues` says
@@ -45,15 +67,26 @@ from memory tend to be refused, so read them rather than recall them.
    item in scope (the material's open items in your area) is closed, or left
    with a one-line reason that holds (`logika docs map`, Using It), which
    you bring back, the item exactly as the material names it (`silent
-   <file> <function>`, the file from the repository's root; `verdicts
-   <event>`; `unread <event>`). The map keeps no reasons: it lists every
+   <file> <function>` and `decisions <file> <function>`, the file from the
+   repository's root; `verdicts <event>`; `unread <event>`). The map keeps no reasons: it lists every
    open item each time, so read it against your list.
-6. **Check:** `logika check` passes. Then the noise check over your area:
-   `logika test "<the command running its tests>"`, then `logika replay
-   '{"on": "capture"}'`. Each event and outcome you declared shows in the
-   capture, or no test reaches it; one a test reaches that doesn't show is
-   an exit left unlogged. Fix what fires on normal behaviour; keep what
-   guards a stated promise.
+6. **Check:** `logika check` passes.
+7. **Verify with a real run.** Run what exercises your area under `logika
+   test` (`logika docs test`): its tests (`logika test "<the command
+   running them>"`), and the project's demo or example traffic too when it
+   has one that reaches your area (a script, a `make` target, a compose
+   file, a seed; never a command that sends or charges anything real).
+   Then revisit, one by one, and fix or give a reason:
+   - each event `never seen` on a path the run took: an exit left
+     unlogged, or an event on a path the request never takes (it logs where
+     the error is made, not where it is answered);
+   - each trace `answered an error with no span failed`: a refusal of the
+     client's own input keeps its outcome and reason; any other (our own
+     limit, a lower error wrapped into a refusal) is failed;
+   - each `logika map` item in the code the run went through.
+   Run again after the fixes. Then the noise check: `logika replay '{"on":
+   "capture"}'`. Fix what fires on normal behaviour; keep what guards a
+   stated promise.
 
 ## What you bring back
 
@@ -61,7 +94,9 @@ One line each, most important first (money, stock, access, shared state):
 each rule you added, with the event it reads and the question it answers;
 each event and param you added; each item left open, with its reason.
 Then, one line per event, the questions you answered with a reason rather
-than a rule, and the reason. Then the rules that relate your events to
+than a rule, and the reason. Then the run you verified with (its command,
+spans, what it showed never seen and answered without a failure, and what
+you did about each). Then the rules that relate your events to
 another area's, which the lead writes, and every judgment call you made on
 what was in doubt, with the answer you took and the alternative. You commit
 nothing: the lead submits the run and commits.

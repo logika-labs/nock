@@ -44,28 +44,39 @@ briefs, the files to write and the submit.
    entries, reading the file again right before each edit; that the params
    are shared by every area, so it reads the ledger's `params` before naming
    one, reuses one that means the same, and names a new one by what it is
-   about (`oauth2_token_type`, not `token_type`); and that it decides what is
-   in doubt, taking the answer it recommends, and lists each call. If a part
-   fails, say so in the report rather than doing its area yourself.
+   about (`oauth2_token_type`, not `token_type`); that it decides what is in
+   doubt, taking the answer it recommends, and lists each call; and the
+   command running its area's tests, with the project's demo when there is
+   one, for its own real run. If a part fails, say so in the report rather
+   than doing its area yourself.
 6. **As a whole.** Write the rules the parts brought back that relate one
    area's events to another's. Reconcile the params: one name, one meaning,
    across the areas (two parts naming different things alike, or one thing
    differently). `logika check` passes. `logika map` again: an area that
    left items in scope open without a reason in its report goes back to its
-   part, or to a new one, once. Then the noise check, once, over the whole
-   (`logika docs replay`): `logika test "<command>"` over the tests and
-   what traffic you can run, then `logika replay '{"on": "capture"}'`.
-   Settle what it fires on as `logika docs fix.issues` says (Real Bug Or
-   Noise): what fires on normal behaviour is fixed; where the docs or copy
-   state the promise it breaks, the rule stands and what it fires on is a
-   known issue.
-7. **Write `report.md`** for the owner: the rules added, each with the
+   part, or to a new one, once.
+7. **Verify with a real run, over the whole.** Run the project's demo if it
+   has one (a script, a `make` target, a compose file, a seed: what drives
+   the product as its users do; never one that sends or charges anything
+   real), else its tests and what traffic you can run, under `logika test
+   "<command>"` (`logika docs test`). Revisit what it shows: each event
+   `never seen` on a path the run took; each trace `answered an error with
+   no span failed` (a refusal of the client's own input keeps its reason;
+   any other is failed); each `logika map` item in the code the run went
+   through. Send each to the part whose area holds it (or to a new one),
+   once, with what the run showed; then run it again. Then the noise check
+   (`logika docs replay`): `logika replay '{"on": "capture"}'` on that
+   capture, and on one of the tests. Settle what it fires on as `logika
+   docs fix.issues` says (Real Bug Or Noise): what fires on normal
+   behaviour is fixed; where the docs or copy state the promise it breaks,
+   the rule stands and what it fires on is a known issue.
+8. **Write `report.md`** for the owner: the rules added, each with the
    event it reads; the events and params added; the items left open, each
    with its one-line reason; every judgment call you and the parts made on
    what was in doubt, each with the answer taken and the alternative, for the
-   owner to review; what the noise check fired on and what you did; the
-   known issues.
-8. **Submit** once, from what the parts reported: a change per rule and
+   owner to review; the run you verified with and what it showed; what the
+   noise check fired on and what you did; the known issues.
+9. **Submit** once, from what the parts reported: a change per rule and
    per event instrumented, each with its `kind`, `target` (the event or
    rule), `why` (what in the code or the docs called for it) and `expect`
    (what it fires on, or what now shows). Kinds: validate, path, timeout,
@@ -75,7 +86,7 @@ briefs, the files to write and the submit.
    which the next run starts from. Before it, mark each component the parts
    covered `instrumented`, and commit the code they changed, saying what it
    now logs, so the trailer's commit comes after it.
-9. **Report** the subround in your final message: what is now covered, what
+10. **Report** the subround in your final message: what is now covered, what
    was left open and why, the judgment calls made, and where `report.md`
    is. Then what is the owner's to do: review those calls; merge the branch
    holding the instrumentation into the default branch (name both) unless
