@@ -1,5 +1,5 @@
 <!-- nock.dev, the one page: the hero, the idea and getting started, each short under its TL;DR switch
-     and in full without it, and the rounds as three example rounds, step by step. build.py sets it in
+     and in full without it, and the rounds as four example rounds, step by step. build.py sets it in
      layout.html, filling in GitHub's address and Logika's, each Logika link tagged with its place. Its
      code examples are Claude Code sessions: you (.you), Claude's words (.say), its tool calls (.tool) and
      their results (.res); a round's report is a .report. Every one is marked as an example. -->
@@ -22,6 +22,7 @@
         <a class="button" href="{{ github }}">GitHub</a>
       </div>
     </div>
+    <span class="label">Free, local and open-source</span>
   </div>
 </section>
 
@@ -137,13 +138,14 @@ CLAUDE.md, .claude/settings.json, .claude/skills/ …</span><span class="say">no
     <span class="label">Rounds</span>
     <h2 id="rounds-title">A round is a job your agent runs once enough has changed.</h2>
     <p>nock counts while you work: lines changed, sessions run, a tool failing. When a count passes its mark, your next session says so in one line. You say go, each part of the round runs in an agent of its own, and you get a report. Nothing starts unasked.</p>
-    <p>Here are three rounds from start to finish: one that builds, and two that only report.</p>
+    <p>Here are four rounds from start to finish: one that builds the toolbox, two that only report, and one that instruments a Logika project.</p>
   </div>
   <div class="round-picker">
     <div class="tablist" role="tablist" aria-label="Example rounds" data-tabs-for="rounds">
       <button type="button" role="tab" data-tab="toolbox" aria-selected="true">A toolbox round</button>
       <button type="button" role="tab" data-tab="audit" aria-selected="false">An audit round</button>
       <button type="button" role="tab" data-tab="fuzz" aria-selected="false">A fuzz round</button>
+      <button type="button" role="tab" data-tab="logika" aria-selected="false">A Logika round</button>
     </div>
   </div>
 
@@ -300,14 +302,80 @@ do: dispatch 2 general-purpose subagents in one message, in the background, one 
     </ol>
   </div>
 
+  <div class="round" data-panel="logika" data-panel-for="rounds" id="logika" role="tabpanel">
+    <ol class="steps">
+      <li class="step">
+        <div class="text">
+          <span class="label">1 · Due</span>
+          <h3>nock says a round is due</h3>
+          <p>In a <a href="{{ logika:rounds-logika }}">Logika</a> project (a <code>logika.json</code> at the root, the <code>logika</code> CLI on the path), nock has one more round: it writes the rules that catch bugs. Its instrument part comes due once <code>logika map</code>'s open items grew by 5: events no rule reads, events that log only what the code decided, lookups that log nothing of what they looked for.</p>
+          <p>You start it, or you don't. The same skill instruments a project the first time.</p>
+        </div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — logika.instrument; offer the human `/logika-instrument`, never start one unasked.</span><span class="you">/logika-instrument</span></div>
+      </li>
+      <li class="step">
+        <div class="text">
+          <span class="label">2 · Work</span>
+          <h3>An agent per area, until the map closes</h3>
+          <p>Your agent starts the run from <code>logika map</code>: the whole repository the first time, after that only what changed since the last run. It splits the code into areas and starts one agent per area, in the background.</p>
+          <p>Each agent logs what its area does and writes the rules that judge it, until the map leaves each item closed or with its reason. Then it runs the area's tests, or the project's demo, under <code>logika test</code> and goes back to each event never seen on a path the run took, and each error answered with no span failed.</p>
+        </div>
+        <div class="terminal session"><span class="who">Example · Claude Code</span><span class="tool"><b>Bash</b>(.nock/nock reflect logika.instrument)</span><span class="res">subround: logika.instrument
+run: 2026-12-13 …</span><span class="tool"><b>Bash</b>(logika map)</span><span class="res">.: 214 files, 61 events, 23 open
+api/: 34 events, 9 open
+billing/: 12 events, 8 open
+web/: 15 events, 6 open
+
+To look at
+  …
+  billing/    logika map billing
+    refund (sends) in refunds.py logs nothing    logika docs instrument
+  …</span><span class="say">Three agents are at work in the background, one each on api/, billing/ and web/, with 23 items open between them. Each verifies its area with a real run before it reports.</span></div>
+      </li>
+      <li class="step">
+        <div class="text">
+          <span class="label">3 · Report</span>
+          <h3>You get the rules, and what was left open</h3>
+          <p>The lead writes the rules that relate one area's events to another's, runs the whole project under <code>logika test</code>, and replays the capture to see what the new rules fire on: what fires on normal behavior is fixed. The report lists each rule with the event it reads, each item left open with its reason, and every call the agents made on their own, for you to review.</p>
+        </div>
+        <div class="report">
+          <span class="who">Example · the Logika round's report</span>
+          <ul>
+            <li><span class="chip">rule</span> <strong>A refund never exceeds what was paid.</strong> <code>refund_issued</code> logged only that a refund went out. It carries the amount paid now, and a rule holds the refund to it (<code>billing/refunds.py</code>).</li>
+            <li><span class="chip">decision</span> <strong>Sign-in logs what it looked for.</strong> <code>user_login</code> said only whether it let someone in. It carries the field it matched on and whether an account existed now, so a rule re-derives the verdict (<code>api/auth.py</code>).</li>
+            <li><span class="chip">error</span> <strong>A webhook that timed out is failed, not refused.</strong> The real run showed 3 traces answering 400 with no span failed: a library's timeout wrapped into a refusal (<code>api/webhooks.py</code>).</li>
+            <li><span class="chip">open</span> <strong><code>format_invoice</code> logs nothing, on purpose.</strong> It only formats; its callers log what it is given.</li>
+          </ul>
+          <p class="needs"><strong>Needs you:</strong> review the 4 calls the agents made, and run <code>logika sync</code> so production is judged by the new rules.</p>
+        </div>
+      </li>
+      <li class="step">
+        <div class="text">
+          <span class="label">4 · After</span>
+          <h3>The next round checks this one</h3>
+          <p>From then on Logika judges production by the rules, and what breaks one goes into a queue your agent works through. The run's commit ends in a <code>Logika-Instrument:</code> trailer, and the next run starts from it: first the last run's rules that fired on normal behavior, fixed or taken out, then only what changed since.</p>
+        </div>
+        <div class="report">
+          <span class="who">Example · the next Logika round, what it found first</span>
+          <ul>
+            <li><span class="chip held">held</span> <strong>A refund never exceeds what was paid.</strong> Quiet for 3 weeks, then it caught a refund paid twice, which your agent fixed from the queue.</li>
+            <li><span class="chip">noise</span> <strong>Checkout finishing within 2 s.</strong> It fired on slow card networks, which is normal: the timeout is 10 s now, from what production shows.</li>
+            <li><span class="chip held">held</span> <strong>Sign-in re-derives its verdict.</strong> 0 firings in 4,100 sign-ins.</li>
+          </ul>
+        </div>
+      </li>
+    </ol>
+  </div>
+
   <div class="rounds-all">
     <span class="label">Every round</span>
     <ul class="subrounds">
       <li><strong>Toolbox · /nock-toolbox</strong> <span>Fits nock to your project, keeps the memory every agent reads first, and turns the work your agents keep redoing into tools. It changes only <code>.nock/</code>.</span> <span class="due">Due at once after you install, then after 10 sessions, 50 tool runs, or a tool failing 3 times.</span></li>
       <li><strong>Audit · /nock-audit</strong> <span>Looks for what is slow, what is exposed and what the tests miss, a part each, and reports every finding with its evidence. It changes nothing.</span> <span class="due">Due once 1,500 lines of source changed (performance), 300 lines of security-sensitive code or a dependency (security), 500 lines of source and tests (tests).</span></li>
       <li><strong>Fuzz · /nock-fuzz</strong> <span>Runs the project on your machine, never production, and drives its API and its UI with odd input. It changes no code and reports each break.</span> <span class="due">Due when the API's schema changes, or once 300 lines of route code or of the UI changed.</span></li>
+      <li><strong>Logika · /logika-instrument</strong> <span>In a Logika project, instruments the code area by area and writes the rules that catch bugs, until <code>logika map</code> closes. <code>/logika-analytics</code> declares what is worth measuring.</span> <span class="due">Due once <code>logika map</code>'s open items grew by 5 (instrument), or 5 events were added to the ledger (analytics).</span></li>
     </ul>
-    <p>Each round is a skill your agent runs, and each part has its own (<code>/nock-audit-security</code>, <code>/nock-fuzz-api</code>). The first toolbox round turns off the rounds that don't fit your project.</p>
+    <p>Each round is a skill your agent runs, and each part has its own (<code>/nock-audit-security</code>, <code>/nock-fuzz-api</code>); the Logika round's parts are Logika's own skills. The first toolbox round turns off the rounds that don't fit your project.</p>
   </div>
 </section>
 

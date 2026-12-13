@@ -78,7 +78,7 @@ def test_the_site_is_one_page_beside_the_legal_pages_with_no_video_or_picture(
     assert shipped == {"og.jpg", "favicon-16.png", "favicon-32.png", "apple-touch-icon.png"}
 
 
-def test_the_rounds_are_three_example_rounds_in_four_steps_then_every_round(tmp_path: Path) -> None:
+def test_the_rounds_are_four_example_rounds_in_four_steps_then_every_round(tmp_path: Path) -> None:
     home = built(tmp_path)["/"]
     rounds = home.split('id="rounds"')[1].split("</section>")[0]
     assert rounds.index('class="rounds-head"') < rounds.index('role="tablist"')
@@ -87,6 +87,7 @@ def test_the_rounds_are_three_example_rounds_in_four_steps_then_every_round(tmp_
         ("toolbox", "true", "A toolbox round"),
         ("audit", "false", "An audit round"),
         ("fuzz", "false", "A fuzz round"),
+        ("logika", "false", "A Logika round"),
     ]
     panels = dict(
         re.findall(
@@ -102,6 +103,13 @@ def test_the_rounds_are_three_example_rounds_in_four_steps_then_every_round(tmp_
         "toolbox": ("toolbox.improve", "nock-toolbox-improve", "nock-toolbox", "toolbox"),
         "audit": ("audit.security", "nock-audit-security", "nock-audit", "audit"),
         "fuzz": ("fuzz.api", "nock-fuzz-api", "nock-fuzz", "fuzz"),
+        # The logika round has no skill of its own: its parts are Logika's entry points.
+        "logika": (
+            "logika.instrument",
+            "logika-instrument",
+            "logika-instrument",
+            "logika.instrument",
+        ),
     }
     for name, panel in panels.items():
         labels = re.findall(r'<span class="label">(\d) · (\w+)</span>', panel)
@@ -122,8 +130,9 @@ def test_the_rounds_are_three_example_rounds_in_four_steps_then_every_round(tmp_
         ("Toolbox", "nock-toolbox"),
         ("Audit", "nock-audit"),
         ("Fuzz", "nock-fuzz"),
+        ("Logika", "logika-instrument"),
     ]
-    assert every.count('<span class="due">Due ') == 3
+    assert every.count('<span class="due">Due ') == 4
 
 
 def test_the_due_line_the_page_shows_is_the_one_nock_says(project: Project) -> None:
@@ -131,7 +140,7 @@ def test_the_due_line_the_page_shows_is_the_one_nock_says(project: Project) -> N
     shown = re.findall(
         r'<span class="hook">nock: due — ([a-z.]+); [^<]*`(/[a-z-]+)`[^<]*</span>', home
     )
-    assert len(shown) == 4
+    assert len(shown) == 5
     for subround, skill in shown:
         line = Standing(project).line({subround: {"skill": skill}})
         assert f'<span class="hook">{line}</span>' in home

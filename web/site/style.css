@@ -399,7 +399,8 @@ footer .maker { flex-basis: 100%; margin: 0; }
 .rounds .round { width: 100%; padding: 0 32px 12px; }
 .rounds .round .step:first-child { border-top: 0; }
 .rounds-all { border-top: 1px solid var(--border); background: var(--wash); }
-.rounds-all .subrounds { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; }
+/* Two a row: the four rounds make two even rows. */
+.rounds-all .subrounds { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
 .rounds-all p { font-size: 14px; }
 .subrounds .due { font-size: 13px; }
 /* A round's report: paper on the foil pair, as the legal pages' summary is; each line led by its
@@ -487,7 +488,8 @@ footer .maker { flex-basis: 100%; margin: 0; }
   .rounds .round { padding: 0 18px 8px; }
   .glance { grid-template-columns: minmax(0, 1fr); }
   .round-picker { padding: 0 18px 6px; }
-  .tablist { gap: 0; padding: 3px; }
+  /* Four tabs don't fit a phone's row: two rows of two, so none hides off the edge. */
+  .tablist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: 20px; }
   .tablist [role="tab"] { padding: 6px 9px; font-size: 13px; }
   .tablist .divider { margin: 6px 3px; }
 }
