@@ -30,8 +30,11 @@ LEDGER = "logika.json"
 PROGRAM = "logika"
 SECTION_ROWS = 40
 # What `logika map` leaves open, by kind: functions that log nothing, events whose
-# params are all verdicts, events no rule reads.
-OPEN = ("silent", "verdicts", "unread")
+# params are all verdicts, functions deciding on a lookup without logging what it
+# looked for, events no rule reads.
+OPEN = ("silent", "verdicts", "decisions", "unread")
+# The kinds the map lists by file and function; the others it lists by event.
+BY_FUNCTION = ("silent", "decisions")
 # The ledger's sections that judge events: an event whose entries there changed
 # is looked at again.
 JUDGING = ("rules", "invariants", "rates")
@@ -363,19 +366,20 @@ class Map:
 
 def items(found: dict[str, Any]) -> list[str]:
     """Each open item as the material names it: `silent <file>
-    <function>`, the file from the repository root; `verdicts <event>`;
-    `unread <event>`."""
+    <function>` and `decisions <file> <function>`, the file from the
+    repository root; `verdicts <event>`; `unread <event>`."""
     base = str(found.get("path") or ".")
     opened = found.get("open")
     if not isinstance(opened, dict):
         return []
     listed: list[str] = []
-    for entry in opened.get("silent") or []:
-        if isinstance(entry, dict):
-            file = posixpath.normpath(posixpath.join(base, str(entry.get("file"))))
-            listed += [f"silent {file} {function}" for function in entry.get("functions") or []]
-    for kind in OPEN[1:]:
-        listed += [f"{kind} {event}" for event in opened.get(kind) or []]
+    for kind in OPEN:
+        for entry in opened.get(kind) or []:
+            if kind not in BY_FUNCTION:
+                listed.append(f"{kind} {entry}")
+            elif isinstance(entry, dict):
+                file = posixpath.normpath(posixpath.join(base, str(entry.get("file"))))
+                listed += [f"{kind} {file} {function}" for function in entry.get("functions") or []]
     return listed
 
 
@@ -482,17 +486,19 @@ class Since:
 
     def scoped(self, found: dict[str, Any]) -> set[str]:
         """The open items in what changed, as `items` names them: the silent
-        functions the diff touched, and the events logged in a function or line
-        it touched or declared or judged differently."""
+        and deciding functions the diff touched, and the events logged in a
+        function or line it touched or declared or judged differently."""
         base = str(found.get("path") or ".")
-        wanted = {f"{kind} {event}" for event in self.events for kind in OPEN[1:]}
+        by_event = [kind for kind in OPEN if kind not in BY_FUNCTION]
+        wanted = {f"{kind} {event}" for event in self.events for kind in by_event}
         for entry in found.get("breakdown") or []:
             if not isinstance(entry, dict):
                 continue
             file = posixpath.normpath(posixpath.join(base, str(entry.get("file"))))
-            for function in entry.get("silent") or []:
-                if self.touches(file, function.get("line"), function.get("end")):
-                    wanted.add(f"silent {file} {function.get('name')}")
+            for kind in BY_FUNCTION:
+                for function in entry.get(kind) or []:
+                    if self.touches(file, function.get("line"), function.get("end")):
+                        wanted.add(f"{kind} {file} {function.get('name')}")
             logged = [
                 (log, function.get("line"), function.get("end"))
                 for function in entry.get("functions") or []
@@ -500,7 +506,7 @@ class Since:
             ] + [(log, log.get("line"), log.get("line")) for log in entry.get("top") or []]
             for log, first, last in logged:
                 if self.touches(file, first, last):
-                    wanted |= {f"{kind} {log.get('event')}" for kind in OPEN[1:]}
+                    wanted |= {f"{kind} {log.get('event')}" for kind in by_event}
         return wanted
 
 
