@@ -197,7 +197,7 @@ def test_every_command_round_and_skill_the_page_names_is_nocks(tmp_path: Path) -
     rounds = ROOT / "src" / "nock" / "rounds"
     for name in re.findall(r"\.nock/nock reflect ([a-z.]+)", home):
         assert (rounds / name.replace(".", "/")).is_dir(), name
-    skills = {"nock-work"} | {
+    skills = {
         each
         for path in rounds.glob("*/*")
         for each in (skill_of(path.parent.name), skill_of(path.parent.name, path.name))

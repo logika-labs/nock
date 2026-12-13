@@ -512,15 +512,7 @@ def test_init_installs_the_skills(project: Project) -> None:
         nock(project.root, "docs", "reflection.improve").stdout
     )
     assert not (skills / "nock-triage").exists()
-    work = (skills / "nock-work" / "SKILL.md").read_text(encoding="utf-8")
-    assert work.endswith("\n---\n\nRun `.nock/nock docs work` and do what it says.\n")
-    assert not (project.root / ".agents").exists(), "no Codex here (tests/test_harnesses.py)"
-    printed = nock(project.root, "docs", "work").stdout
-    assert ".nock/nock docs work.subagent" in printed and "never `--all`" in printed
-    assert (
-        "Never kill a process you didn't start"
-        in nock(project.root, "docs", "work.subagent").stdout
-    )
+    assert not (project.root / ".agents").exists()
     assert nock(project.root, "init").returncode == 0
 
 
@@ -531,10 +523,13 @@ def test_init_removes_the_skills_and_subagents_no_round_has_any_more(
     old = {
         ".claude/skills/earlier/SKILL.md": pointer.format("earlier", "earlier"),
         ".claude/agents/earlier-part.md": pointer.format("earlier-part", "reflection.earlier"),
+        ".agents/skills/earlier/SKILL.md": pointer.format("earlier", "earlier"),
+        ".cursor/skills/earlier/SKILL.md": pointer.format("earlier", "earlier"),
     }
     own = {
         ".claude/skills/ours/SKILL.md": "---\nname: ours\ndescription: Ours.\n---\n\nDo ours.\n",
-        ".claude/agents/ours.md": "---\nname: ours\n---\n\nRun `.nock/nock docs work`, then ours.\n",
+        ".claude/agents/ours.md": "---\nname: ours\n---\n\nRun `.nock/nock docs tools`, then ours.\n",
+        ".agents/skills/ours/SKILL.md": "---\nname: ours\ndescription: Ours.\n---\n\nDo ours.\n",
     }
     for relative, text in (old | own).items():
         (project.root / relative).parent.mkdir(parents=True, exist_ok=True)
@@ -544,13 +539,13 @@ def test_init_removes_the_skills_and_subagents_no_round_has_any_more(
     assert nock(project.root, "init").returncode == 0
     assert not any((project.root / relative).exists() for relative in old)
     assert not (project.root / ".claude" / "skills" / "earlier").exists()
+    assert not (project.root / ".agents" / "skills" / "earlier").exists()
     assert not (project.root / ".claude" / "skills" / "nock-audit-tests").exists()
     assert not (project.root / ".claude" / "agents" / "nock-audit-tests-package.md").exists()
     assert all(
         (project.root / relative).read_text(encoding="utf-8") == text
         for relative, text in own.items()
     )
-    assert (project.root / ".claude" / "skills" / "nock-work" / "SKILL.md").is_file()
     assert (project.root / ".claude" / "skills" / "nock-audit-security" / "SKILL.md").is_file()
     assert (project.root / ".claude" / "agents" / "nock-toolbox-improve.md").is_file()
 

@@ -36,10 +36,7 @@ uvx nock init
 - installs the skills, and the subagents a subround's parts run as, in
   `.claude/skills/` and `.claude/agents/` (Cursor reads them there). Each is
   its trigger and one line, "Run `.nock/nock docs TERM` and do what it
-  says.", so the text it follows always matches the vendored core.
-  `/nock-work`, how you work with an orchestrating agent that hands the work
-  to subagents, goes to `.agents/skills/` too when Codex or Gemini is
-  found;
+  says.", so the text it follows always matches the vendored core;
 - prints the agents it found, each file it added or changed and what it
   holds, and the next step.
 

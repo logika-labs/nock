@@ -92,14 +92,11 @@ src/nock/
                      rounds' and the subrounds' leads (audit, audit.security, …, by the
                      subround's name); the toolbox subrounds' agents reflection.fit, .improve; the logika
                      subrounds' agents reflection.logika.instrument, .analytics;
-                     the audits' agents reflection.security, .tests (its package agent), .tests.promises;
-                     work and work.subagent (the orchestrator, and what it dispatches)
+                     the audits' agents reflection.security, .tests (its package agent), .tests.promises
     guides/          the documentation for people: a few long essays (guide.why, guide.cli, …)
                      and the reference (guide.commands); at most
                      16,000 characters, printed whole
   briefs/
-    nock-work/       the `/nock-work` skill, a pointer to `work`, in `.agents/skills/` too
-                     where Codex is found
     share.md         the brief of the agent that vets a summary before it is shared
 
   # the rest of the toolbox
@@ -676,7 +673,7 @@ Everything a project adds lives in `.nock/` and is committed:
 | command check | `.nock/config.toml` | `[checks.NAME] command = …` (and `fix = …`) | `checks.Checks`, through the `sh` fixture |
 | hook | `.nock/tools/*.py` | `@nock.hook(event)` | `hooks.HookRunner` |
 | brief | `.nock/briefs/share.md` | the file's presence | `share.Sharing.brief`, before the packaged brief |
-| skill | `.claude/skills/nock-work/` (and `.agents/skills/nock-work/` where Codex or Antigravity is found), a skill per round with two or more subrounds on and per subround on (`.claude/skills/nock-toolbox/`, `nock-toolbox-fit/`, `nock-audit/`, `nock-audit-security/`; `logika-instrument/`, `logika-analytics/` in Logika projects), and the subrounds' agents in `.claude/agents/` | `nock init` | Claude Code and Cursor, and Codex and Antigravity for `/nock-work`; `nock init` rewrites them |
+| skill | a skill per round with two or more subrounds on and per subround on (`.claude/skills/nock-toolbox/`, `nock-toolbox-fit/`, `nock-audit/`, `nock-audit-security/`; `logika-instrument/`, `logika-analytics/` in Logika projects), and the subrounds' agents in `.claude/agents/` | `nock init` | Claude Code and Cursor; `nock init` rewrites them |
 | settings | `.nock/config.toml`, `.nock/local/config.toml` | — | `configuration.Configuration` |
 | the core itself | `.nock/core/nock/` | edit it | kept by `nock upgrade`'s three-way merge |
 
@@ -737,17 +734,13 @@ worktree's install is that branch's change, never the main checkout's):
   keeping everyone else's; in `.claude/settings.json` also an `allow` rule
   per command but `run`, and an `ask` rule per `confirm=True` command (an
   `allow` rule with `permissions.confirm = "allow"`);
-- writes the `/nock-work` skill into `.claude/skills/`, and each round's
-  and subround's on here (`/nock-toolbox`, `/nock-toolbox-fit`,
-  `/nock-audit`, `/nock-audit-security`; `/logika-instrument`,
-  `/logika-analytics` in a Logika project), with their
-  agents' subagent types in
-  `.claude/agents/`. `/nock-work`, which any harness can follow, goes also
-  into each found harness's skills directory that no directory written
-  before is one it reads (`harnesses.skill_installs`): `.agents/skills/` for
-  Codex and Antigravity, written once when both are found, nothing for
-  Cursor, which reads `.claude/skills/`; a copy nock wrote
-  where no found harness reads it is taken out, an edited one kept;
+- writes each round's and subround's skill on here into `.claude/skills/`
+  (`/nock-toolbox`, `/nock-toolbox-fit`, `/nock-audit`,
+  `/nock-audit-security`; `/logika-instrument`, `/logika-analytics` in a
+  Logika project), with their agents' subagent types in `.claude/agents/`;
+  a skill or subagent nock wrote that no round here has, in `.claude/` or
+  another harness's skills directory (`.agents/skills/`, `.cursor/skills/`),
+  is taken out, an edited one kept;
 - prints what it found, each file it created, updated or removed with what
   it holds, Codex's word on trusting hooks, and the next step; a file
   already as nock would write it is left alone and not listed.

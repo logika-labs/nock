@@ -128,7 +128,7 @@ def test_nock_docs_lists_the_terms_reads_them_and_answers_a_miss(project: Projec
     assert listed.returncode == 0, listed.stderr
     index = json.loads(listed.stdout)
     assert index["tools.caching"] == Docs().find("cache").description  # pyright: ignore[reportOptionalMemberAccess]
-    assert "reflection.record" in index and "work" in index and "telemetry.tables" in index
+    assert "reflection.record" in index and "toolbox" in index and "telemetry.tables" in index
 
     by_alias = nock(project.root, "docs", "CACHE")
     assert by_alias.returncode == 0 and by_alias.stdout.startswith("`@nock.command(cache=")
@@ -188,13 +188,11 @@ def test_every_skill_and_subagent_nock_installs_points_at_its_brief() -> None:
     and an upgrade never rewrites a skill: each keeps only its front matter
     and one line. A round's agents are its subround's, named when installed."""
     docs = Docs()
-    skills = list(PACKAGE.joinpath("briefs").rglob("SKILL.md"))
     agents = list(PACKAGE.joinpath("rounds").glob("*/*/agents/*.md"))
-    assert (len(skills), len(agents)) == (1, 7)
-    for path in skills + agents:
+    assert len(agents) == 7
+    for path in agents:
         front, _, body = path.read_text(encoding="utf-8")[4:].partition("\n---\n")
-        named = f"name: {path.parent.name}\n" if path.name == "SKILL.md" else ""
-        assert front.startswith(f"{named}description: "), path
+        assert front.startswith("description: "), path
         pointer = re.fullmatch(
             r"Run `\.nock/nock docs ([a-z.-]+)` and do what it says\.", body.strip()
         )

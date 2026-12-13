@@ -118,8 +118,8 @@ def test_init_from_a_checkout_rewires_and_keeps_the_vendored_core(
         newline="\n",
     )
     vendored = core_files(ours.parent)
-    skill = project.root / ".claude" / "skills" / "nock-work" / "SKILL.md"
-    skill.unlink()
+    primer = project.root / ".nock" / "context.md"
+    primer.unlink()
     result = subprocess.run(
         [str(project.root / LAUNCHER), "init"],
         cwd=project.root,
@@ -132,7 +132,7 @@ def test_init_from_a_checkout_rewires_and_keeps_the_vendored_core(
     assert "kept the vendored core (.nock/core/)" in result.stdout
     assert "`nock upgrade` updates the core" in result.stdout
     assert core_files(ours.parent) == vendored
-    assert skill.is_file()
+    assert primer.is_file()
 
 
 def test_upgrade_from_a_checkout_rewires_with_the_new_core(
@@ -142,7 +142,9 @@ def test_upgrade_from_a_checkout_rewires_with_the_new_core(
     base = core_files(PACKAGE)
     index.releases[VERSION] = base
     theirs = dict(base)
-    theirs["briefs/nock-work/SKILL.md"] = base["briefs/nock-work/SKILL.md"] + b"\nUPSTREAM\n"
+    theirs["primer.py"] = base["primer.py"].replace(
+        b"This project uses nock", b"UPSTREAM: This project uses nock"
+    )
     index.releases["9.0.0"] = theirs
     use(project, index, check=False)
     source = checkout_of(project, tmp_path)
@@ -160,8 +162,8 @@ def test_upgrade_from_a_checkout_rewires_with_the_new_core(
         (project.root / ".nock" / "core" / "VERSION.json").read_text(encoding="utf-8")
     )
     assert version["version"] == "9.0.0"
-    skill = project.root / ".claude" / "skills" / "nock-work" / "SKILL.md"
-    assert skill.read_text(encoding="utf-8").rstrip().endswith("UPSTREAM")
+    primer = project.root / ".nock" / "context.md"
+    assert "UPSTREAM: This project uses nock" in primer.read_text(encoding="utf-8")
     index.server.shutdown()
 
 
@@ -287,7 +289,7 @@ def test_upgrade_merges_the_latest_release_from_pypi_and_rewires(project: Projec
         encoding="utf-8",
         newline="\n",
     )
-    (project.root / ".claude" / "skills" / "nock-work" / "SKILL.md").unlink()
+    (project.root / ".nock" / "context.md").unlink()
     result = nock(project.root, "upgrade")
     assert result.returncode == 0, result.stdout + result.stderr
     merged = ours.read_text(encoding="utf-8")
@@ -297,7 +299,7 @@ def test_upgrade_merges_the_latest_release_from_pypi_and_rewires(project: Projec
         (project.root / ".nock" / "core" / "VERSION.json").read_text(encoding="utf-8")
     )
     assert version == {"version": "9.0.0", "source": "pypi", "commit": None}
-    assert (project.root / ".claude" / "skills" / "nock-work" / "SKILL.md").is_file()
+    assert (project.root / ".nock" / "context.md").is_file()
     index.server.shutdown()
 
 

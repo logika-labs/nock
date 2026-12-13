@@ -65,7 +65,6 @@ def test_only_claude_code_is_wired_where_no_other_harness_is_found(repository: P
         ".nock/context.md",
         "CLAUDE.md",
         ".claude/settings.json",
-        ".claude/skills/nock-work/SKILL.md",
         ".claude/agents/nock-toolbox-improve.md",
     } <= listed
     assert not any(path.startswith((".agents", ".codex", ".cursor", "AGENTS")) for path in listed)
@@ -84,22 +83,17 @@ def test_only_claude_code_is_wired_where_no_other_harness_is_found(repository: P
     assert again[-2:] == ["", "Nothing changed: nock is set up and wired already."]
 
 
-def test_codex_found_by_its_directory_gets_its_skill_hooks_and_the_agents_md_section(
+def test_codex_found_by_its_directory_gets_its_hooks_and_the_agents_md_section(
     repository: Path,
 ) -> None:
     (repository / ".codex").mkdir()
     said = Installer(repository).install()
     assert said[0] == "Found agent harnesses: Claude Code, Codex."
     printed = "\n".join(said)
-    for path in (".agents/skills/nock-work/SKILL.md", ".codex/hooks.json", "AGENTS.md"):
+    for path in (".codex/hooks.json", "AGENTS.md"):
         assert f"  {path}" in printed, path
     assert "Codex runs a project's hooks once you trust them: `/hooks` in Codex." in printed
-    work = (repository / ".claude" / "skills" / "nock-work" / "SKILL.md").read_text(
-        encoding="utf-8"
-    )
-    assert (repository / ".agents" / "skills" / "nock-work" / "SKILL.md").read_text(
-        encoding="utf-8"
-    ) == work
+    assert not (repository / ".agents").exists()
     assert hooks_of(repository / ".codex" / "hooks.json") == {
         event: [CODEX_COMMAND.format(event=event)] for event in ("SessionStart", "Stop")
     }
@@ -145,7 +139,7 @@ def test_cursor_found_on_path_gets_hooks_and_the_section_but_no_copy_of_a_skill(
     assert "`/hooks` in Codex" not in "\n".join(said)
 
 
-def test_antigravity_found_on_path_gets_its_named_hook_the_skill_and_the_section(
+def test_antigravity_found_on_path_gets_its_named_hook_and_the_section(
     repository: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     on_path(tmp_path, monkeypatch, "agy")
@@ -157,7 +151,7 @@ def test_antigravity_found_on_path_gets_its_named_hook_the_skill_and_the_section
     said = Installer(repository).install()
     assert said[0] == "Found agent harnesses: Claude Code, Gemini."
     printed = "\n".join(said)
-    for path in (".agents/skills/nock-work/SKILL.md", ".agents/hooks.json", "AGENTS.md"):
+    for path in (".agents/hooks.json", "AGENTS.md"):
         assert f"  {path}" in printed, path
     assert "`/hooks` in Codex" not in printed
     # Each top-level key is a hook; a session start's and a stop's handlers are flat.
@@ -174,9 +168,7 @@ def test_antigravity_found_on_path_gets_its_named_hook_the_skill_and_the_section
             for event in ("SessionStart", "Stop")
         },
     }
-    assert (repository / ".agents" / "skills" / "nock-work" / "SKILL.md").read_text(
-        encoding="utf-8"
-    ) == (repository / ".claude" / "skills" / "nock-work" / "SKILL.md").read_text(encoding="utf-8")
+    assert not (repository / ".agents" / "skills").exists()
     assert MARK_START in (repository / "AGENTS.md").read_text(encoding="utf-8")
     assert not (repository / ".codex").exists()
     # Its hooks file finds it without `agy` on PATH, and a re-run changes nothing.
@@ -184,19 +176,6 @@ def test_antigravity_found_on_path_gets_its_named_hook_the_skill_and_the_section
     again = Installer(repository).install()
     assert again[0] == "Found agent harnesses: Claude Code, Gemini."
     assert again[-1] == "Nothing changed: nock is set up and wired already."
-
-
-def test_codex_and_antigravity_share_one_copy_of_the_skill(repository: Path) -> None:
-    (repository / ".codex").mkdir()
-    (repository / ".agents").mkdir()
-    (repository / ".agents" / "hooks.json").write_text("{}", encoding="utf-8")
-    said = Installer(repository).install()
-    assert said[0] == "Found agent harnesses: Claude Code, Codex, Gemini."
-    skill = ".agents/skills/nock-work/SKILL.md"
-    assert [line.split()[0] for line in said if line.startswith("  ")].count(skill) == 1
-    assert (repository / skill).is_file()
-    again = "\n".join(Installer(repository).install())
-    assert (repository / skill).is_file() and "(removed)" not in again
 
 
 def test_hooks_files_keep_everyone_else_s_entries_and_replace_nock_s(repository: Path) -> None:
@@ -239,19 +218,31 @@ def test_a_project_hook_is_wired_into_codex_but_not_into_cursor_or_antigravity(
     assert set(antigravity["nock"]) == {"SessionStart", "Stop"}
 
 
-def test_a_skill_copy_no_harness_found_reads_is_taken_out_unless_edited(repository: Path) -> None:
+def test_a_nock_skill_in_any_harness_s_directory_that_no_round_has_is_taken_out_unless_edited(
+    repository: Path,
+) -> None:
     (repository / ".codex").mkdir()
-    Installer(repository).install()
-    skill = repository / ".agents" / "skills" / "nock-work" / "SKILL.md"
-    assert skill.is_file()
-    shutil.rmtree(repository / ".codex")
+    pointer = (
+        "---\nname: nock-work\ndescription: Work.\n---\n\n"
+        "Run `.nock/nock docs work` and do what it says.\n"
+    )
+    skills = [
+        repository / directory / "nock-work" / "SKILL.md"
+        for directory in (".claude/skills", ".agents/skills", ".cursor/skills")
+    ]
+    for skill in skills:
+        skill.parent.mkdir(parents=True)
+        skill.write_text(pointer, encoding="utf-8")
     said = "\n".join(Installer(repository).install())
-    assert not (repository / ".agents").exists()
+    assert not any(skill.exists() for skill in skills)
+    assert (
+        not (repository / ".agents").exists() and not (repository / ".cursor" / "skills").exists()
+    )
     assert ".agents/skills/nock-work/SKILL.md" in said and "(removed)" in said
-    skill.parent.mkdir(parents=True)
-    skill.write_text("our own version\n", encoding="utf-8")
+    skills[1].parent.mkdir(parents=True)
+    skills[1].write_text("our own version\n", encoding="utf-8")
     Installer(repository).install()
-    assert skill.read_text(encoding="utf-8") == "our own version\n"
+    assert skills[1].read_text(encoding="utf-8") == "our own version\n"
 
 
 def test_a_claude_md_importing_agents_md_reads_the_primer_once(repository: Path) -> None:

@@ -83,14 +83,6 @@ class Harness(StrEnum):
         }[self]
 
     @property
-    def skills_read(self) -> tuple[str, ...]:
-        """Every project skills directory it reads: Cursor reads Claude Code's
-        and Codex's too, so a copy of its own would list each skill twice."""
-        if self is Harness.CURSOR:
-            return (".cursor/skills", ".agents/skills", ".claude/skills", ".codex/skills")
-        return (self.skills_directory,)
-
-    @property
     def hooks_file(self) -> str:
         return {
             Harness.CLAUDE_CODE: ".claude/settings.json",
@@ -131,13 +123,3 @@ class Harness(StrEnum):
 
 def found(root: Path) -> list[Harness]:
     return [harness for harness in Harness if harness.found(root)]
-
-
-def skill_installs(harnesses: list[Harness]) -> list[Harness]:
-    """The harnesses whose skills directory gets the portable skills, in
-    order: each only when no directory written before it is one it reads."""
-    installs: list[Harness] = []
-    for harness in harnesses:
-        if not any(done.skills_directory in harness.skills_read for done in installs):
-            installs.append(harness)
-    return installs

@@ -119,14 +119,9 @@ hold the detail (a doc, a module, a test). Read first; kept small.
 """
 
 IMPORT_LINE = "@.nock/context.md"
-# Claude Code skills, from `briefs/NAME/`, besides the rounds' (`install_rounds`).
-# Each SKILL.md is its trigger and one line pointing at its brief in `nock docs`,
-# so the text always matches the vendored core and an upgrade never rewrites a skill.
-SKILLS = ("nock-work",)
-# Skills any harness can follow, written to `.agents/skills/` too, where Codex reads them.
-PORTABLE_SKILLS = ("nock-work",)
 # What nock writes as a skill or a subagent: frontmatter, then the one line
-# pointing at its brief. One no round wants any more is an earlier nock's, taken out.
+# pointing at its brief, so the text always matches the vendored core. One no
+# round wants any more is an earlier nock's, taken out.
 POINTER = re.compile(
     r"\A---\n(?:.*\n)*?---\n\nRun `\.nock/nock docs [^`\n]+` and do what it says\.\n\Z"
 )
@@ -311,7 +306,7 @@ class Installer:
         self.import_context()
         for harness in self.harnesses:
             self.wire(harness)
-        self.install_skills()
+        self.install_rounds()
         self.start_map()
         return self.lines()
 
@@ -357,46 +352,15 @@ class Installer:
             directory = directory.parent
         self.changes.append(Change(relative, what, "removed"))
 
-    def install_skills(self) -> None:
-        """`/nock-work` and the rounds' skills from the registry (`rounds`):
+    def install_rounds(self) -> None:
+        """The rounds' skills from the registry (`rounds`), for Claude Code:
         `/nock-<round>` for a round with two or more subrounds on and
         `/nock-<round>-<subround>` for each one on (the logika round's parts
         `/logika-<subround>`, and no skill for the round), each pointing only
         at its brief in `nock docs`, with each subround's agents as Claude
-        Code subagents; `/nock-work`, which any harness can follow, also in
-        the skills directory of each other harness found that reads none
-        written already (`.agents/skills/`, Codex's and Antigravity's), and
-        taken out of a directory no harness found reads. Kept in step with
-        the core like the primer."""
-        briefs = PACKAGE / "briefs"
-        installs = {
-            harness.skills_directory: harness
-            for harness in harnesses.skill_installs(self.harnesses)
-            if harness is not Harness.CLAUDE_CODE
-        }
-        # Harnesses may share a directory: each is written or taken out once.
-        directories = dict.fromkeys(
-            harness.skills_directory for harness in Harness if harness is not Harness.CLAUDE_CODE
-        )
-        for name in SKILLS:
-            for source in sorted((briefs / name).glob("*.md")):
-                text = source.read_text(encoding="utf-8")
-                self.put(
-                    f".claude/skills/{name}/{source.name}",
-                    text,
-                    f"the /{name} skill, for Claude Code",
-                )
-                if name not in PORTABLE_SKILLS:
-                    continue
-                for directory in directories:
-                    relative = f"{directory}/{name}/{source.name}"
-                    if harness := installs.get(directory):
-                        self.put(relative, text, f"the /{name} skill, for {harness.label}")
-                    elif self.ours(relative, text):
-                        self.remove(relative, f"the /{name} skill: no harness found reads it here")
-        self.install_rounds()
-
-    def install_rounds(self) -> None:
+        Code subagents; a skill or subagent of nock's that none of them is,
+        in any harness's skills directory, taken out. Kept in step with the
+        core like the primer."""
         project = Project(self.root)
         wanted = [subround for subround in rounds.subrounds(project) if subround.installed()]
         groups: dict[str, list[rounds.Subround]] = {}
@@ -421,7 +385,7 @@ class Installer:
                         " Use when the owner asks, or agrees when nock says it is due."
                     ),
                 )
-        kept = {f".claude/skills/{name}/SKILL.md" for name in SKILLS}
+        kept: set[str] = set()
         for skill, (target, description) in skills.items():
             relative = f".claude/skills/{skill}/SKILL.md"
             kept.add(relative)
@@ -442,21 +406,18 @@ class Installer:
                 )
                 kept.add(f".claude/agents/{kind}.md")
                 self.put(f".claude/agents/{kind}.md", text, f"the {kind} subagent, for Claude Code")
-        for pattern in (".claude/skills/*/SKILL.md", ".claude/agents/*.md"):
+        directories = sorted({harness.skills_directory for harness in Harness})
+        for pattern in (".claude/agents/*.md", *(f"{name}/*/SKILL.md" for name in directories)):
             for path in sorted(self.root.glob(pattern)):
                 relative = path.relative_to(self.root).as_posix()
                 if relative not in kept and POINTER.match(path.read_text(encoding="utf-8")):
-                    self.remove(relative, "a round skill or subagent no round here has any more")
+                    self.remove(relative, "a skill or subagent of nock's that no round here has")
 
     def foreign(self, relative: str) -> bool:
         """A skill the project wrote itself, which a round's of the same name
         must not replace: Logika's own repository has a `logika` skill."""
         path = self.root / relative
         return path.is_file() and "Run `.nock/nock " not in path.read_text(encoding="utf-8")
-
-    def ours(self, relative: str, text: str) -> bool:
-        path = self.root / relative
-        return path.is_file() and path.read_text(encoding="utf-8") == text
 
     def start_map(self) -> None:
         """The memory with its subjects, so an agent told to read it finds it,
