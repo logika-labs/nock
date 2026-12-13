@@ -2,7 +2,7 @@
 
 Last updated: 11 November 2026
 
-This policy explains what personal data reaches nock's makers when you visit nock.dev or use nock, the open-source tool. nock is made by Parallel Labs, S.L. ("we", "us"), a Spanish company, NIF B05585526, Calle Calabria 171, 5º-3ª, 08015 Barcelona, Spain, which is the controller for what this policy covers. Contact: [support@logika.host](mailto:support@logika.host). It follows the EU General Data Protection Regulation (GDPR) and Spain's Organic Law 3/2018 (LOPDGDD).
+This policy explains what personal data reaches nock's makers when you visit nock.dev or use nock, the open-source tool. nock is made by Parallel Labs, S.L. ("we", "us"), a Spanish company, NIF B05585526 (VAT ESB05585526), with registered office at Calle Calabria 171, 5º-3ª, 08015 Barcelona, Spain, registered in the Registro Mercantil de Barcelona, hoja B-664202, inscripción 1ª, which is the controller for what this policy covers. Contact: [support@logika.host](mailto:support@logika.host). It follows the EU General Data Protection Regulation (GDPR) and Spain's Organic Law 3/2018 (LOPDGDD).
 
 ## 1. In short
 

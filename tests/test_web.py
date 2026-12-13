@@ -388,6 +388,28 @@ def test_every_page_carries_json_ld_naming_its_maker_and_the_landing_page_nock(
     assert software["offers"]["price"] == 0 and software["isAccessibleForFree"] is True
 
 
+def test_the_legal_pages_name_the_company_in_full_and_nothing_built_carries_a_telephone_number(
+    tmp_path: Path,
+) -> None:
+    pages = built(tmp_path)
+    identity = (
+        'Parallel Labs, S.L. ("we", "us"), a Spanish company, NIF B05585526'
+        " (VAT ESB05585526), with registered office at Calle Calabria 171, 5\u00ba-3\u00aa,"
+        " 08015 Barcelona, Spain, registered in the Registro Mercantil de Barcelona,"
+        " hoja B-664202, inscripci\u00f3n 1\u00aa"
+    )
+    for url in ("/terms/", "/privacy/"):
+        assert identity in html.unescape(re.sub(r"<[^>]+>", "", pages[url])), url
+    # The company is reached by email alone.
+    texts = {
+        **pages,
+        **{path.name: path.read_text(encoding="utf-8") for path in tmp_path.glob("*.txt")},
+        **{path.name: path.read_text(encoding="utf-8") for path in tmp_path.glob("*.xml")},
+    }
+    for name, text in texts.items():
+        assert not re.search(r"telephone|tel:|\+\d[\d\s().-]{7,}\d", text, re.I), name
+
+
 def test_llms_txt_links_every_page_with_a_line_and_resolves_to_built_pages(
     tmp_path: Path,
 ) -> None:

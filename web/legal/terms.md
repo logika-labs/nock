@@ -2,7 +2,7 @@
 
 Last updated: 1 November 2026
 
-These terms cover nock.dev and the service at api.nock.dev that receives nock's usage reports and the summaries you choose to share. They are offered by Parallel Labs, S.L. ("we", "us"), a Spanish company, NIF B05585526, Calle Calabria 171, 5º-3ª, 08015 Barcelona, Spain. Contact: [support@logika.host](mailto:support@logika.host).
+These terms cover nock.dev and the service at api.nock.dev that receives nock's usage reports and the summaries you choose to share. They are offered by Parallel Labs, S.L. ("we", "us"), a Spanish company, NIF B05585526 (VAT ESB05585526), with registered office at Calle Calabria 171, 5º-3ª, 08015 Barcelona, Spain, registered in the Registro Mercantil de Barcelona, hoja B-664202, inscripción 1ª. Contact: [support@logika.host](mailto:support@logika.host).
 
 ## 1. The software
 

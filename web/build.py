@@ -333,6 +333,7 @@ ORGANIZATION = {
     "name": COMPANY,
     "url": f"{ORIGIN}/",
     "email": CONTACT,
+    "vatID": "ESB05585526",
     "sameAs": ["https://github.com/logika-labs", LOGIKA],
 }
 
