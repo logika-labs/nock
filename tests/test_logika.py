@@ -349,13 +349,14 @@ MAP: dict[str, Any] = {
     "path": ".",
     "files": 12,
     "events": 9,
-    "counts": {"silent": 2, "verdicts": 1, "unread": 2},
+    "counts": {"silent": 2, "verdicts": 1, "decisions": 1, "unread": 2},
     "open": {
         "silent": [{"file": "app/billing/refunds.py", "functions": ["Refunds.refund", "clean"]}],
         "verdicts": ["refund.decided"],
+        "decisions": [{"file": "app/billing/refunds.py", "functions": ["Refunds.eligible"]}],
         "unread": ["refund", "refund.sent"],
     },
-    "directories": [{"path": "app/", "events": 9, "open": 5}],
+    "directories": [{"path": "app/", "events": 9, "open": 6}],
     # What `--full` adds, which a run after the first scopes by.
     "breakdown": [
         {
@@ -368,6 +369,7 @@ MAP: dict[str, Any] = {
                 {"name": "Refunds.refund", "line": 8, "end": 14},
                 {"name": "clean", "line": 20, "end": 25},
             ],
+            "decisions": [{"name": "Refunds.eligible", "line": 42, "end": 46}],
         }
     ],
 }
@@ -403,14 +405,15 @@ def test_the_instrument_subround_splits_the_code_and_starts_from_the_map(
     brief = nock(logika.root, "docs", "logika.instrument").stdout
     assert "logika-instrument" in brief and "logika map" in brief
     material = Path(started["material"]["instrument"]).read_text(encoding="utf-8")
-    assert "12 files, 9 events; open: 2 silent, 1 verdicts, 2 unread." in material
+    assert "12 files, 9 events; open: 2 silent, 1 verdicts, 1 decisions, 2 unread." in material
     assert "this is the first run, and it looks at the whole repository" in material
     assert "?" not in material.split("# Directories")[0]
-    assert "- app/: 9 events, 5 open" in material
+    assert "- app/: 9 events, 6 open" in material
     for item in (
         "silent app/billing/refunds.py Refunds.refund",
         "silent app/billing/refunds.py clean",
         "verdicts refund.decided",
+        "decisions app/billing/refunds.py Refunds.eligible",
         "unread refund",
         "unread refund.sent",
     ):
@@ -418,7 +421,7 @@ def test_the_instrument_subround_splits_the_code_and_starts_from_the_map(
     begun = json.loads(
         (Path(started["material"]["instrument"]).parent / "run.json").read_text(encoding="utf-8")
     )
-    assert begun["open"] == {"silent": 2, "verdicts": 1, "unread": 2}
+    assert begun["open"] == {"silent": 2, "verdicts": 1, "decisions": 1, "unread": 2}
 
 
 def test_the_instrument_subround_is_due_once_the_map_s_open_items_grew_by_5(
@@ -431,9 +434,9 @@ def test_the_instrument_subround_is_due_once_the_map_s_open_items_grew_by_5(
                     "finished": "2026-01-01T00:00:00Z"}), encoding="utf-8"
     )  # fmt: skip
     instrument = subround(logika, "logika.instrument")
-    assert instrument.measure()["value"] == 3 and instrument.due() == ""
+    assert instrument.measure()["value"] == 4 and instrument.due() == ""
     grown = copy.deepcopy(MAP)
-    grown["counts"] = {"silent": 9, "verdicts": 2, "unread": 3}
+    grown["counts"] = {"silent": 9, "verdicts": 2, "decisions": 0, "unread": 3}
     mapped.write_text(json.dumps(grown), encoding="utf-8")
     due = subround(logika, "logika.instrument").due()
     assert due == "5 of 5 more open items in logika map in what Instrument looks at", due

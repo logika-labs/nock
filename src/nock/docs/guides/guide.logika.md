@@ -22,8 +22,9 @@ through: it wakes up, claims the anomaly, reads the evidence and fixes it.
 That works only as well as the rules. `logika map` shows where they are
 missing: an event **unread**, one no rule reads; an event of **verdicts**,
 logged where the code decides but carrying only what it decided, not what
-it decided on; a function **silent**, doing something that matters and
-logging nothing. An event no rule reads never fires. And
+it decided on; a function deciding on a lookup (**decisions**) that logs
+what it found but not what it looked for; a function **silent**, doing
+something that matters and logging nothing. An event no rule reads never fires. And
 writing rules is exactly the kind of work that gets skipped: it isn't a
 feature, nothing fails without it, and its value shows only on the day it
 catches something. So nock makes it a round.
@@ -73,9 +74,13 @@ session start says so, in its one line; `nock status` always says.
    (`logika docs instrument`, `logika docs rules`) rather than a copy, and
    changes its area's code and its own entries in `logika.json`. Thresholds
    come from the data, with a stated margin.
-3. **One noise check at the end**: `logika test` over the tests, then
-   `logika replay '{"on": "capture"}'`, or a query over production's events,
-   judges the new rules against normal behavior. What fires on it is fixed;
+3. **A real run verifies it**: each part, then the lead over the whole,
+   runs the tests, or the project's demo when it has one, under `logika
+   test`, and revisits each event never seen on a path the run took, each
+   error answered with no span failed, and each map item the run went
+   through. Then the noise check: `logika replay '{"on": "capture"}'`, or
+   a query over production's events, judges the new rules against normal
+   behavior. What fires on it is fixed;
    the rest is kept, since a little noise is calibrated in production, and a
    missing rule never fires.
 4. **A rule that needs state the code doesn't record gets it.** The part
