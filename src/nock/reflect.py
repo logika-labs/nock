@@ -47,8 +47,6 @@ FIT = "toolbox.fit"
 # Those quick enough for the end of a turn, when a run is left open.
 RUN_FILE = "run.json"
 RECORD_FILE = "record.json"
-# The change kind a logika instrument run leaves an open item with: its `why` is all it says.
-REASON = "reason"
 # The window's calls, each marked `wrapped` when its exit code is the one a
 # command it supervised (`nock run -- pytest`, a tool's `sh`) exited with — not
 # one nock gave it for a run it could not start or killed, which has a note.
@@ -84,13 +82,12 @@ class Ending(StrEnum):
 class Change(TypedDict):
     kind: Literal[
         "add", "change", "retire", "check",
-        "validate", "path", "timeout", "rule", "invariant", "error", "reason",
+        "validate", "path", "timeout", "rule", "invariant", "error",
         "instrumentation", "identity", "dimension", "funnel", "milestone", "view", "recommend",
         "rounds", "memory", "risk", "other",
     ]  # fmt: skip
     """add, change, retire, check — the toolbox; validate, path,
-    timeout, rule, invariant, error — logika.instrument's rules; reason — an
-    item `logika map` lists that it left open, with its one-line reason;
+    timeout, rule, invariant, error — logika.instrument's rules;
     instrumentation — the fields it added to the code for them; identity,
     dimension, funnel, milestone, view — logika.analytics'; recommend — what
     toolbox.fit recommends; rounds — a subround's settings toolbox.fit set here;
@@ -98,14 +95,11 @@ class Change(TypedDict):
     other."""
     target: str
     """The tool, check or file: `failures`, `.nock/tools/db.py`; in a logika
-    run, the event or rule: `checkout`, `receipt_continuity`, or the item
-    a reason leaves open: `silent app/refunds.py clean_amount`, `verdicts
-    refund.decided`, `unread refund`."""
+    run, the event or rule: `checkout`, `receipt_continuity`."""
     why: str
     """The evidence: what in the material called for it."""
-    expect: NotRequired[str]
-    """What should be measurably different by the next run, and how to tell:
-    every change but a reason, whose `why` says it all."""
+    expect: str
+    """What should be measurably different by the next run, and how to tell."""
     tested: NotRequired[str]
     """A logika run's, optional: what showed the change, such as the noise
     check a rule stayed quiet in, or the captures that showed the events and

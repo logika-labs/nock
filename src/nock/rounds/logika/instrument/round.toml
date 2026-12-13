@@ -1,5 +1,5 @@
 title = "Instrument"
-summary = "Split the code into areas, one agent each, instrumenting it and writing its rules until `logika map` leaves each item closed or with its reason."
+summary = "Split the code into areas, one agent each, instrumenting it and writing its rules until `logika map` leaves each item closed or with its reason in the report; after the first run, only what changed since the last."
 relevant = "Logika projects: logika.json at the root."
 # Its skill, `/logika-instrument`, is the one entry point for instrumenting a Logika project.
 description = "Instrument this repository with Logika, or bring its instrumentation up to date with the code. Use when the user asks to instrument the project, adopt or set up Logika, add logging, tracing or telemetry across the project, or when Logika suggests instrumenting a component again."
@@ -22,9 +22,12 @@ writes = ["report.md"]
 [[agents]]
 name = "instrument"
 reads = ["instrument"]
-changes = ["the code of its area", "its own entries in logika.json and logika.reasons.json"]
+changes = ["the code of its area", "its own entries in logika.json"]
 fan_out = "each area of the code"
 
 [end]
-commit = ["logika.json", "logika.reasons.json"]
-kinds = ["validate", "path", "timeout", "rule", "invariant", "error", "reason", "instrumentation", "other"]
+commit = ["logika.json"]
+# The commit that ends a run carries `Logika-Instrument: <run>`: the next run
+# looks only at what changed since the latest commit carrying it.
+trailer = "Logika-Instrument"
+kinds = ["validate", "path", "timeout", "rule", "invariant", "error", "instrumentation", "other"]

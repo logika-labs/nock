@@ -53,7 +53,6 @@ LEDGER: dict[str, Any] = {
         },
         {"name": "worker", "paths": ["worker/"], "languages": ["go"]},
     ],
-    "config": {"questions": "decide"},
 }
 RECORD = {
     "subround": "logika.instrument",
@@ -65,11 +64,6 @@ RECORD = {
             "why": "no refund of 0 or less in 30 days of data",
             "expect": "fires only on a refund of 0 or less",
             "tested": "quiet in the noise check over the test suite's capture",
-        },
-        {
-            "kind": "reason",
-            "target": "unread refund",
-            "why": "the provider refuses a second refund of an order",
         },
         {
             "kind": "instrumentation",
@@ -275,26 +269,19 @@ def test_a_logika_run_finishes_and_commits_the_ledger_apart_from_nock_s(
     ledger["events"][1]["validate"] = "amount > 0"
     write_ledger(logika, ledger)
     unexpected = copy.deepcopy(RECORD)
-    del unexpected["changes"][2]["expect"]
+    del unexpected["changes"][1]["expect"]
     refused = submit(logika, unexpected)
-    assert refused.returncode == 40 and "its `expect`: refund" in refused.stderr
-    reasons = logika.root / "logika.reasons.json"
-    reasons.write_text(
-        json.dumps({"version": 1, "reasons": {"silent src/shop.py checkout": "a stub"}}),
-        encoding="utf-8",
-    )
+    assert refused.returncode == 40 and "expect" in refused.stderr, refused.stderr
     finished = submit(logika, RECORD)
     assert finished.returncode == 0, finished.stdout + finished.stderr
     assert git(logika.root, "status", "--porcelain") == ""
-    subjects = git(logika.root, "log", "-3", "--format=%s").splitlines()
-    assert f"logika.instrument run {started['run']}: Refunds are positive." in subjects
-    committed = git(logika.root, "log", "-3", "--name-only", "--format=")
-    assert "logika.json" in committed and "logika.reasons.json" in committed
-    # The part's reason stands beside the run's: `logika map` counts both items settled.
-    assert reasons.read_text(encoding="utf-8") == (
-        '{\n  "version": 1,\n  "reasons": {\n    "silent src/shop.py checkout": "a stub",\n'
-        '    "unread refund": "the provider refuses a second refund of an order"\n  }\n}\n'
-    )
+    # The commit holding the ledger carries the trailer the next run starts from.
+    assert git(logika.root, "log", "-1", "--format=%B").splitlines() == [
+        f"logika.instrument run {started['run']}: Refunds are positive.",
+        "",
+        f"Logika-Instrument: {started['run']}",
+    ]
+    assert "logika.json" in git(logika.root, "log", "-1", "--name-only", "--format=")
     # The report stays on this machine; the lead reports the subround in its final message.
     assert "report the subround to the session that ran it" in finished.stdout
     shared = logika.root / ".nock" / "shared" / "rounds" / "logika.instrument" / started["run"]
@@ -303,15 +290,20 @@ def test_a_logika_run_finishes_and_commits_the_ledger_apart_from_nock_s(
     assert record["ledger_before"]["validated"] == 1 and record["ledger"]["validated"] == 2
     assert record["changes"][0]["tested"].startswith("quiet in the noise check")
     assert "tested" not in record["changes"][1]
+    assert record["changes"][1]["kind"] == "instrumentation"
     assert subround(logika, "logika.analytics").runs.all() == []
     assert subround(logika, "toolbox.fit").runs.all() == []
     assert Reflection(logika).window().since is None
 
     again = start(logika, "logika.instrument")
     assert again["run"] == f"{started['run']}-2"
-    material = Path(again["material"]["instrument"]).read_text(encoding="utf-8")
-    assert "- unread refund — left: the provider refuses a second refund of an order" in material
-    assert "- silent src/shop.py checkout — left: a stub" in material
+    # A run changing nothing still ends in a commit carrying its trailer.
+    (logika.root / again["write"][0]).write_text("# The run\n", encoding="utf-8")
+    quiet = {"subround": "logika.instrument", "summary": "Nothing changed.", "changes": []}
+    assert submit(logika, quiet).returncode == 0
+    assert git(logika.root, "log", "-1", "--format=%(trailers:key=Logika-Instrument)") == (
+        f"Logika-Instrument: {again['run']}"
+    )
 
 
 def test_a_logika_round_is_quiet_until_fit_ran_then_due_by_its_measure(logika: Project) -> None:
@@ -357,13 +349,27 @@ MAP: dict[str, Any] = {
     "path": ".",
     "files": 12,
     "events": 9,
-    "counts": {"silent": 2, "verdicts": 1, "unread": 2, "settled": 4},
+    "counts": {"silent": 2, "verdicts": 1, "unread": 2},
     "open": {
         "silent": [{"file": "app/billing/refunds.py", "functions": ["Refunds.refund", "clean"]}],
         "verdicts": ["refund.decided"],
         "unread": ["refund", "refund.sent"],
     },
     "directories": [{"path": "app/", "events": 9, "open": 5}],
+    # What `--full` adds, which a run after the first scopes by.
+    "breakdown": [
+        {
+            "file": "app/billing/refunds.py",
+            "functions": [
+                {"name": "decide", "line": 30, "end": 40, "logs": [{"event": "refund.decided"}]}
+            ],
+            "top": [{"event": "refund.sent", "line": 50}],
+            "silent": [
+                {"name": "Refunds.refund", "line": 8, "end": 14},
+                {"name": "clean", "line": 20, "end": 25},
+            ],
+        }
+    ],
 }
 
 
@@ -375,7 +381,7 @@ def mapped(logika: Project, on_path: Path) -> Path:
     (on_path.parent / STAND_IN).write_text(
         "import pathlib, sys\n"
         f"found = pathlib.Path({str(found)!r})\n"
-        "if sys.argv[1:3] == ['map', '--json']:\n"
+        "if sys.argv[1:3] == ['map', '--json']:  # `--full` or not: the breakdown is there\n"
         "    if found.is_file():\n"
         "        print(found.read_text(encoding='utf-8'), end='')\n"
         "    else:\n"
@@ -397,10 +403,8 @@ def test_the_instrument_subround_splits_the_code_and_starts_from_the_map(
     brief = nock(logika.root, "docs", "logika.instrument").stdout
     assert "logika-instrument" in brief and "logika map" in brief
     material = Path(started["material"]["instrument"]).read_text(encoding="utf-8")
-    assert (
-        "12 files, 9 events; open: 2 silent, 1 verdicts, 2 unread; settled with a reason: 4 "
-        "(`logika.reasons.json`)." in material
-    )
+    assert "12 files, 9 events; open: 2 silent, 1 verdicts, 2 unread." in material
+    assert "this is the first run, and it looks at the whole repository" in material
     assert "?" not in material.split("# Directories")[0]
     assert "- app/: 9 events, 5 open" in material
     for item in (
@@ -435,48 +439,64 @@ def test_the_instrument_subround_is_due_once_the_map_s_open_items_grew_by_5(
     assert due == "5 of 5 more open items in logika map in what Instrument looks at", due
 
 
-def test_an_instrument_run_keeps_its_reasons_for_the_next_one(
+def test_after_the_first_run_an_instrument_run_looks_only_at_what_changed_since(
     logika: Project, mapped: Path
 ) -> None:
     started = start(logika, "logika.instrument")
     (logika.root / started["write"][0]).write_text("# The run\n", encoding="utf-8")
-    record: dict[str, Any] = {
+    refunds = logika.root / "app" / "billing" / "refunds.py"
+    refunds.parent.mkdir(parents=True)
+    refunds.write_text("".join(f"line {number}\n" for number in range(1, 61)), encoding="utf-8")
+    git(logika.root, "add", "-A")
+    git(logika.root, "commit", "-qm", "Refunds")
+    record = {
         "subround": "logika.instrument",
-        "summary": "Refunds are logged and ruled.",
+        "summary": "Refunds are logged.",
         "changes": [
             {
-                "kind": "validate",
+                "kind": "instrumentation",
                 "target": "refund",
-                "why": "a refund never exceeds its charge",
-                "expect": "fires only on a refund above its charge",
-            },
-            {
-                "kind": "reason",
-                "target": "unread refund.sent",
-                "why": "the provider acknowledges every send",
-                "expect": "no rule while sends go through the provider",
-            },
+                "why": "refunds logged nothing",
+                "expect": "refund on every refund",
+            }
         ],
     }
-    risk = {**record, "changes": [{**record["changes"][1], "kind": "risk"}]}
-    refused = submit(logika, risk)
-    assert refused.returncode == 40 and "not risk" in refused.stderr
-    later = copy.deepcopy(MAP)
-    later["counts"] = {"silent": 0, "verdicts": 1, "unread": 1}
-    later["open"] = {"silent": [], "verdicts": ["refund.decided"], "unread": ["refund.sent"]}
-    mapped.write_text(json.dumps(later), encoding="utf-8")
     finished = submit(logika, record)
     assert finished.returncode == 0, finished.stdout + finished.stderr
-    (kept,) = subround(logika, "logika.instrument").runs.all()
-    assert kept["open_before"] == {"silent": 2, "verdicts": 1, "unread": 2}
-    assert kept["open"] == {"silent": 0, "verdicts": 1, "unread": 1}
-    assert kept["ledger"]["events"] == 3
 
+    unchanged = start(logika, "logika.instrument")
+    material = Path(unchanged["material"]["instrument"]).read_text(encoding="utf-8")
+    assert f"The last run ended at {git(logika.root, 'rev-parse', '--short', 'HEAD')}" in material
+    assert f"Logika-Instrument: {started['run']}" in material
+    assert "0 files" in material and "# Directories" not in material
+    assert "None in what this run looks at." in material
+    (logika.root / unchanged["write"][0]).write_text("# The run\n", encoding="utf-8")
+    quiet = {"subround": "logika.instrument", "summary": "Nothing changed.", "changes": []}
+    assert submit(logika, quiet).returncode == 0
+
+    # Line 11 sits in Refunds.refund, line 50 logs refund.sent at the top level, and a new
+    # rule judges refund: those items, and neither clean nor decide's refund.decided.
+    lines = refunds.read_text(encoding="utf-8").splitlines(keepends=True)
+    lines[10] = "changed\n"
+    lines[49] = "changed too\n"
+    refunds.write_text("".join(lines), encoding="utf-8")
+    ledger = copy.deepcopy(LEDGER)
+    ledger["rules"].append(
+        {"on": "refund.order_id", "expect": ["checkout.order_id"], "within": "1d"}
+    )
+    write_ledger(logika, ledger)
+    git(logika.root, "commit", "-qam", "Refunds change")
     again = start(logika, "logika.instrument")
     material = Path(again["material"]["instrument"]).read_text(encoding="utf-8")
-    assert "- unread refund.sent — left: the provider acknowledges every send\n" in material
-    assert "- verdicts refund.decided\n" in material
-    assert "silent" not in material.split("# Open items")[1]
+    assert "2 files" in material and "2 events declared or judged differently" in material
+    listed = [
+        line for line in material.split("# Open items")[1].splitlines() if line.startswith("- ")
+    ]
+    assert listed == [
+        "- silent app/billing/refunds.py Refunds.refund",
+        "- unread refund",
+        "- unread refund.sent",
+    ], material
 
 
 def test_the_instrument_material_says_when_the_map_fails(logika: Project, mapped: Path) -> None:
@@ -487,32 +507,4 @@ def test_the_instrument_material_says_when_the_map_fails(logika: Project, mapped
         "`logika map --json` exited 3: logika.json: the ledger does not parse: run it yourself."
         in material
     )
-    assert "No earlier instrument run left an item with a reason." in material
-
-
-def test_the_material_takes_each_reason_from_logika_reasons_json_over_the_records(
-    logika: Project, mapped: Path
-) -> None:
-    started = start(logika, "logika.instrument")
-    (logika.root / started["write"][0]).write_text("# The run\n", encoding="utf-8")
-    reason = {"kind": "reason", "target": "unread refund", "why": "recorded"}
-    finished = submit(
-        logika, {"subround": "logika.instrument", "summary": "Left one.", "changes": [reason]}
-    )
-    assert finished.returncode == 0, finished.stdout + finished.stderr
-    (logika.root / "logika.reasons.json").write_text(
-        json.dumps({"version": 1, "reasons": {"unread refund": "rewritten by a part"}}),
-        encoding="utf-8",
-    )
-    again = start(logika, "logika.instrument")
-    material = Path(again["material"]["instrument"]).read_text(encoding="utf-8")
-    assert "- unread refund — left: rewritten by a part\n" in material
-    assert "recorded" not in material
-    (logika.root / "logika.reasons.json").write_text("[]", encoding="utf-8")
-    (logika.root / again["write"][0]).write_text("# The run\n", encoding="utf-8")
-    broken = submit(
-        logika, {"subround": "logika.instrument", "summary": "Left one.", "changes": [reason]}
-    )
-    assert (
-        broken.returncode == 1 and 'logika.reasons.json holds no "reasons" object' in broken.stdout
-    )
+    assert "this is the first run, and it looks at the whole repository" in material

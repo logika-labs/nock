@@ -9,87 +9,77 @@ description: "Instrumenting a Logika project: set it up, split the code into are
 This is how a Logika project is instrumented, the first time or again: you
 lead it. The parts instrument the code and write its rules, an area each;
 you set the project up, split the code, check their work as a whole, report
-and submit. Whatever this session was doing waits. The owner settles only
-general directions and genuine ambiguities, and reviews the rest in your
-report.
+and submit. Whatever this session was doing waits. The run works on its own:
+what is in doubt, you and the parts decide, taking the answer you recommend,
+and your report lists every such call for the owner to review.
 
 **Set up first**, each step only where it is not done yet:
 
-1. **Ask**, unless the request or `logika.json`'s `config.questions` already
-   answers it: "While we instrument it, when something's in doubt, should I
-   consult you here, or decide and list the decisions in the report for you
-   to review afterwards?" Write the answer into `config.questions`: `"ask"`
-   or `"decide"`.
-2. **Describe the components.** What runs in production goes in
+1. **Describe the components.** What runs in production goes in
    `logika.json`'s `components` (`logika docs ledger`).
-3. **Set the enhancer up** where each process starts (`logika docs
+2. **Set the enhancer up** where each process starts (`logika docs
    instrument.<language>`). `logika check` passes.
 
 Then start the run with `.nock/nock reflect logika.instrument`, or pick up
 the one under way: it prints the run's material, its agents with their
 briefs, the files to write and the submit.
 
-4. **What is owed first.** The last run's rules that fired on normal
+3. **What is owed first.** The last run's rules that fired on normal
    behaviour (`logika query` shows them): fix them or take them out.
-5. **Split.** The material is `logika map` when the run started: its
-   directories, their open items, and the reasons items were left open with
-   (`logika.reasons.json`, beside `logika.json`, which the map counts
-   settled). Split
-   the code into areas, each a component's directory or a part of a large
-   one; after the first run, only the areas with open items or changed
-   since. The parts instrument every unit of work in their area, not only
-   the listed items: the map is a meter, not the plan.
-6. **Dispatch** one `logika-instrument` subagent per area, all in one
+4. **Split.** The material is `logika map` when the run started, and what
+   this run looks at. The first run, with no commit carrying a
+   `Logika-Instrument:` trailer, looks at the whole repository, by its
+   directories. A later one looks only at what changed since the latest
+   such commit: its open items are those in the functions and lines that
+   diff touched and the events whose declaration or rules changed in
+   `logika.json`; the rest were looked at before. Split the code into
+   areas, each a component's directory or a part of a large one, on a later
+   run only the areas holding what changed. The parts instrument every unit
+   of work in their area that is in scope, not only the listed items: the
+   map is a meter, not the plan.
+5. **Dispatch** one `logika-instrument` subagent per area, all in one
    message, in the background. Tell each its area, which it owns with
-   everything beneath it; the material's path; that in `logika.json` it
-   adds and changes only its own entries, and in `logika.reasons.json` only
-   its own items' reasons, reading each file again right before each edit;
-   that the params are shared by every area, so it reads the ledger's
-   `params` before naming one, reuses one that means the same, and names a
-   new one by what it is about (`oauth2_token_type`, not `token_type`); and,
-   by `logika.json`'s `config.questions`, what to do with what is in doubt:
-   `"ask"`, bring the question back with its recommendation; `"decide"`,
-   take the answer it recommends and list it as a decision in its report.
-   If a part fails, say so in the report rather than doing its area
-   yourself.
-7. **Ask** the owner the questions the parts brought back, a few at a time,
-   each with the rule it settles and the answer you propose; carry on with
-   your answer meanwhile.
-8. **As a whole.** Write the rules the parts brought back that relate one
+   everything beneath it, and on a later run what in it changed; the
+   material's path; that in `logika.json` it adds and changes only its own
+   entries, reading the file again right before each edit; that the params
+   are shared by every area, so it reads the ledger's `params` before naming
+   one, reuses one that means the same, and names a new one by what it is
+   about (`oauth2_token_type`, not `token_type`); and that it decides what is
+   in doubt, taking the answer it recommends, and lists each call. If a part
+   fails, say so in the report rather than doing its area yourself.
+6. **As a whole.** Write the rules the parts brought back that relate one
    area's events to another's. Reconcile the params: one name, one meaning,
    across the areas (two parts naming different things alike, or one thing
-   differently). `logika check` passes. `logika map` again:
-   an area that left items open without a reason goes back to its part, or
-   to a new one, once. Then the noise check, once, over the whole
+   differently). `logika check` passes. `logika map` again: an area that
+   left items in scope open without a reason in its report goes back to its
+   part, or to a new one, once. Then the noise check, once, over the whole
    (`logika docs replay`): `logika test "<command>"` over the tests and
    what traffic you can run, then `logika replay '{"on": "capture"}'`.
    Settle what it fires on as `logika docs fix.issues` says (Real Bug Or
    Noise): what fires on normal behaviour is fixed; where the docs or copy
    state the promise it breaks, the rule stands and what it fires on is a
    known issue.
-9. **Write `report.md`** for the owner: the rules added, each with the
-   event it reads; the events and params added; the items left open, with
-   their reasons; the decisions the parts took on what was in doubt; what
-   the noise check fired on and what you did; the known issues.
-10. **Submit** once, from what the parts reported: a change per rule and
-    per event instrumented, each with its `kind`, `target` (the event or
-    rule), `why` (what in the code or the docs called for it) and `expect`
-    (what it fires on, or what now shows); and each reason a change of kind
-    `reason`, its `target` the item (`silent <file> <function>`, `verdicts
-    <event>`, `unread <event>`) and its `why` the reason, no `expect`.
-    Kinds: validate, path, timeout, rule, invariant, error, reason,
-    instrumentation, other; `tested`, what showed a change, is optional. It
-    requires the ledger and `logika.reasons.json` to parse, writes the
-    reasons into `logika.reasons.json` (those the parts wrote stand unless
-    the submit gives the item another), and commits both files and the
-    record. Before it, mark each component the parts covered
-    `instrumented`, and commit the code they changed, saying what it now
-    logs.
-11. **Report** the subround in your final message: what is now covered, what
-    was left open and why, the decisions taken on what was in doubt, and
-    where `report.md` is. Then what is the owner's to do: merge the branch
-    holding the instrumentation into the default branch (name both) unless
-    it is already there, since Logika Monitor starts the agents it wakes from
-    the default branch, and until then they work without the events and
-    rules; and run `logika sync`, after which production is judged by the
-    new rules.
+7. **Write `report.md`** for the owner: the rules added, each with the
+   event it reads; the events and params added; the items left open, each
+   with its one-line reason; every judgment call you and the parts made on
+   what was in doubt, each with the answer taken and the alternative, for the
+   owner to review; what the noise check fired on and what you did; the
+   known issues.
+8. **Submit** once, from what the parts reported: a change per rule and
+   per event instrumented, each with its `kind`, `target` (the event or
+   rule), `why` (what in the code or the docs called for it) and `expect`
+   (what it fires on, or what now shows). Kinds: validate, path, timeout,
+   rule, invariant, error, instrumentation, other; `tested`, what showed a
+   change, is optional. It requires the ledger to parse and commits it with
+   the record, the commit ending in the trailer `Logika-Instrument: <run>`,
+   which the next run starts from. Before it, mark each component the parts
+   covered `instrumented`, and commit the code they changed, saying what it
+   now logs, so the trailer's commit comes after it.
+9. **Report** the subround in your final message: what is now covered, what
+   was left open and why, the judgment calls made, and where `report.md`
+   is. Then what is the owner's to do: review those calls; merge the branch
+   holding the instrumentation into the default branch (name both) unless
+   it is already there, since Logika Monitor starts the agents it wakes from
+   the default branch, and until then they work without the events and
+   rules; and run `logika sync`, after which production is judged by the
+   new rules.

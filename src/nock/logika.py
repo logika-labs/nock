@@ -2,16 +2,18 @@
 `logika.analytics` in `nock.rounds`). In a Logika project — a `logika.json`
 ledger, and the `logika` CLI on PATH — **instrument** splits the code into
 areas, an agent each, instrumenting it and writing its rules until `logika
-map` leaves each item closed or with its reason; **analytics** declares what
-is worth measuring (identities, dimensions, funnels, milestones, views).
-`Instrument` and `Analytics` are what each reads; `Logika`, the ledger and
-its problems; `Map`, what `logika map` leaves open; `Reasons`, the items left
-open with a reason, which `logika map` counts settled."""
+map` leaves each item closed or with its reason in the report; **analytics**
+declares what is worth measuring (identities, dimensions, funnels,
+milestones, views). `Instrument` and `Analytics` are what each reads;
+`Logika`, the ledger and its problems; `Map`, what `logika map` leaves open;
+`Since`, what changed since the last instrument run's commit, which its
+trailer (`[end] trailer`, `Logika-Instrument`) marks."""
 
 from __future__ import annotations
 
 import json
 import posixpath
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -19,7 +21,6 @@ from typing import TYPE_CHECKING, Any
 
 from nock.errors import Failed, PreconditionError
 from nock.git import Git, GitError
-from nock.reflect import REASON
 from nock.utils import read_json
 
 if TYPE_CHECKING:
@@ -31,10 +32,9 @@ SECTION_ROWS = 40
 # What `logika map` leaves open, by kind: functions that log nothing, events whose
 # params are all verdicts, events no rule reads.
 OPEN = ("silent", "verdicts", "unread")
-# Beside the ledger, committed: each item left open with its one-line reason,
-# by the item as a submission targets it. `logika map` counts those settled.
-REASONS = "logika.reasons.json"
-REASONS_VERSION = 1
+# The ledger's sections that judge events: an event whose entries there changed
+# is looked at again.
+JUDGING = ("rules", "invariants", "rates")
 # `logika map` reads the tree offline: past this it is stuck, not slow.
 MAP_SECONDS = 300
 
@@ -322,13 +322,15 @@ class Map:
     def __init__(self, project: Project) -> None:
         self.project = project
 
-    def read(self) -> dict[str, Any]:
-        """The map, or `Failed` saying why there is none."""
-        command = f"`{PROGRAM} map --json`"
+    def read(self, full: bool = False) -> dict[str, Any]:
+        """The map (`--full`, each file's functions and their lines, when
+        `full`), or `Failed` saying why there is none."""
+        arguments = ["map", "--json", *(["--full"] if full else [])]
+        command = f"`{PROGRAM} {' '.join(arguments)}`"
         try:
             done = subprocess.run(
                 # Found as PATH and PATHEXT say: Windows runs a `logika.cmd` only by its full name.
-                [shutil.which(PROGRAM) or PROGRAM, "map", "--json"],
+                [shutil.which(PROGRAM) or PROGRAM, *arguments],
                 cwd=self.project.here,
                 capture_output=True,
                 text=True,
@@ -360,7 +362,7 @@ class Map:
 
 
 def items(found: dict[str, Any]) -> list[str]:
-    """Each open item as a run's submission names it: `silent <file>
+    """Each open item as the material names it: `silent <file>
     <function>`, the file from the repository root; `verdicts <event>`;
     `unread <event>`."""
     base = str(found.get("path") or ".")
@@ -377,75 +379,151 @@ def items(found: dict[str, Any]) -> list[str]:
     return listed
 
 
-class Reasons:
-    """`logika.reasons.json` beside the ledger: `{"version": 1, "reasons":
-    {item: reason}}`, each item as a submission targets it (`silent <file>
-    <function>`, `verdicts <event>`, `unread <event>`). `logika map` counts an
-    item it names settled rather than open; the parts write it as they work,
-    and a run's submit adds the reasons it records."""
-
-    def __init__(self, project: Project) -> None:
-        self.path = project.here / REASONS
-
-    def read(self) -> dict[str, str]:
-        if not self.path.is_file():
-            return {}
-        try:
-            found = read_json(self.path)
-        except PreconditionError as error:
-            raise Failed(f"{REASONS} does not parse", str(error)) from error
-        reasons = found.get("reasons") if isinstance(found, dict) else None
-        if not isinstance(reasons, dict):
-            raise Failed(f'{REASONS} holds no "reasons" object')
-        return {str(item): str(reason) for item, reason in reasons.items()}
-
-    def add(self, given: dict[str, str]) -> None:
-        """The reasons given added to those kept, each item's latest standing."""
-        if not given:
-            return
-        reasons = {**self.read(), **given}
-        self.path.write_text(
-            json.dumps(
-                {"version": REASONS_VERSION, "reasons": reasons}, indent=2, ensure_ascii=False
-            )
-            + "\n",
-            encoding="utf-8",
+def judging(ledger: dict[str, Any]) -> dict[str, str]:
+    """What judges each declared event, as text to compare: its own entry
+    (its children aside), its parent's span (whose `paths` may name it), and
+    every rule, invariant and rate mentioning it."""
+    events = flattened(ledger.get("events"))
+    spans = {path: event.get("span") for path, event in events}
+    entries = [entry for key in JUDGING for entry in ledger.get(key) or []]
+    texts = [json.dumps(entry, sort_keys=True) for entry in entries]
+    found: dict[str, str] = {}
+    for path, event in events:
+        named = re.compile(rf"(?<![\w.]){re.escape(path)}(?![\w])")
+        found[path] = json.dumps(
+            {
+                "event": {key: value for key, value in event.items() if key != "children"},
+                "parent": spans.get(path.rsplit(".", 1)[0]) if "." in path else None,
+                "judged": [text for text in texts if named.search(text)],
+            },
+            sort_keys=True,
         )
+    return found
 
 
-def given(changes: list[dict[str, Any]]) -> dict[str, str]:
-    """The reasons among a run's changes, by the item each leaves open."""
-    return {
-        str(change.get("target")): str(change.get("why"))
-        for change in changes
-        if change.get("kind") == REASON
-    }
+class Since:
+    """What changed since the last instrument run: the latest commit carrying
+    its trailer, the lines its diff to HEAD touched in each file, and the
+    events whose declaration or judging changed. No such commit means a first
+    run, which covers everything."""
+
+    def __init__(self, project: Project, trailer: str) -> None:
+        self.git = Git(project.here)
+        self.trailer = trailer
+        self.commit = self.last()
+        self.lines: dict[str, set[int]] = self.touched() if self.commit else {}
+        self.events: set[str] = self.judged() if self.commit else set()
+
+    def last(self) -> str | None:
+        try:
+            found = self.git("log", "-1", "--format=%H", "-E", f"--grep=^{self.trailer}: ", "HEAD")
+        except GitError:
+            return None
+        return found or None
+
+    def touched(self) -> dict[str, set[int]]:
+        """Each file the diff changed, with the lines of HEAD's version it
+        added, or next to which it removed some."""
+        try:
+            diff = self.git(
+                "diff", "--relative", "--no-color", "--no-renames", "-U0", f"{self.commit}", "HEAD"
+            )
+        except GitError:
+            return {}
+        lines: dict[str, set[int]] = {}
+        current: set[int] | None = None
+        for line in diff.splitlines():
+            if line.startswith("+++ "):
+                name = line[4:]
+                current = lines.setdefault(name[2:], set()) if name.startswith("b/") else None
+            elif line.startswith("@@") and current is not None:
+                hunk = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
+                if hunk:
+                    start, count = int(hunk[1]), int(hunk[2] if hunk[2] is not None else 1)
+                    current.update(range(start, start + count) if count else {max(start, 1)})
+        return lines
+
+    def judged(self) -> set[str]:
+        """The events declared or judged differently than at the commit: new
+        ones, changed ones, and those whose rules changed."""
+        now = self.ledger("HEAD")
+        before = self.ledger(str(self.commit))
+        return {path for path, text in now.items() if before.get(path) != text}
+
+    def ledger(self, revision: str) -> dict[str, str]:
+        try:
+            found = json.loads(self.git("show", f"{revision}:./{LEDGER}"))
+        except (GitError, json.JSONDecodeError):
+            return {}
+        return judging(found) if isinstance(found, dict) else {}
+
+    def said(self) -> str:
+        """When the last run ended, as the material says it."""
+        try:
+            return self.git(
+                "log",
+                "-1",
+                f"--format=%h of %ad, %(trailers:key={self.trailer},separator=%x2C )",
+                "--date=short",
+                str(self.commit),
+            )
+        except GitError:
+            return str(self.commit)
+
+    def touches(self, file: str, first: Any, last: Any) -> bool:
+        """Whether the diff touched `file` between those lines (the whole
+        file when the map gives no lines)."""
+        lines = self.lines.get(file)
+        if lines is None:
+            return False
+        if not isinstance(first, int) or not isinstance(last, int):
+            return True
+        return any(first <= line <= last for line in lines)
+
+    def scoped(self, found: dict[str, Any]) -> set[str]:
+        """The open items in what changed, as `items` names them: the silent
+        functions the diff touched, and the events logged in a function or line
+        it touched or declared or judged differently."""
+        base = str(found.get("path") or ".")
+        wanted = {f"{kind} {event}" for event in self.events for kind in OPEN[1:]}
+        for entry in found.get("breakdown") or []:
+            if not isinstance(entry, dict):
+                continue
+            file = posixpath.normpath(posixpath.join(base, str(entry.get("file"))))
+            for function in entry.get("silent") or []:
+                if self.touches(file, function.get("line"), function.get("end")):
+                    wanted.add(f"silent {file} {function.get('name')}")
+            logged = [
+                (log, function.get("line"), function.get("end"))
+                for function in entry.get("functions") or []
+                for log in function.get("logs") or []
+            ] + [(log, log.get("line"), log.get("line")) for log in entry.get("top") or []]
+            for log, first, last in logged:
+                if self.touches(file, first, last):
+                    wanted |= {f"{kind} {log.get('event')}" for kind in OPEN[1:]}
+        return wanted
 
 
 class Instrument:
     """What an instrument run reads: the repository's map when it starts —
-    its counts, its directories and each open item — and the reasons items
-    were left open with: `logika.reasons.json`, over the changes of kind
-    `reason` earlier runs recorded (the latest standing)."""
+    its counts, its directories and each open item — scoped, after the first
+    run, to what changed since the last one's commit (`Since`)."""
 
-    def __init__(self, mapping: Map, runs: list[dict[str, Any]], kept: dict[str, str]) -> None:
+    def __init__(self, mapping: Map, since: Since) -> None:
         self.mapping = mapping
-        self.reasons: dict[str, str] = {}
-        for record in runs:
-            self.reasons |= given(record.get("changes") or [])
-        self.reasons |= kept
+        self.since = since
 
     def render(self) -> str:
         try:
-            found = self.mapping.read()
+            found = self.mapping.read(full=self.since.commit is not None)
         except Failed as error:
-            sections = [f"# The map\n\n{error}: run it yourself.", self.earlier()]
+            sections = [f"# The map\n\n{error}: run it yourself.", self.window()]
         else:
             sections = [
                 self.overview(found),
+                self.window(),
                 self.directories(found),
                 self.open(found),
-                self.earlier(),
             ]
         return "\n\n".join(section for section in sections if section) + "\n"
 
@@ -456,13 +534,27 @@ class Instrument:
         return (
             f"# The map\n\n`{PROGRAM} map --json` at the repository's root when the run "
             f"started: {int(found.get('files') or 0)} files, {int(found.get('events') or 0)} "
-            f"events; open: {left}; settled with a reason: {int(counts.get('settled') or 0)} "
-            f"(`{REASONS}`)."
+            f"events; open: {left}."
+        )
+
+    def window(self) -> str:
+        if self.since.commit is None:
+            return (
+                f"# What this run looks at\n\nNo commit carries a `{self.since.trailer}:` trailer: this "
+                "is the first run, and it looks at the whole repository."
+            )
+        return (
+            f"# What this run looks at\n\nThe last run ended at {self.since.said()}. This run "
+            f"looks only at what changed since: {len(self.since.lines)} files, the functions "
+            f"and lines the diff touched, and {len(self.since.events)} events declared or "
+            f"judged differently in `{LEDGER}`. The open items below are those in it; "
+            "the rest were looked at before."
         )
 
     def directories(self, found: dict[str, Any]) -> str:
+        """Each directory's counts, on a first run, to split the code by."""
         listed = [entry for entry in found.get("directories") or [] if isinstance(entry, dict)]
-        if not listed:
+        if not listed or self.since.commit is not None:
             return ""
         return "\n".join(
             [
@@ -480,32 +572,12 @@ class Instrument:
 
     def open(self, found: dict[str, Any]) -> str:
         listed = items(found)
+        if self.since.commit is not None:
+            scoped = self.since.scoped(found)
+            listed = [item for item in listed if item in scoped]
         if not listed:
-            return "# Open items\n\nNone: the map leaves nothing open."
+            return "# Open items\n\nNone in what this run looks at."
         return "\n".join(
-            [
-                "# Open items",
-                "",
-                f"Each as a submission's target and `{REASONS}` name it. `left:` is a reason "
-                "given earlier that no longer settles it: keep it, or close the item.",
-                "",
-            ]
-            + [
-                f"- {item}" + (f" — left: {self.reasons[item]}" if item in self.reasons else "")
-                for item in listed
-            ]
-        )
-
-    def earlier(self) -> str:
-        if not self.reasons:
-            return "# Reasons given\n\nNo earlier instrument run left an item with a reason."
-        return "\n".join(
-            [
-                "# Reasons given",
-                "",
-                f"What earlier runs left open, and why (`{REASONS}`): keep each, or close "
-                "the item and take its reason out.",
-                "",
-            ]
-            + [f"- {item} — left: {reason}" for item, reason in self.reasons.items()]
+            ["# Open items", "", "Each as `logika map` names it, in what this run looks at.", ""]
+            + [f"- {item}" for item in listed]
         )

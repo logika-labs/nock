@@ -35,9 +35,8 @@ In a project with a `logika.json` at its root and the `logika` CLI on PATH,
 nock has one more round, `logika`, with two subrounds, and `nock init`
 installs a skill for each: `/logika-instrument` and `/logika-analytics`.
 `/logika-instrument` is how a Logika project is instrumented, the first time
-as much as again: it sets the project up where it isn't yet (how doubts are
-settled, the components in `logika.json`, the enhancer where each process
-starts) before its run.
+as much as again: it sets the project up where it isn't yet (the components
+in `logika.json`, the enhancer where each process starts) before its run.
 
 - **`logika.instrument`** splits the code into areas, a subagent each. Each
   logs what its area does and writes its rules in one pass: for each
@@ -46,9 +45,13 @@ starts) before its run.
   validations, paths, timeouts, invariants, error marking, each rule with a
   one-sentence description that becomes the anomaly's title when it fires.
   It works until `logika map` leaves each item in its area closed or with a
-  one-line reason, kept in `logika.reasons.json` beside `logika.json`, which
-  the map counts settled. It is due once the map's open items grew by 5 since its
-  last run;
+  one-line reason in its report. After the first run it looks only at what
+  changed since the last: the commit that ends a run carries the trailer
+  `Logika-Instrument: <run>`, and the next run diffs from the latest such
+  commit to HEAD and takes up only the map's items in the functions and
+  lines that diff touched, and the events whose declaration or rules
+  changed. The trailer is all it keeps between runs. It is due once the
+  map's open items grew by 5 since its last run;
 - **`logika.analytics`** declares what you want to measure: which params are identities
   and dimensions, the funnels, milestones and views, so that Logika's analytics
   fill from real captures. It is due once 5 events were added to the ledger.
@@ -60,8 +63,9 @@ session start says so, in its one line; `nock status` always says.
 
 1. **`nock reflect logika.instrument`**, once the project is set up, in its
    brief (`nock docs logika.instrument`), starts a run and writes its
-   material: the repository's `logika map` when it starts, its open items,
-   and the reasons earlier runs left items open with.
+   material: the repository's `logika map` when it starts, and its open
+   items in what this run looks at: everything on the first run, what
+   changed since the last on a later one.
 2. **The lead splits the code** into areas, a component's directory or part
    of a large one, and dispatches one part per area, all at once. Each part
    reads the code, the product's docs and copy and real captures (`logika
@@ -77,14 +81,14 @@ session start says so, in its one line; `nock status` always says.
 4. **A rule that needs state the code doesn't record gets it.** The part
    adds the field to the code and the ledger, rather than writing a weaker
    rule.
-5. **You settle only directions and genuine ambiguities**, asked in the session
-   with the answer proposed and carried on with; the rest you read in the
-   run's report, and in what the session tells you at the end.
+5. **It works on its own.** What is in doubt, the lead and its parts decide,
+   taking the answer they recommend, and the run's report lists every such
+   call, with its alternative, for you to review afterwards.
 6. **`nock reflect --submit JSON`**, once per run, requires its report and
-   a `logika.json` that parses, records the rules, reasons and declarations
-   changed, each with what showed it, the ledger's numbers and the map's
-   open items before and after, writes the reasons into `logika.reasons.json`,
-   and commits the record, `logika.json` and `logika.reasons.json`.
+   a `logika.json` that parses, records the rules and declarations changed,
+   each with what showed it, the ledger's numbers and the map's open items
+   before and after, and commits the record and `logika.json`, the commit
+   ending in its `Logika-Instrument:` trailer.
    Deploying the ledger (`logika sync`) is left to your word.
 
 The analytics subround goes the same way, with one part for the whole and
