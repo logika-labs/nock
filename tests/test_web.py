@@ -60,7 +60,7 @@ def test_the_site_is_one_page_beside_the_legal_pages_with_no_video_or_picture(
     for tag in ("<video", "<img", "<picture", "<iframe"):
         assert tag not in home, tag
     sections = re.findall(r'<section class="[^"]*" id="([^"]+)"', home)
-    assert sections == ["idea", "start", "rounds"]
+    assert sections == ["idea", "start", "rounds", "logika"]
     menu = home.split('<nav class="menu"')[1].split("</nav>")[0]
     assert re.findall(r'href="([^"]+)"', menu) == [
         "/#idea",
@@ -78,16 +78,16 @@ def test_the_site_is_one_page_beside_the_legal_pages_with_no_video_or_picture(
     assert shipped == {"og.jpg", "favicon-16.png", "favicon-32.png", "apple-touch-icon.png"}
 
 
-def test_the_rounds_are_four_example_rounds_in_four_steps_then_every_round(tmp_path: Path) -> None:
+def test_reflection_is_three_example_rounds_in_four_steps(tmp_path: Path) -> None:
     home = built(tmp_path)["/"]
     rounds = home.split('id="rounds"')[1].split("</section>")[0]
+    assert '<span class="label">Reflection</span>' in rounds
     assert rounds.index('class="rounds-head"') < rounds.index('role="tablist"')
     tabs = re.findall(r'data-tab="(\w+)" aria-selected="(\w+)">([^<]+)<', rounds)
     assert tabs == [
-        ("toolbox", "true", "A toolbox round"),
-        ("audit", "false", "An audit round"),
-        ("fuzz", "false", "A fuzz round"),
-        ("logika", "false", "A Logika round"),
+        ("toolbox", "true", "Toolbox"),
+        ("audit", "false", "Audit"),
+        ("fuzz", "false", "Fuzzing"),
     ]
     panels = dict(
         re.findall(
@@ -103,13 +103,6 @@ def test_the_rounds_are_four_example_rounds_in_four_steps_then_every_round(tmp_p
         "toolbox": ("toolbox.improve", "nock-toolbox-improve", "nock-toolbox", "toolbox"),
         "audit": ("audit.security", "nock-audit-security", "nock-audit", "audit"),
         "fuzz": ("fuzz.api", "nock-fuzz-api", "nock-fuzz", "fuzz"),
-        # The logika round has no skill of its own: its parts are Logika's entry points.
-        "logika": (
-            "logika.instrument",
-            "logika-instrument",
-            "logika-instrument",
-            "logika.instrument",
-        ),
     }
     for name, panel in panels.items():
         labels = re.findall(r'<span class="label">(\d) · (\w+)</span>', panel)
@@ -125,14 +118,15 @@ def test_the_rounds_are_four_example_rounds_in_four_steps_then_every_round(tmp_p
         assert '<div class="report">' in panel.split("3 · Report")[1].split("4 · After")[0], name
         for example in re.findall(r'<span class="who">([^<]+)</span>', panel):
             assert example.startswith("Example · "), (name, example)
-    every = rounds.split('class="rounds-all"')[1]
-    assert re.findall(r"<li><strong>(\w+) · /([a-z-]+)</strong>", every) == [
-        ("Toolbox", "nock-toolbox"),
-        ("Audit", "nock-audit"),
-        ("Fuzz", "nock-fuzz"),
-        ("Logika", "logika-instrument"),
-    ]
-    assert every.count('<span class="due">Due ') == 4
+    assert "rounds-all" not in rounds
+
+
+def test_after_reflection_a_section_says_nock_was_built_for_logika(tmp_path: Path) -> None:
+    home = built(tmp_path)["/"]
+    section = home.split('id="logika"')[1].split("</section>")[0]
+    assert '<h2 id="logika-title">nock was built for Logika.</h2>' in section
+    assert "observability and analytics for coding agents" in section
+    assert re.findall(r'<a class="button" href="https://logika\.host/\?[^"]*">', section)
 
 
 def test_the_due_line_the_page_shows_is_the_one_nock_says(project: Project) -> None:
@@ -140,7 +134,7 @@ def test_the_due_line_the_page_shows_is_the_one_nock_says(project: Project) -> N
     shown = re.findall(
         r'<span class="hook">nock: due — ([a-z.]+); [^<]*`(/[a-z-]+)`[^<]*</span>', home
     )
-    assert len(shown) == 5
+    assert len(shown) == 4
     for subround, skill in shown:
         line = Standing(project).line({subround: {"skill": skill}})
         assert f'<span class="hook">{line}</span>' in home
@@ -160,7 +154,7 @@ def test_the_idea_and_get_started_are_short_under_a_tldr_switch_and_full_without
         "One command.",
         "A record.",
         "A memory.",
-        "Rounds.",
+        "Reflection.",
     ]
     assert home.count("uvx nock init</code>") >= 2
 
@@ -224,7 +218,7 @@ def test_every_link_to_logika_says_it_is_nock_devs_and_where_it_was(tmp_path: Pa
         for text in texts
         for link in re.findall(r'(?:href="|\]\()(https://(?:[a-z]+\.)?logika\.host[^")]*)', text)
     ]
-    assert len(links) >= 4
+    assert len(links) >= 2
     places = []
     for link in links:
         tagged = re.fullmatch(
