@@ -60,7 +60,12 @@ briefs, the files to write and the submit.
    params are shared by every area, so it reads the ledger's `params` before
    naming one, reuses one that means the same, and names a new one by what
    it is about (`oauth2_token_type`, not `token_type`); that it decides what
-   is in doubt, taking the answer it recommends, and lists each call; and
+   is in doubt, taking the answer it recommends, and lists each call; that
+   each decision and write logs the values it read and the state it wrote,
+   before and after, with the rule comparing them (`logika docs instrument`,
+   Values), not only that it happened; that a function that decides anything
+   is immaterial only with the event covering it in `covered_by`, seen in its
+   run; that each rule is noise-checked before it brings its work back; and
    the command running its area's tests, with the project's demo when there
    is one, for its own real run. If a part fails, say so in the report
    rather than doing its area yourself.
@@ -69,7 +74,12 @@ briefs, the files to write and the submit.
    across the areas (two parts naming different things alike, or one thing
    differently). Read the `config.immaterial` entries the parts added: one
    that hides what matters (a handler, a write, a whole layer) is taken
-   out and its items go back. `logika check` passes. `logika map` again:
+   out and its items go back, and so is one over code that decides (it
+   compares, filters, picks, parses what a caller trusts) without a
+   `covered_by` event logging the values it decided on. Read the events the
+   parts added where the code decides or writes: one carrying no value the
+   decision read or the write changed (ids alone, an outcome alone), or
+   whose values no rule compares, goes back to its part. `logika check` passes. `logika map` again:
    an area that left items in scope open without a reason in its report
    goes back to its part, or to a new one, once. Then hold your list of
    entry layers to the map: each layer's directories show nothing open but
@@ -83,24 +93,33 @@ briefs, the files to write and the submit.
    `never seen` on a path the run took; each trace `answered an error with
    no span failed` (a refusal of the client's own input keeps its reason;
    any other is failed); each `logika map` item in the code the run went
-   through. Send each to the part whose area holds it (or to a new one),
-   once, with what the run showed; then run it again. Then the noise check
-   (`logika docs replay`): `logika replay '{"on": "capture"}'` on that
-   capture, and on one of the tests. Settle what it fires on as `logika
-   docs fix.issues` says (Real Bug Or Noise): what fires on normal
-   behaviour is fixed; where the docs or copy state the promise it breaks,
-   the rule stands and what it fires on is a known issue.
+   through; each `covered_by` event on a path the run took, with the
+   values it should carry filled. Send each to the part whose area holds it
+   (or to a new one), once, with what the run showed; then run it again.
+   Then the noise check, before anything is submitted (`logika docs
+   replay`): `logika replay '{"on": "capture"}'` unchanged on that capture,
+   and on one of the tests, normal runs both. Settle what it fires on as
+   `logika docs fix.issues` says (Real Bug Or Noise): a rule that fires on
+   normal behaviour is fixed or dropped, and none is submitted still
+   firing there; only where the run itself shows a real bug, one the docs
+   or copy state the promise of, does the rule stand, with the bug a known
+   issue.
 8. **Write `report.md`** for the owner: the map's three counts, from the
    first line of `logika map` before and after (covered: the events and what
    logs; immaterial; left open); the entry layers, each with the part that
    took it or, left out, its reason and what it would take; what is
-   immaterial, each `config.immaterial` entry with its reason; the items
-   left open, each with its one-line reason; the rules added, each with the
-   event it reads; the events and params added; every judgment call you and
+   immaterial, each `config.immaterial` entry with its reason and its
+   covering event (`covered_by`), or that it decides nothing; the items
+   left open, each with its one-line reason; per area, the values its
+   events log where the code decides or writes (what each decision read,
+   the state before and after, a filter's arguments and its result count)
+   and the rules reading them, each with the event it reads, and each
+   such event no rule reads with why; the events and params added; every judgment call you and
    the parts made on what was in doubt, each with the answer taken and the
    alternative, for the owner to review; the run you verified with and what
-   it showed; what the noise check fired on and what you did; the known
-   issues.
+   it showed; the noise check's result: the replay's command, how many
+   rules it judged, each that fired on normal behaviour and whether it was
+   fixed or dropped, or that none fired; the known issues.
 9. **Submit** once, from what the parts reported: a change per rule and
    per event instrumented, each with its `kind`, `target` (the event or
    rule), `why` (what in the code or the docs called for it) and `expect`

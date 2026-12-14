@@ -41,12 +41,14 @@ in `logika.json`, the enhancer where each process starts) before its run.
 
 - **`logika.instrument`** splits the code into areas, a subagent each. Each
   logs what its area does and writes its rules in one pass: for each
-  decision, the values it decided on and the rule that re-derives the
-  outcome from them; for each event no rule reads, a rule over its values;
+  decision and write, the values it read and the state it wrote, before and
+  after, and the rule that compares them (the state written is the one
+  requested, the actor may do it, a count moves by exactly the change); for each event no rule reads, a rule over its values;
   validations, paths, timeouts, invariants, error marking, each rule with a
   one-sentence description that becomes the anomaly's title when it fires.
   It works until `logika map` leaves each item in its area logged, marked
-  immaterial with its reason in `config.immaterial`, or left open with a
+  immaterial with its reason in `config.immaterial` (and, for code that
+  decides, the event covering it, seen in a run), or left open with a
   one-line reason in its report. After the first run it looks only at what
   changed since the last: the commit that ends a run carries the trailer
   `Logika-Instrument: <run>`, and the next run diffs from the latest such
@@ -89,8 +91,8 @@ session start says so, in its one line; `nock status` always says.
    error answered with no span failed, and each map item the run went
    through. Then the noise check: `logika replay '{"on": "capture"}'`, or
    a query over production's events, judges the new rules against normal
-   behavior. What fires on it is fixed;
-   the rest is kept, since a little noise is calibrated in production, and a
+   behavior, before anything is submitted. What fires on it is fixed or
+   dropped; the rest is kept, since a little noise is calibrated in production, and a
    missing rule never fires.
 4. **A rule that needs state the code doesn't record gets it.** The part
    adds the field to the code and the ledger, rather than writing a weaker
