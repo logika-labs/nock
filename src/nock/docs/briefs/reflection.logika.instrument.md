@@ -38,7 +38,19 @@ from memory tend to be refused, so read them rather than recall them.
    why it can't go wrong there; don't stop at the first that fits. The
    places missed most are refusals and empty answers, figures and lists a
    page or response shows, and values dropped before logging: look for them
-   on purpose. Three more, each on purpose:
+   on purpose. Four more, each on purpose:
+   - **The values, not only that it happened.** Each event where the code
+     decides or writes carries, as params with descriptions, what the
+     decision read (the ids, the actor and the owner or role it judged,
+     the target's parent, the settings compared) and the state it wrote,
+     before and after (the state found and left, the names or set it
+     changed, counts before and after), and a query's filter arguments
+     with its result count (`logika docs instrument`, Values). Each gets
+     the rule comparing them there: the state written is the state
+     requested, the actor may do it, the target is where it belongs, the
+     result matches the filter, a count moves by exactly the change, a
+     value survives an edit that didn't name it. An event with ids and an
+     outcome alone can catch nothing that completes wrongly.
    - **What a decision looked at, not only what it decided.** Where the code
      looks something up and decides on what it found (a rule for a route,
      an account for an identity, the rows a change applies to), log what
@@ -75,7 +87,12 @@ from memory tend to be refused, so read them rather than recall them.
    own entries only, reading the file again right before each edit. A
    whole directory or file where nothing matters (generated code,
    templates, formatting helpers) is one entry; a function that matters is
-   never immaterial because there was no time for it. What you leave open
+   never immaterial because there was no time for it. A function that
+   decides anything (compares, filters, picks, parses what its caller then
+   trusts) is immaterial only with `covered_by`, the event of its caller
+   that logs what it read and gave, and only once your run (step 7) shows
+   that event with those values; otherwise it logs. A directory entry
+   holds only where no function in it decides. What you leave open
    you bring back with its one-line reason, the item exactly as the
    material names it (`silent <file> <function>` and `decisions <file>
    <function>`, the file from the repository's root; `verdicts <event>`;
@@ -93,22 +110,31 @@ from memory tend to be refused, so read them rather than recall them.
    - each trace `answered an error with no span failed`: a refusal of the
      client's own input keeps its outcome and reason; any other (our own
      limit, a lower error wrapped into a refusal) is failed;
-   - each `logika map` item in the code the run went through.
-   Run again after the fixes. Then the noise check: `logika replay '{"on":
-   "capture"}'`. Fix what fires on normal behaviour; keep what guards a
-   stated promise.
+   - each `logika map` item in the code the run went through;
+   - each `covered_by` event of your immaterial entries, on the path through
+     the code it covers, with its values filled.
+   Run again after the fixes. Then the noise check, before you bring your
+   work back: `logika replay '{"on": "capture"}'` unchanged over that
+   normal run. A rule that fires on normal behaviour is fixed or dropped;
+   one stands only where the run shows a real bug against a stated
+   promise, which you bring back as such.
 
 ## What you bring back
 
 The entry layers in your area, each instrumented or left out with its
-reason; the `config.immaterial` entries you added, each with its reason.
-Then one line each, most important first (money, stock, access,
-shared state): each rule you added, with the event it reads and the question it answers;
+reason; the `config.immaterial` entries you added, each with its reason
+and its `covered_by` event, or that it decides nothing. Then one line
+each, most important first (money, stock, access, shared state): each
+event where the code decides or writes, with the values it logs and the
+rules reading them; each rule you added, with the event it reads and the
+question it answers;
 each event and param you added; each item left open, with its reason.
 Then, one line per event, the questions you answered with a reason rather
 than a rule, and the reason. Then the run you verified with (its command,
 spans, what it showed never seen and answered without a failure, and what
-you did about each). Then the rules that relate your events to
+you did about each), and the noise check's result: each rule that fired
+on normal behaviour and whether you fixed or dropped it, or that none
+fired. Then the rules that relate your events to
 another area's, which the lead writes, and every judgment call you made on
 what was in doubt, with the answer you took and the alternative. You commit
 nothing: the lead submits the run and commits.
