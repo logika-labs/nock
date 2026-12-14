@@ -26,6 +26,10 @@ from memory tend to be refused, so read them rather than recall them.
    an error; `rules` the silent ones.
 2. **Know what the code promises**, from where `logika docs rules` says a
    rule comes from, before you read its telemetry.
+   Its ways in are the entry layers the lead named in your area (`logika
+   docs instrument.layers`); one you find that the lead did not name (a
+   router group, a consumer, a scheduled job), you take too, and say so.
+   Every handler in each is a unit of work.
 3. **One pass over every unit of work in the area** (on a run after the
    first, every one the change touched), logging and ruling together: each
    event closed with its outcome and its errors recorded, then taken
@@ -63,13 +67,19 @@ from memory tend to be refused, so read them rather than recall them.
    (`logika docs query`) confirms each rule's fields are filled and counts
    the rows that break it; settle those as `logika docs fix.issues` says
    (Real Bug Or Noise).
-5. **Close the map:** `logika map <area>`, and again after each pass. Each
-   item in scope (the material's open items in your area) is closed, or left
-   with a one-line reason that holds (`logika docs map`, Using It), which
-   you bring back, the item exactly as the material names it (`silent
-   <file> <function>` and `decisions <file> <function>`, the file from the
-   repository's root; `verdicts <event>`; `unread <event>`). The map keeps no reasons: it lists every
-   open item each time, so read it against your list.
+5. **Close the map:** `logika map <area>`, and again after each pass. It
+   lists every function in your area that logs nothing, and the default is
+   that each one logs. Each item in scope (the material's open items in
+   your area) is closed: logged, or immaterial, in `logika.json`'s
+   `config.immaterial` with its reason (`logika docs map`, Using It), your
+   own entries only, reading the file again right before each edit. A
+   whole directory or file where nothing matters (generated code,
+   templates, formatting helpers) is one entry; a function that matters is
+   never immaterial because there was no time for it. What you leave open
+   you bring back with its one-line reason, the item exactly as the
+   material names it (`silent <file> <function>` and `decisions <file>
+   <function>`, the file from the repository's root; `verdicts <event>`;
+   `unread <event>`): the map lists it again each time.
 6. **Check:** `logika check` passes.
 7. **Verify with a real run.** Run what exercises your area under `logika
    test` (`logika docs test`): its tests (`logika test "<the command
@@ -90,8 +100,10 @@ from memory tend to be refused, so read them rather than recall them.
 
 ## What you bring back
 
-One line each, most important first (money, stock, access, shared state):
-each rule you added, with the event it reads and the question it answers;
+The entry layers in your area, each instrumented or left out with its
+reason; the `config.immaterial` entries you added, each with its reason.
+Then one line each, most important first (money, stock, access,
+shared state): each rule you added, with the event it reads and the question it answers;
 each event and param you added; each item left open, with its reason.
 Then, one line per event, the questions you answered with a reason rather
 than a rule, and the reason. Then the run you verified with (its command,

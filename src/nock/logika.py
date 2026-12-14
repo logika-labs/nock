@@ -2,7 +2,8 @@
 `logika.analytics` in `nock.rounds`). In a Logika project — a `logika.json`
 ledger, and the `logika` CLI on PATH — **instrument** splits the code into
 areas, an agent each, instrumenting it and writing its rules until `logika
-map` leaves each item closed or with its reason in the report; **analytics**
+map` leaves each item logged, immaterial or open with its reason;
+**analytics**
 declares what is worth measuring (identities, dimensions, funnels,
 milestones, views). `Instrument` and `Analytics` are what each reads;
 `Logika`, the ledger and its problems; `Map`, what `logika map` leaves open;
@@ -537,10 +538,16 @@ class Instrument:
         counts = found.get("counts")
         counts = counts if isinstance(counts, dict) else {}
         left = ", ".join(f"{int(counts.get(kind) or 0)} {kind}" for kind in OPEN)
+        immaterial = sum(
+            int(entry.get("functions") or 0)
+            for entry in found.get("immaterial") or []
+            if isinstance(entry, dict)
+        )
         return (
             f"# The map\n\n`{PROGRAM} map --json` at the repository's root when the run "
             f"started: {int(found.get('files') or 0)} files, {int(found.get('events') or 0)} "
-            f"events; open: {left}."
+            f"events; open: {left}; immaterial: {immaterial} functions, as "
+            f"`{LEDGER}`'s `config.immaterial` names them."
         )
 
     def window(self) -> str:
