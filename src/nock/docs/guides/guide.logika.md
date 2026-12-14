@@ -45,7 +45,8 @@ in `logika.json`, the enhancer where each process starts) before its run.
   outcome from them; for each event no rule reads, a rule over its values;
   validations, paths, timeouts, invariants, error marking, each rule with a
   one-sentence description that becomes the anomaly's title when it fires.
-  It works until `logika map` leaves each item in its area closed or with a
+  It works until `logika map` leaves each item in its area logged, marked
+  immaterial with its reason in `config.immaterial`, or left open with a
   one-line reason in its report. After the first run it looks only at what
   changed since the last: the commit that ends a run carries the trailer
   `Logika-Instrument: <run>`, and the next run diffs from the latest such
@@ -67,8 +68,16 @@ session start says so, in its one line; `nock status` always says.
    material: the repository's `logika map` when it starts, and its open
    items in what this run looks at: everything on the first run, what
    changed since the last on a later one.
-2. **The lead splits the code** into areas, a component's directory or part
-   of a large one, and dispatches one part per area, all at once. Each part
+2. **The lead lists the entry layers and splits the code**: every way work
+   enters each component (each router or API, each queue's consumers, the
+   webhooks, the scheduled jobs, the commands), read from the code, then
+   areas, a component's directory or part of a large one, so that each
+   layer is in one or named in the report as left out with its reason, and
+   dispatches one part per area, all at once. The default is everything:
+   `logika map` lists every function that logs nothing, and each is logged
+   or marked immaterial, with its reason, in `logika.json`'s
+   `config.immaterial` (a whole directory or file at once where nothing in
+   it matters), which the next map reads. Each part
    reads the code, the product's docs and copy and real captures (`logika
    query sql`), learns what to log and the forms from Logika's own docs
    (`logika docs instrument`, `logika docs rules`) rather than a copy, and
