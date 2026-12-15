@@ -20,11 +20,13 @@ misbehaves, it raises an anomaly into a queue your own coding agent works
 through: it wakes up, claims the anomaly, reads the evidence and fixes it.
 
 That works only as well as the rules. `logika map` shows where they are
-missing: an event **unread**, one no rule reads; an event of **verdicts**,
+missing: a param **unread**, one no rule of its event reads (a validate
+copied onto several events reads none of their params); an event of **verdicts**,
 logged where the code decides but carrying only what it decided, not what
 it decided on; a function deciding on a lookup (**decisions**) that logs
 what it found but not what it looked for; a function **silent**, doing
-something that matters and logging nothing. An event no rule reads never fires. And
+something that matters and logging nothing; a function marked immaterial
+whose covering event is itself open (**uncovered**). A value no rule reads never fires. And
 writing rules is exactly the kind of work that gets skipped: it isn't a
 feature, nothing fails without it, and its value shows only on the day it
 catches something. So nock makes it a round.
@@ -43,12 +45,12 @@ in `logika.json`, the enhancer where each process starts) before its run.
   logs what its area does and writes its rules in one pass: for each
   decision and write, the values it read and the state it wrote, before and
   after, and the rule that compares them (the state written is the one
-  requested, the actor may do it, a count moves by exactly the change); for each event no rule reads, a rule over its values;
+  requested, the actor may do it, a count moves by exactly the change); for each param no rule reads, a rule of its event's own comparing it;
   validations, paths, timeouts, invariants, error marking, each rule with a
   one-sentence description that becomes the anomaly's title when it fires.
   It works until `logika map` leaves each item in its area logged, marked
   immaterial with its reason in `config.immaterial` (and, for code that
-  decides, the event covering it, seen in a run), or left open with a
+  decides, the event covering it, seen in a run and itself closed), or left open with a
   one-line reason in its report. After the first run it looks only at what
   changed since the last: the commit that ends a run carries the trailer
   `Logika-Instrument: <run>`, and the next run diffs from the latest such

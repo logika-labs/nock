@@ -50,7 +50,10 @@ from memory tend to be refused, so read them rather than recall them.
      requested, the actor may do it, the target is where it belongs, the
      result matches the filter, a count moves by exactly the change, a
      value survives an edit that didn't name it. An event with ids and an
-     outcome alone can catch nothing that completes wrongly.
+     outcome alone can catch nothing that completes wrongly. Every value
+     an event logs, ids aside, is compared by a rule of that event's own:
+     a `validate` copied onto several events reads none of their params
+     (the map lists it as `copied`), so write each event its own.
    - **What a decision looked at, not only what it decided.** Where the code
      looks something up and decides on what it found (a rule for a route,
      an account for an identity, the rows a change applies to), log what
@@ -90,13 +93,18 @@ from memory tend to be refused, so read them rather than recall them.
    never immaterial because there was no time for it. A function that
    decides anything (compares, filters, picks, parses what its caller then
    trusts) is immaterial only with `covered_by`, the event of its caller
-   that logs what it read and gave, and only once your run (step 7) shows
-   that event with those values; otherwise it logs. A directory entry
+   that logs what it read and gave, only once your run (step 7) shows
+   that event with those values, and only to an event that is itself
+   closed: while it has a param no rule reads or logs only verdicts, the
+   map lists each function pointing at it as `uncovered`, and you close
+   the event. Otherwise it logs. A directory entry
    holds only where no function in it decides. What you leave open
    you bring back with its one-line reason, the item exactly as the
-   material names it (`silent <file> <function>` and `decisions <file>
-   <function>`, the file from the repository's root; `verdicts <event>`;
-   `unread <event>`): the map lists it again each time.
+   map names it (`silent <file> <function>`, `decisions <file>
+   <function>` and `uncovered <file> <function>`, the file from the
+   repository's root; `verdicts <event>`; `unread <event>.<param>`, which
+   the material groups by event; `copied` with its events): the map lists
+   it again each time.
 6. **Check:** `logika check` passes.
 7. **Verify with a real run.** Run what exercises your area under `logika
    test` (`logika docs test`): its tests (`logika test "<the command

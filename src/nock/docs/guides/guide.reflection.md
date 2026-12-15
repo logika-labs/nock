@@ -202,7 +202,7 @@ each `round.toml`:
 | `audit.security` | any change to a dependency manifest or lockfile, or 300 lines in code that authenticates, authorizes, routes requests or handles uploads |
 | `fuzz.api` | any change to the API's routes or schema, or 300 lines in route code |
 | `fuzz.ui` | 300 lines in the web UI |
-| `logika.instrument` | 5 more open items in `logika map` (events no rule reads, verdict-only events) |
+| `logika.instrument` | 5 more open items in `logika map` (params no rule reads, verdict-only events, immaterial functions under an open event) |
 | `logika.analytics` | 5 events added to `logika.json` |
 | `toolbox.fit` | 10 agent sessions |
 | `toolbox.improve` | 50 tool runs, or a tool failing 3 times |

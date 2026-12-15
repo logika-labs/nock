@@ -63,9 +63,11 @@ briefs, the files to write and the submit.
    is in doubt, taking the answer it recommends, and lists each call; that
    each decision and write logs the values it read and the state it wrote,
    before and after, with the rule comparing them (`logika docs instrument`,
-   Values), not only that it happened; that a function that decides anything
-   is immaterial only with the event covering it in `covered_by`, seen in its
-   run; that each rule is noise-checked before it brings its work back; and
+   Values), not only that it happened, and every value an event logs, ids
+   aside, compared by a rule of that event's own, never a `validate` copied
+   from another; that a function that decides anything is immaterial only
+   with the event covering it in `covered_by`, seen in its run and itself
+   closed; that each rule is noise-checked before it brings its work back; and
    the command running its area's tests, with the project's demo when there
    is one, for its own real run. If a part fails, say so in the report
    rather than doing its area yourself.
@@ -76,10 +78,13 @@ briefs, the files to write and the submit.
    that hides what matters (a handler, a write, a whole layer) is taken
    out and its items go back, and so is one over code that decides (it
    compares, filters, picks, parses what a caller trusts) without a
-   `covered_by` event logging the values it decided on. Read the events the
+   `covered_by` event logging the values it decided on; one whose
+   `covered_by` event is open (the map's `uncovered`) goes back with that
+   event to close. Read the events the
    parts added where the code decides or writes: one carrying no value the
    decision read or the write changed (ids alone, an outcome alone), or
-   whose values no rule compares, goes back to its part. `logika check` passes. `logika map` again:
+   with a param no rule of its own compares (the map's `unread`, and each
+   `copied` validate), goes back to its part. `logika check` passes. `logika map` again:
    an area that left items in scope open without a reason in its report
    goes back to its part, or to a new one, once. Then hold your list of
    entry layers to the map: each layer's directories show nothing open but
@@ -114,7 +119,7 @@ briefs, the files to write and the submit.
    events log where the code decides or writes (what each decision read,
    the state before and after, a filter's arguments and its result count)
    and the rules reading them, each with the event it reads, and each
-   such event no rule reads with why; the events and params added; every judgment call you and
+   param no rule reads with why; the events and params added; every judgment call you and
    the parts made on what was in doubt, each with the answer taken and the
    alternative, for the owner to review; the run you verified with and what
    it showed; the noise check's result: the replay's command, how many

@@ -30,12 +30,13 @@ if TYPE_CHECKING:
 LEDGER = "logika.json"
 PROGRAM = "logika"
 SECTION_ROWS = 40
-# What `logika map` leaves open, by kind: functions that log nothing, events whose
-# params are all verdicts, functions deciding on a lookup without logging what it
-# looked for, events no rule reads.
-OPEN = ("silent", "verdicts", "decisions", "unread")
+# What `logika map` leaves open and counts, by kind: functions that log nothing,
+# events whose params are all verdicts, functions deciding on a lookup without
+# logging what it looked for, params no rule reads (`event.param`), and functions
+# marked immaterial whose covering event is itself open.
+OPEN = ("silent", "verdicts", "decisions", "unread", "uncovered")
 # The kinds the map lists by file and function; the others it lists by event.
-BY_FUNCTION = ("silent", "decisions")
+BY_FUNCTION = ("silent", "decisions", "uncovered")
 # The ledger's sections that judge events: an event whose entries there changed
 # is looked at again.
 JUDGING = ("rules", "invariants", "rates")
@@ -320,8 +321,9 @@ class Analytics:
 
 class Map:
     """`logika map --json` at the repository's root: what logs nothing, what
-    logs only its verdicts and what no rule reads, as the open items an
-    instrument run closes."""
+    logs only its verdicts, the params no rule reads and what is marked
+    immaterial under an open event, as the open items an instrument run
+    closes."""
 
     def __init__(self, project: Project) -> None:
         self.project = project
@@ -365,23 +367,43 @@ class Map:
         return {kind: int(counts.get(kind) or 0) for kind in OPEN}
 
 
-def items(found: dict[str, Any]) -> list[str]:
-    """Each open item as the material names it: `silent <file>
-    <function>` and `decisions <file> <function>`, the file from the
-    repository root; `verdicts <event>`; `unread <event>`."""
+def items(found: dict[str, Any]) -> list[tuple[str, set[str]]]:
+    """Each open item as the material names it, with the events it is
+    about: `silent <file> <function>` and `decisions <file> <function>`,
+    the file from the repository root; `uncovered <file> <function>, covered
+    by <event>`; `verdicts <event>`; `unread <event>.<param>`; and `copied
+    <events>: <validate>`, a validate copied onto several events, which
+    reads none of their params (the map lists it, never counts it)."""
     base = str(found.get("path") or ".")
     opened = found.get("open")
     if not isinstance(opened, dict):
         return []
-    listed: list[str] = []
+    listed: list[tuple[str, set[str]]] = []
     for kind in OPEN:
         for entry in opened.get(kind) or []:
-            if kind not in BY_FUNCTION:
-                listed.append(f"{kind} {entry}")
+            if kind == "unread":
+                listed.append((f"{kind} {entry}", {event_of(entry)}))
+            elif kind not in BY_FUNCTION:
+                listed.append((f"{kind} {entry}", {str(entry)}))
             elif isinstance(entry, dict):
                 file = posixpath.normpath(posixpath.join(base, str(entry.get("file"))))
-                listed += [f"{kind} {file} {function}" for function in entry.get("functions") or []]
+                functions = entry.get("functions") or []
+                covering = entry.get("covered_by") or [None] * len(functions)
+                listed += [
+                    (named(kind, file, function, event), {str(event)} if event else set())
+                    for function, event in zip(functions, covering, strict=False)
+                ]
+    for copied in opened.get("copied") or []:
+        if isinstance(copied, dict):
+            events = [str(event) for event in copied.get("events") or []]
+            listed.append((f"copied {', '.join(events)}: {copied.get('validate')}", set(events)))
     return listed
+
+
+def named(kind: str, file: str, function: Any, covered_by: Any = None) -> str:
+    """A function's open item: `silent <file> <function>`, and for an
+    uncovered one the open event it points at."""
+    return f"{kind} {file} {function}" + (f", covered by {covered_by}" if covered_by else "")
 
 
 def judging(ledger: dict[str, Any]) -> dict[str, str]:
@@ -485,13 +507,14 @@ class Since:
             return True
         return any(first <= line <= last for line in lines)
 
-    def scoped(self, found: dict[str, Any]) -> set[str]:
-        """The open items in what changed, as `items` names them: the silent
-        and deciding functions the diff touched, and the events logged in a
-        function or line it touched or declared or judged differently."""
+    def scoped(self, found: dict[str, Any]) -> tuple[set[str], set[str]]:
+        """What changed, in the map's terms: the silent, deciding and
+        uncovered functions the diff touched, as `items` names them, and the
+        events logged in a function or line it touched or declared or judged
+        differently."""
         base = str(found.get("path") or ".")
-        by_event = [kind for kind in OPEN if kind not in BY_FUNCTION]
-        wanted = {f"{kind} {event}" for event in self.events for kind in by_event}
+        functions: set[str] = set()
+        events = set(self.events)
         for entry in found.get("breakdown") or []:
             if not isinstance(entry, dict):
                 continue
@@ -499,16 +522,20 @@ class Since:
             for kind in BY_FUNCTION:
                 for function in entry.get(kind) or []:
                     if self.touches(file, function.get("line"), function.get("end")):
-                        wanted.add(f"{kind} {file} {function.get('name')}")
+                        functions.add(
+                            named(kind, file, function.get("name"), function.get("covered_by"))
+                        )
             logged = [
                 (log, function.get("line"), function.get("end"))
                 for function in entry.get("functions") or []
                 for log in function.get("logs") or []
             ] + [(log, log.get("line"), log.get("line")) for log in entry.get("top") or []]
-            for log, first, last in logged:
-                if self.touches(file, first, last):
-                    wanted |= {f"{kind} {log.get('event')}" for kind in by_event}
-        return wanted
+            events |= {
+                str(log.get("event"))
+                for log, first, last in logged
+                if self.touches(file, first, last)
+            }
+        return functions, events
 
 
 class Instrument:
@@ -586,11 +613,38 @@ class Instrument:
     def open(self, found: dict[str, Any]) -> str:
         listed = items(found)
         if self.since.commit is not None:
-            scoped = self.since.scoped(found)
-            listed = [item for item in listed if item in scoped]
+            functions, events = self.since.scoped(found)
+            listed = [
+                (item, about) for item, about in listed if item in functions or about & events
+            ]
         if not listed:
             return "# Open items\n\nNone in what this run looks at."
         return "\n".join(
-            ["# Open items", "", "Each as `logika map` names it, in what this run looks at.", ""]
-            + [f"- {item}" for item in listed]
+            [
+                "# Open items",
+                "",
+                "Each as `logika map` names it, in what this run looks at; the params no "
+                "rule reads by event (`unread <event>: <param>, …`, each `<event>.<param>` "
+                "to the map).",
+                "",
+            ]
+            + [f"- {line}" for line in grouped([item for item, _ in listed])]
         )
+
+
+def grouped(listed: list[str]) -> list[str]:
+    """The items, the unread params of one event on one line where its first stands."""
+    params: dict[str, list[str]] = {}
+    for item in listed:
+        if item.startswith("unread "):
+            reference = item.removeprefix("unread ")
+            params.setdefault(event_of(reference), []).append(reference.rsplit(".", 1)[-1])
+    lines: list[str] = []
+    for item in listed:
+        if not item.startswith("unread "):
+            lines.append(item)
+            continue
+        event = event_of(item.removeprefix("unread "))
+        if event in params:
+            lines.append(f"unread {event}: {', '.join(params.pop(event))}")
+    return lines

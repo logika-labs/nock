@@ -9,9 +9,10 @@ from typing import Any
 
 from nock.logika import Instrument, Logika, Map, Since
 
-# The open items its measure counts: events no rule reads, verdict-only events,
-# decisions on a lookup that log nothing of what it looked for.
-COUNTED = ("unread", "verdicts", "decisions")
+# The open items its measure counts: params no rule reads, verdict-only events,
+# decisions on a lookup that log nothing of what it looked for, and immaterial
+# functions whose covering event is open.
+COUNTED = ("unread", "verdicts", "decisions", "uncovered")
 
 
 def instrument(subround: Any) -> str:

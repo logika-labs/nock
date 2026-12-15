@@ -349,14 +349,18 @@ MAP: dict[str, Any] = {
     "path": ".",
     "files": 12,
     "events": 9,
-    "counts": {"silent": 2, "verdicts": 1, "decisions": 1, "unread": 2},
+    "counts": {"silent": 2, "verdicts": 1, "decisions": 1, "unread": 3, "uncovered": 1},
     "open": {
         "silent": [{"file": "app/billing/refunds.py", "functions": ["Refunds.refund", "clean"]}],
         "verdicts": ["refund.decided"],
         "decisions": [{"file": "app/billing/refunds.py", "functions": ["Refunds.eligible"]}],
-        "unread": ["refund", "refund.sent"],
+        "unread": ["refund.amount", "refund.sent.reason", "refund.reason"],
+        "copied": [{"validate": "amount > 0", "events": ["refund", "refund.decided"]}],
+        "uncovered": [
+            {"file": "app/billing/rules.py", "functions": ["matches"], "covered_by": ["refund"]}
+        ],
     },
-    "directories": [{"path": "app/", "events": 9, "open": 6}],
+    "directories": [{"path": "app/", "events": 9, "open": 8}],
     "immaterial": [
         {"path": "app/templatetags/", "reason": "formatting for templates", "functions": 7}
     ],
@@ -373,7 +377,11 @@ MAP: dict[str, Any] = {
                 {"name": "clean", "line": 20, "end": 25},
             ],
             "decisions": [{"name": "Refunds.eligible", "line": 42, "end": 46}],
-        }
+        },
+        {
+            "file": "app/billing/rules.py",
+            "uncovered": [{"name": "matches", "line": 3, "end": 9, "covered_by": "refund"}],
+        },
     ],
 }
 
@@ -409,25 +417,34 @@ def test_the_instrument_subround_splits_the_code_and_starts_from_the_map(
     assert "logika-instrument" in brief and "logika map" in brief
     material = Path(started["material"]["instrument"]).read_text(encoding="utf-8")
     assert (
-        "12 files, 9 events; open: 2 silent, 1 verdicts, 1 decisions, 2 unread; immaterial: 7 "
+        "12 files, 9 events; open: 2 silent, 1 verdicts, 1 decisions, 3 unread, 1 uncovered; "
+        "immaterial: 7 "
         "functions, as `logika.json`'s `config.immaterial` names them." in material
     )
     assert "this is the first run, and it looks at the whole repository" in material
     assert "?" not in material.split("# Directories")[0]
-    assert "- app/: 9 events, 6 open" in material
+    assert "- app/: 9 events, 8 open" in material
     for item in (
         "silent app/billing/refunds.py Refunds.refund",
         "silent app/billing/refunds.py clean",
         "verdicts refund.decided",
         "decisions app/billing/refunds.py Refunds.eligible",
-        "unread refund",
-        "unread refund.sent",
+        "unread refund: amount, reason",
+        "unread refund.sent: reason",
+        "uncovered app/billing/rules.py matches, covered by refund",
+        "copied refund, refund.decided: amount > 0",
     ):
         assert f"- {item}\n" in material
     begun = json.loads(
         (Path(started["material"]["instrument"]).parent / "run.json").read_text(encoding="utf-8")
     )
-    assert begun["open"] == {"silent": 2, "verdicts": 1, "decisions": 1, "unread": 2}
+    assert begun["open"] == {
+        "silent": 2,
+        "verdicts": 1,
+        "decisions": 1,
+        "unread": 3,
+        "uncovered": 1,
+    }
 
 
 def test_the_instrument_subround_is_due_once_the_map_s_open_items_grew_by_5(
@@ -439,10 +456,13 @@ def test_the_instrument_subround_is_due_once_the_map_s_open_items_grew_by_5(
         json.dumps({"subround": "toolbox.fit", "summary": "set up", "changes": [],
                     "finished": "2026-01-01T00:00:00Z"}), encoding="utf-8"
     )  # fmt: skip
+    begun = copy.deepcopy(MAP)
+    begun["counts"] = {"silent": 2, "verdicts": 1, "decisions": 1, "unread": 2, "uncovered": 0}
+    mapped.write_text(json.dumps(begun), encoding="utf-8")
     instrument = subround(logika, "logika.instrument")
     assert instrument.measure()["value"] == 4 and instrument.due() == ""
     grown = copy.deepcopy(MAP)
-    grown["counts"] = {"silent": 9, "verdicts": 2, "decisions": 0, "unread": 3}
+    grown["counts"] = {"silent": 9, "verdicts": 2, "decisions": 0, "unread": 2, "uncovered": 1}
     mapped.write_text(json.dumps(grown), encoding="utf-8")
     due = subround(logika, "logika.instrument").due()
     assert due == "5 of 5 more open items in logika map in what Instrument looks at", due
@@ -503,8 +523,10 @@ def test_after_the_first_run_an_instrument_run_looks_only_at_what_changed_since(
     ]
     assert listed == [
         "- silent app/billing/refunds.py Refunds.refund",
-        "- unread refund",
-        "- unread refund.sent",
+        "- unread refund: amount, reason",
+        "- unread refund.sent: reason",
+        "- uncovered app/billing/rules.py matches, covered by refund",
+        "- copied refund, refund.decided: amount > 0",
     ], material
 
 
