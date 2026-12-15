@@ -50,15 +50,20 @@ def test_every_link_between_pages_lands_and_no_page_forwards_anywhere(tmp_path: 
     assert "/about/" not in pages
 
 
-def test_the_site_is_one_page_beside_the_legal_pages_with_no_video_or_picture(
+def test_the_site_is_one_page_beside_the_legal_pages_with_one_picture_and_no_video(
     tmp_path: Path,
 ) -> None:
     pages = built(tmp_path)
     assert sorted(pages) == ["/", "/privacy/", "/terms/"]
     home = pages["/"]
     assert "{{" not in home
-    for tag in ("<video", "<img", "<picture", "<iframe"):
+    for tag in ("<video", "<picture", "<iframe"):
         assert tag not in home, tag
+    # The one picture is Logika's keypad, in its section, described for whoever cannot see it.
+    images = re.findall(r"<img [^>]*>", home)
+    assert len(images) == 1 and 'src="/numpad.webp"' in images[0]
+    assert re.search(r'alt="[^"]{20,}"', images[0])
+    assert home.split('id="logika"')[1].split("</section>")[0].count("<img ") == 1
     sections = re.findall(r'<section class="[^"]*" id="([^"]+)"', home)
     assert sections == ["idea", "start", "rounds", "logika"]
     menu = home.split('<nav class="menu"')[1].split("</nav>")[0]
@@ -75,7 +80,13 @@ def test_the_site_is_one_page_beside_the_legal_pages_with_no_video_or_picture(
         for path in (WEB / "site").rglob("*")
         if path.suffix in {".png", ".jpg", ".webp", ".mp4", ".webm", ".vtt"}
     }
-    assert shipped == {"og.jpg", "favicon-16.png", "favicon-32.png", "apple-touch-icon.png"}
+    assert shipped == {
+        "og.jpg",
+        "favicon-16.png",
+        "favicon-32.png",
+        "apple-touch-icon.png",
+        "numpad.webp",
+    }
 
 
 def test_reflection_is_three_example_rounds_in_four_steps(tmp_path: Path) -> None:
@@ -126,7 +137,10 @@ def test_after_reflection_a_section_says_nock_was_built_for_logika(tmp_path: Pat
     section = home.split('id="logika"')[1].split("</section>")[0]
     assert '<h2 id="logika-title">nock was built for Logika.</h2>' in section
     assert "observability and analytics for coding agents" in section
-    assert re.findall(r'<a class="button" href="https://logika\.host/\?[^"]*">', section)
+    assert section.index('<img class="logika-art"') < section.index('class="logika-words"')
+    assert re.findall(
+        r'<a class="button primary" href="https://logika\.host/\?[^"]*">Check it out</a>', section
+    )
 
 
 def test_the_due_line_the_page_shows_is_the_one_nock_says(project: Project) -> None:
