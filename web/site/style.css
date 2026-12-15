@@ -411,12 +411,12 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
 .report .chip.high { background: rgb(255 154 213 / .45); }
 .report .chip.held { background: rgb(184 245 208 / .7); }
 .story .card .report p.needs { margin: 0; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13.5px; }
-/* Logika's section: its keypad on the left (a third of the card), its words on the right, the button at their right
-   edge; stacked on a phone, the keypad first. */
-.story .card.logika { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 32px; align-items: center; }
-.logika-art { display: block; width: 100%; height: auto; }
-.logika-words { display: grid; gap: 14px; justify-items: start; }
-.logika-words .actions { justify-self: end; }
+/* Logika's section: its keypad on the left (a third of the card), its words on the right, the button at their
+   bottom right, level with the keypad's bottom edge; stacked on a phone, the keypad first. */
+.story .card.logika { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 32px; align-items: stretch; }
+.logika-art { display: block; width: 100%; height: auto; align-self: end; }
+.logika-words { display: grid; gap: 14px; justify-items: start; grid-template-rows: auto auto auto 1fr; }
+.logika-words .actions { justify-self: end; align-self: end; }
 /* The page's close: the install command once more, words beside it, on the hero's foil edge. */
 .story .card.close {
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: center; padding: 32px 36px;

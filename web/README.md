@@ -50,7 +50,7 @@ line is the one `nock.status` says (`tests/test_web.py` holds it to that), every
 
 **nock was built for Logika** follows: Logika's keypad on the left (`site/numpad.webp`, Logika's own art; a third
 of the card, first when stacked on a phone), and beside it what Logika is, that nock is the toolbox its team built, and a black "Check it out"
-button to it at the right.
+button to it at their bottom right, level with the keypad's bottom (after the words when stacked).
 
 **The close** repeats the hero's install line and buttons. "tell us" in its title opens a floater
 asking for a note from a session: an HTML popover, no script, opened under the word where the browser
