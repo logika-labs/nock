@@ -394,7 +394,6 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
    (the steps of Get started: words beside what you would see). */
 .rounds-head { width: 100%; display: grid; gap: 12px; justify-items: start; padding: 28px 32px; }
 .rounds-head { padding-bottom: 20px; }
-.rounds-head p { max-width: 46rem; }
 .rounds .round { width: 100%; padding: 0 32px 12px; }
 .rounds .round .step:first-child { border-top: 0; }
 /* A round's report: paper on the foil pair, as the legal pages' summary is; each line led by its
@@ -418,7 +417,7 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
   box-shadow: 3px 3px 0 0 var(--cyan), -3px -3px 0 0 var(--pink), var(--lift); border: 1px solid rgb(17 17 22 / .14);
 }
 .close-words { display: grid; gap: 10px; justify-items: start; }
-.close .begin-box { display: grid; gap: 14px; justify-self: center; width: fit-content; max-width: 100%; }
+.close .begin-box { display: grid; gap: 14px; justify-self: end; width: fit-content; max-width: 100%; }
 .close .actions { justify-content: center; }
 /* "tell us", in the close's title: a word that opens a floater: why we ask, its × at the top right. The floater is a
    popover: it opens under the word where the browser can anchor it, else low on the screen; Escape
