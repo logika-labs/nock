@@ -102,7 +102,7 @@ from memory tend to be refused, so read them rather than recall them.
    (`unread`) that a decision or write reads or produces gets a rule
    comparing it; one logged for context (who, where, how long) is
    dismissed in `config.immaterial` by `params` with its reason
-   (`logika docs map.immaterial`); an empty rule (`IS NOT NULL`,
+   (`logika docs map`); an empty rule (`IS NOT NULL`,
    `= param`) closes nothing. What you leave open
    you bring back with its one-line reason, the item exactly as the
    map names it (`silent <file> <function>`, `decisions <file>
