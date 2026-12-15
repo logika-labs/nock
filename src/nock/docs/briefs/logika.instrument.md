@@ -78,7 +78,9 @@ briefs, the files to write and the submit.
    that hides what matters (a handler, a write, a whole layer) is taken
    out and its items go back, and so is one over code that decides (it
    compares, filters, picks, parses what a caller trusts) without a
-   `covered_by` event logging the values it decided on; one whose
+   `covered_by` event logging the values it decided on, and so is a
+   `params` entry dismissing a value a decision or write reads or
+   produces, not context; one whose
    `covered_by` event is open (the map's `uncovered`) goes back with that
    event to close. Read the events the
    parts added where the code decides or writes: one carrying no value the
