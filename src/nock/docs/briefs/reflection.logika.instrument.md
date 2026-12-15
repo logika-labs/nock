@@ -98,7 +98,12 @@ from memory tend to be refused, so read them rather than recall them.
    closed: while it has a param no rule reads or logs only verdicts, the
    map lists each function pointing at it as `uncovered`, and you close
    the event. Otherwise it logs. A directory entry
-   holds only where no function in it decides. What you leave open
+   holds only where no function in it decides. A param no rule reads
+   (`unread`) that a decision or write reads or produces gets a rule
+   comparing it; one logged for context (who, where, how long) is
+   dismissed in `config.immaterial` by `params` with its reason
+   (`logika docs map.immaterial`); an empty rule (`IS NOT NULL`,
+   `= param`) closes nothing. What you leave open
    you bring back with its one-line reason, the item exactly as the
    map names it (`silent <file> <function>`, `decisions <file>
    <function>` and `uncovered <file> <function>`, the file from the

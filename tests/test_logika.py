@@ -362,7 +362,8 @@ MAP: dict[str, Any] = {
     },
     "directories": [{"path": "app/", "events": 9, "open": 8}],
     "immaterial": [
-        {"path": "app/templatetags/", "reason": "formatting for templates", "functions": 7}
+        {"path": "app/templatetags/", "reason": "formatting for templates", "functions": 7},
+        {"params": ["refund.user_agent"], "reason": "context: who asked", "dismissed": 1},
     ],
     # What `--full` adds, which a run after the first scopes by.
     "breakdown": [
@@ -419,7 +420,7 @@ def test_the_instrument_subround_splits_the_code_and_starts_from_the_map(
     assert (
         "12 files, 9 events; open: 2 silent, 1 verdicts, 1 decisions, 3 unread, 1 uncovered; "
         "immaterial: 7 "
-        "functions, as `logika.json`'s `config.immaterial` names them." in material
+        "functions and 1 param, as `logika.json`'s `config.immaterial` names them." in material
     )
     assert "this is the first run, and it looks at the whole repository" in material
     assert "?" not in material.split("# Directories")[0]

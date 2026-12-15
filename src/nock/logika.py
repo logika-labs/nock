@@ -565,15 +565,14 @@ class Instrument:
         counts = found.get("counts")
         counts = counts if isinstance(counts, dict) else {}
         left = ", ".join(f"{int(counts.get(kind) or 0)} {kind}" for kind in OPEN)
-        immaterial = sum(
-            int(entry.get("functions") or 0)
-            for entry in found.get("immaterial") or []
-            if isinstance(entry, dict)
-        )
+        entries = [entry for entry in found.get("immaterial") or [] if isinstance(entry, dict)]
+        immaterial = sum(int(entry.get("functions") or 0) for entry in entries)
+        dismissed = sum(int(entry.get("dismissed") or 0) for entry in entries)
+        params = f" and {dismissed} param{'' if dismissed == 1 else 's'}" if dismissed else ""
         return (
             f"# The map\n\n`{PROGRAM} map --json` at the repository's root when the run "
             f"started: {int(found.get('files') or 0)} files, {int(found.get('events') or 0)} "
-            f"events; open: {left}; immaterial: {immaterial} functions, as "
+            f"events; open: {left}; immaterial: {immaterial} functions{params}, as "
             f"`{LEDGER}`'s `config.immaterial` names them."
         )
 
