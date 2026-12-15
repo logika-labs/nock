@@ -6,9 +6,9 @@ description = "Instrument this repository with Logika, or bring its instrumentat
 requires = { files = ["logika.json"], commands = ["logika"] }
 
 [due]
-# Due once `logika map`'s open items (events no rule reads, verdict-only
-# events, decisions logging nothing of what they looked for) grew by 5 since
-# the last run.
+# Due once `logika map`'s open items (params no rule reads, verdict-only
+# events, decisions logging nothing of what they looked for, immaterial
+# functions whose covering event is open) grew by 5 since the last run.
 measure = "python"
 threshold = 5
 
