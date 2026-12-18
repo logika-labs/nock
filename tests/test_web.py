@@ -59,9 +59,9 @@ def test_the_site_is_one_page_beside_the_legal_pages_with_one_picture_and_no_vid
     assert "{{" not in home
     for tag in ("<video", "<picture", "<iframe"):
         assert tag not in home, tag
-    # The one picture is Logika's keypad, in its section, described for whoever cannot see it.
+    # The one picture is the art of Logika's section, in it, described for whoever cannot see it.
     images = re.findall(r"<img [^>]*>", home)
-    assert len(images) == 1 and 'src="/numpad.webp"' in images[0]
+    assert len(images) == 1 and 'src="/fishing.webp"' in images[0]
     assert re.search(r'alt="[^"]{20,}"', images[0])
     assert home.split('id="logika"')[1].split("</section>")[0].count("<img ") == 1
     sections = re.findall(r'<section class="[^"]*" id="([^"]+)"', home)
@@ -85,7 +85,7 @@ def test_the_site_is_one_page_beside_the_legal_pages_with_one_picture_and_no_vid
         "favicon-16.png",
         "favicon-32.png",
         "apple-touch-icon.png",
-        "numpad.webp",
+        "fishing.webp",
     }
 
 

@@ -10,8 +10,8 @@ home.html          the one page: the idea and getting started (each short under 
                    reflection as three example rounds, and what nock was built for
 legal/             privacy.md and terms.md, each with its plain-words summary (NAME-plain.md)
 site/              style.css, tabs.js (the example rounds' tabs, under Reflection), tldr.js (the TL;DR switches of the idea and Get started), fonts/, the icons (favicon.svg,
-                   favicon-32.png, favicon-16.png, favicon.ico, apple-touch-icon.png), numpad.webp (Logika's
-                   keypad, the art of its section), og.jpg (the
+                   favicon-32.png, favicon-16.png, favicon.ico, apple-touch-icon.png), fishing.webp (the art
+                   of Logika's section), og.jpg (the
                    link preview, the owner's art cropped to 1200x630); the pages, robots.txt,
                    sitemap.xml and llms.txt are built into it (gitignored)
 build.py           the pages: home.html and legal/, each set in layout.html; and what crawlers
@@ -48,9 +48,9 @@ line is the one `nock.status` says (`tests/test_web.py` holds it to that), every
 "Example", and the numbers in them are examples; the thresholds in the text are each round's
 `round.toml`.
 
-**nock was built for Logika** follows: Logika's keypad on the left (`site/numpad.webp`, Logika's own art; a third
-of the card, first when stacked on a phone), and beside it what Logika is, that nock is the toolbox its team built, and a black "Check it out"
-button to it at their bottom right, level with the keypad's bottom (after the words when stacked).
+**nock was built for Logika** follows: its art on the left (`site/fishing.webp`, a creature ice-fishing for a
+ladybug, cropped to the scene on a transparent ground; two fifths of the card, first when stacked on a phone), and beside it what Logika is, that nock is the toolbox its team built, and a black "Check it out"
+button to it at their bottom right, level with the art's bottom (after the words when stacked).
 
 **The close** repeats the hero's install line and buttons. "tell us" in its title opens a floater
 asking for a note from a session: an HTML popover, no script, opened under the word where the browser

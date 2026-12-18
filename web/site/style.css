@@ -411,9 +411,9 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
 .report .chip.high { background: rgb(255 154 213 / .45); }
 .report .chip.held { background: rgb(184 245 208 / .7); }
 .story .card .report p.needs { margin: 0; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13.5px; }
-/* Logika's section: its keypad on the left (a third of the card), its words on the right, the button at their
-   bottom right, level with the keypad's bottom edge; stacked on a phone, the keypad first. */
-.story .card.logika { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 32px; align-items: stretch; }
+/* Logika's section: its art on the left (two fifths of the card, landscape, on a clear ground), its words on the right,
+   the button at their bottom right, level with the art's bottom edge; stacked on a phone, the art first. */
+.story .card.logika { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 32px; align-items: stretch; }
 .logika-art { display: block; width: 100%; height: auto; align-self: end; }
 .logika-words { display: grid; gap: 14px; justify-items: start; grid-template-rows: auto auto auto 1fr; }
 .logika-words .actions { justify-self: end; align-self: end; }
@@ -461,7 +461,7 @@ footer .links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
   .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .story .card.close { grid-template-columns: minmax(0, 1fr); padding: 24px 20px; }
   .story .card.logika { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .story .card .logika-art { max-width: 18rem; }
+  .story .card .logika-art { max-width: 26rem; }
   .close .begin-box { justify-self: start; }
   .close .actions { justify-content: flex-start; }
   .step { grid-template-columns: minmax(0, 1fr); gap: 12px; }
