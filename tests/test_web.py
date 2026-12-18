@@ -98,7 +98,7 @@ def test_reflection_is_three_example_rounds_in_four_steps(tmp_path: Path) -> Non
     assert tabs == [
         ("toolbox", "true", "Toolbox"),
         ("audit", "false", "Audit"),
-        ("fuzz", "false", "Fuzzing"),
+        ("fuzz", "false", "Fuzz"),
     ]
     panels = dict(
         re.findall(
