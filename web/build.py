@@ -23,8 +23,7 @@ GITHUB = "https://github.com/logika-labs/nock"
 REPOSITORY = GITHUB + "/blob/main/"
 LOGIKA = "https://logika.host"
 # Every link to Logika says where on nock.dev it was, so Logika's sign-up can count nock.dev's referrals:
-# `{{ logika:PLACE }}` in home.html, PLACE short and kebab-case; the footer's is the page's name
-# and `-footer`. The JSON-LD names Logika bare.
+# `{{ logika:PLACE }}` in home.html, PLACE short and kebab-case. The JSON-LD names Logika bare.
 LOGIKA_PLACE = re.compile(r"\{\{ logika:([a-z]+(?:-[a-z]+)*) \}\}")
 
 
@@ -48,7 +47,7 @@ SUMMARY = (
     " you start it."
 )
 # The page's sections, named in the band's menu.
-SECTIONS = (("The idea", "idea"), ("Get started", "start"), ("Rounds", "rounds"))
+SECTIONS = (("The idea", "idea"), ("Get started", "start"), ("Reflection", "rounds"))
 # Each legal page: its source in legal/ (and its plain-words summary, NAME-plain.md), its description.
 LEGAL = {
     "privacy": "What reaches nock's makers from nock.dev and from nock: the usage report, shared summaries, reports you write, and your rights.",
@@ -221,12 +220,9 @@ def menu() -> str:
 
 
 def framed(url: str, title: str, description: str, menu: str, main: str, head: str = "") -> str:
-    """A page in the site's frame, served at `url`: the band with `menu`, the main column, the footer,
-    whose line about Logika is tagged with the page it is on."""
-    page = url.strip("/") or "home"
+    """A page in the site's frame, served at `url`: the band with `menu`, the main column, the footer."""
     return (
         LAYOUT.read_text(encoding="utf-8")
-        .replace("{{ logika:footer }}", html.escape(logika(f"{page}-footer")))
         .replace("{{ title }}", html.escape(title))
         .replace("{{ description }}", html.escape(description))
         .replace("{{ seo }}", seo_head(url) + "\n" + social_head(url, title, description))

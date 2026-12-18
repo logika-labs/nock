@@ -1,6 +1,7 @@
 <!-- nock.dev, the one page: the hero, the idea and getting started, each short under its TL;DR switch
-     and in full without it, and the rounds as three example rounds, step by step. build.py sets it in
-     layout.html, filling in GitHub's address and Logika's, each Logika link tagged with its place. Its
+     and in full without it, reflection as three example rounds, step by step, and what nock
+     was built for. build.py sets it in layout.html, filling in GitHub's address and Logika's, each
+     Logika link tagged with its place. Its
      code examples are Claude Code sessions: you (.you), Claude's words (.say), its tool calls (.tool) and
      their results (.res); a round's report is a .report. Every one is marked as an example. -->
 <div class="frame story story-b">
@@ -22,6 +23,7 @@
         <a class="button" href="{{ github }}">GitHub</a>
       </div>
     </div>
+    <span class="label">Free, local and open-source</span>
   </div>
 </section>
 
@@ -36,7 +38,7 @@
       <li><strong>One command.</strong> <span><code>.nock/nock</code> runs the project's tools and checks, and your agent adds its own.</span></li>
       <li><strong>A record.</strong> <span>Every call and session, in a file on your machine that is never committed.</span></li>
       <li><strong>A memory.</strong> <span>One short committed file that every agent reads first.</span></li>
-      <li><strong>Rounds.</strong> <span>Jobs your agent runs on your word: improve the toolbox, audit the code, fuzz it.</span></li>
+      <li><strong>Reflection.</strong> <span>Rounds your agent runs on your word: improve the toolbox, audit the code, fuzz it.</span></li>
     </ul>
   </div>
   <div class="long">
@@ -49,7 +51,7 @@
     <li><strong>One command.</strong> <code>.nock/nock</code> lists the project's tools beside nock's own. A tool is a Python function in <code>.nock/tools/</code>, live on its next call. <code>.nock/nock check</code> runs the checks your changes can affect and prints nothing when they pass. Every exit code says what to do next: 1, fix the code; 42, fix the machine.</li>
     <li><strong>A record.</strong> Every call and every session, in a SQLite file on your machine that is never committed: what was asked, each tool call, what failed, what it cost at API prices. <code>.nock/nock query</code> reads it.</li>
     <li><strong>A memory.</strong> <code>.nock/shared/memory.md</code>: what was learned about the project, in short lines that point to the files with the detail. It is committed, so every agent on the team starts from it.</li>
-    <li><strong>Rounds.</strong> Jobs your agent runs once enough has changed: improve the toolbox, audit the code, fuzz the API and the UI. nock says when one is due. You say when it runs.</li>
+    <li><strong>Reflection.</strong> Rounds your agent runs once enough has changed: improve the toolbox, audit the code, fuzz the API and the UI. nock says when one is due. You say when it runs.</li>
   </ul>
   <h3>A tool is one function</h3>
   <div class="terminal example-tool"><span class="who">Example · .nock/tools/tests.py</span><span>import nock
@@ -123,7 +125,7 @@ CLAUDE.md, .claude/settings.json, .claude/skills/ …</span><span class="say">no
       <div class="text">
         <span class="label">Step 4</span>
         <h3>Work as you always do</h3>
-        <p>Every session is recorded. When a round is due, the session's first line says so and names the skill that runs it. The first is due at once: it fits the other rounds to your project.</p>
+        <p>Every session is recorded. When a round is due, the session's first line says so and names the skill that runs it. The first is due at once: it fits reflection to your project.</p>
         <p>When your agent keeps doing the same thing by hand, ask it to make that a tool. And when nock lacks something, <code>.nock/nock report "…"</code> tells its makers, on your word.</p>
       </div>
       <div class="terminal session"><span class="who">Example · Claude Code</span><span class="hook">nock: due — toolbox.fit; offer the human `/nock-toolbox-fit`, never start one unasked.</span><span class="you">you keep resetting the dev database by hand; make it a tool</span><span class="tool"><b>Write</b>(.nock/tools/db.py)</span><span class="res">db reset: drop, migrate and seed the dev database</span><span class="say">Done: it's one command now, beside the checks in .nock/nock. And nock's first round is due, to fit it to this project; shall I run it after this?</span></div>
@@ -134,16 +136,16 @@ CLAUDE.md, .claude/settings.json, .claude/skills/ …</span><span class="say">no
 
 <section class="card rounds" id="rounds" aria-labelledby="rounds-title">
   <div class="rounds-head">
-    <span class="label">Rounds</span>
-    <h2 id="rounds-title">A round is a job your agent runs once enough has changed.</h2>
+    <span class="label">Reflection</span>
+    <h2 id="rounds-title">A reflection round is a job your agent runs once enough has changed.</h2>
     <p>nock counts while you work: lines changed, sessions run, a tool failing. When a count passes its mark, your next session says so in one line. You say go, each part of the round runs in an agent of its own, and you get a report. Nothing starts unasked.</p>
-    <p>Here are three rounds from start to finish: one that builds, and two that only report.</p>
+    <p>Here are three rounds from start to finish: one that builds the toolbox, and two that only report.</p>
   </div>
   <div class="round-picker">
-    <div class="tablist" role="tablist" aria-label="Example rounds" data-tabs-for="rounds">
-      <button type="button" role="tab" data-tab="toolbox" aria-selected="true">A toolbox round</button>
-      <button type="button" role="tab" data-tab="audit" aria-selected="false">An audit round</button>
-      <button type="button" role="tab" data-tab="fuzz" aria-selected="false">A fuzz round</button>
+    <div class="tablist" role="tablist" aria-label="Example reflection rounds" data-tabs-for="rounds">
+      <button type="button" role="tab" data-tab="toolbox" aria-selected="true">Toolbox</button>
+      <button type="button" role="tab" data-tab="audit" aria-selected="false">Audit</button>
+      <button type="button" role="tab" data-tab="fuzz" aria-selected="false">Fuzz</button>
     </div>
   </div>
 
@@ -299,15 +301,17 @@ do: dispatch 2 general-purpose subagents in one message, in the background, one 
       </li>
     </ol>
   </div>
+</section>
 
-  <div class="rounds-all">
-    <span class="label">Every round</span>
-    <ul class="subrounds">
-      <li><strong>Toolbox · /nock-toolbox</strong> <span>Fits nock to your project, keeps the memory every agent reads first, and turns the work your agents keep redoing into tools. It changes only <code>.nock/</code>.</span> <span class="due">Due at once after you install, then after 10 sessions, 50 tool runs, or a tool failing 3 times.</span></li>
-      <li><strong>Audit · /nock-audit</strong> <span>Looks for what is slow, what is exposed and what the tests miss, a part each, and reports every finding with its evidence. It changes nothing.</span> <span class="due">Due once 1,500 lines of source changed (performance), 300 lines of security-sensitive code or a dependency (security), 500 lines of source and tests (tests).</span></li>
-      <li><strong>Fuzz · /nock-fuzz</strong> <span>Runs the project on your machine, never production, and drives its API and its UI with odd input. It changes no code and reports each break.</span> <span class="due">Due when the API's schema changes, or once 300 lines of route code or of the UI changed.</span></li>
-    </ul>
-    <p>Each round is a skill your agent runs, and each part has its own (<code>/nock-audit-security</code>, <code>/nock-fuzz-api</code>). The first toolbox round turns off the rounds that don't fit your project.</p>
+<section class="card logika" id="logika" aria-labelledby="logika-title">
+  <img class="logika-art" src="/fishing.webp" width="832" height="479" loading="lazy" decoding="async" alt="A blue block creature ice-fishing; its line hangs down to a ladybug.">
+  <div class="logika-words">
+    <span class="label">Logika</span>
+    <h2 id="logika-title">nock was built for Logika.</h2>
+    <p>Logika is observability and analytics for coding agents: your project declares the events its code logs, Logika judges what runs against them, and what breaks goes into a queue your agent works through. nock is the toolbox Logika's team built for its own agents, and works with every day.</p>
+    <div class="actions">
+      <a class="button primary" href="{{ logika:built-for }}">Check it out</a>
+    </div>
   </div>
 </section>
 

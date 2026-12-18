@@ -7,10 +7,11 @@ Standard library only, like nock.
 ```
 layout.html        every page's frame: the band and its menu, the main column, the footer
 home.html          the one page: the idea and getting started (each short under a TL;DR switch),
-                   the rounds as three example rounds
+                   reflection as three example rounds, and what nock was built for
 legal/             privacy.md and terms.md, each with its plain-words summary (NAME-plain.md)
-site/              style.css, tabs.js (the rounds' tabs), tldr.js (the TL;DR switches of the idea and Get started), fonts/, the icons (favicon.svg,
-                   favicon-32.png, favicon-16.png, favicon.ico, apple-touch-icon.png), og.jpg (the
+site/              style.css, tabs.js (the example rounds' tabs, under Reflection), tldr.js (the TL;DR switches of the idea and Get started), fonts/, the icons (favicon.svg,
+                   favicon-32.png, favicon-16.png, favicon.ico, apple-touch-icon.png), fishing.webp (the art
+                   of Logika's section), og.jpg (the
                    link preview, the owner's art cropped to 1200x630); the pages, robots.txt,
                    sitemap.xml and llms.txt are built into it (gitignored)
 build.py           the pages: home.html and legal/, each set in layout.html; and what crawlers
@@ -36,16 +37,20 @@ documentation is nock's own, `src/nock/docs/`, read with `nock docs`; the page l
 repository for it rather than repeating it.
 
 **Links to Logika** carry `utm_source=nock.dev&utm_medium=referral&utm_content=PLACE`, the place on the
-page they are (`{{ logika:PLACE }}` in `home.html`; the footer's line on every page, `PAGE-footer`; written out in the legal pages' text), so Logika's sign-up
+page they are (`{{ logika:PLACE }}` in `home.html`; written out in the legal pages' text), so Logika's sign-up
 counts nock.dev's referrals; `tests/test_web.py` holds every one to it. The JSON-LD names Logika bare.
 
-**The rounds** say what a round is, then show three from start to finish, a tab each (`data-tabs-for`,
+**Reflection** says what a round is, then shows three from start to finish, a tab each (`data-tabs-for`,
 `site/tabs.js`; the address can name one, `/#audit`; without script, all show): a toolbox round, which
 builds, and an audit and a fuzz round, which only report. Each is the same four steps (due, work, report, after),
 the words beside what you would see: a Claude Code session, or the round's report (`.report`). The due
 line is the one `nock.status` says (`tests/test_web.py` holds it to that), every panel is marked
 "Example", and the numbers in them are examples; the thresholds in the text are each round's
-`round.toml`. Under them, every round with what it does and when it is due.
+`round.toml`.
+
+**nock was built for Logika** follows: its art on the left (`site/fishing.webp`, a creature ice-fishing for a
+ladybug, cropped to the scene on a transparent ground; two fifths of the card, first when stacked on a phone), and beside it what Logika is, that nock is the toolbox its team built, and a black "Check it out"
+button to it at their bottom right, level with the art's bottom (after the words when stacked).
 
 **The close** repeats the hero's install line and buttons. "tell us" in its title opens a floater
 asking for a note from a session: an HTML popover, no script, opened under the word where the browser

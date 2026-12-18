@@ -50,17 +50,22 @@ def test_every_link_between_pages_lands_and_no_page_forwards_anywhere(tmp_path: 
     assert "/about/" not in pages
 
 
-def test_the_site_is_one_page_beside_the_legal_pages_with_no_video_or_picture(
+def test_the_site_is_one_page_beside_the_legal_pages_with_one_picture_and_no_video(
     tmp_path: Path,
 ) -> None:
     pages = built(tmp_path)
     assert sorted(pages) == ["/", "/privacy/", "/terms/"]
     home = pages["/"]
     assert "{{" not in home
-    for tag in ("<video", "<img", "<picture", "<iframe"):
+    for tag in ("<video", "<picture", "<iframe"):
         assert tag not in home, tag
+    # The one picture is the art of Logika's section, in it, described for whoever cannot see it.
+    images = re.findall(r"<img [^>]*>", home)
+    assert len(images) == 1 and 'src="/fishing.webp"' in images[0]
+    assert re.search(r'alt="[^"]{20,}"', images[0])
+    assert home.split('id="logika"')[1].split("</section>")[0].count("<img ") == 1
     sections = re.findall(r'<section class="[^"]*" id="([^"]+)"', home)
-    assert sections == ["idea", "start", "rounds"]
+    assert sections == ["idea", "start", "rounds", "logika"]
     menu = home.split('<nav class="menu"')[1].split("</nav>")[0]
     assert re.findall(r'href="([^"]+)"', menu) == [
         "/#idea",
@@ -75,18 +80,25 @@ def test_the_site_is_one_page_beside_the_legal_pages_with_no_video_or_picture(
         for path in (WEB / "site").rglob("*")
         if path.suffix in {".png", ".jpg", ".webp", ".mp4", ".webm", ".vtt"}
     }
-    assert shipped == {"og.jpg", "favicon-16.png", "favicon-32.png", "apple-touch-icon.png"}
+    assert shipped == {
+        "og.jpg",
+        "favicon-16.png",
+        "favicon-32.png",
+        "apple-touch-icon.png",
+        "fishing.webp",
+    }
 
 
-def test_the_rounds_are_three_example_rounds_in_four_steps_then_every_round(tmp_path: Path) -> None:
+def test_reflection_is_three_example_rounds_in_four_steps(tmp_path: Path) -> None:
     home = built(tmp_path)["/"]
     rounds = home.split('id="rounds"')[1].split("</section>")[0]
+    assert '<span class="label">Reflection</span>' in rounds
     assert rounds.index('class="rounds-head"') < rounds.index('role="tablist"')
     tabs = re.findall(r'data-tab="(\w+)" aria-selected="(\w+)">([^<]+)<', rounds)
     assert tabs == [
-        ("toolbox", "true", "A toolbox round"),
-        ("audit", "false", "An audit round"),
-        ("fuzz", "false", "A fuzz round"),
+        ("toolbox", "true", "Toolbox"),
+        ("audit", "false", "Audit"),
+        ("fuzz", "false", "Fuzz"),
     ]
     panels = dict(
         re.findall(
@@ -117,13 +129,18 @@ def test_the_rounds_are_three_example_rounds_in_four_steps_then_every_round(tmp_
         assert '<div class="report">' in panel.split("3 · Report")[1].split("4 · After")[0], name
         for example in re.findall(r'<span class="who">([^<]+)</span>', panel):
             assert example.startswith("Example · "), (name, example)
-    every = rounds.split('class="rounds-all"')[1]
-    assert re.findall(r"<li><strong>(\w+) · /([a-z-]+)</strong>", every) == [
-        ("Toolbox", "nock-toolbox"),
-        ("Audit", "nock-audit"),
-        ("Fuzz", "nock-fuzz"),
-    ]
-    assert every.count('<span class="due">Due ') == 3
+    assert "rounds-all" not in rounds
+
+
+def test_after_reflection_a_section_says_nock_was_built_for_logika(tmp_path: Path) -> None:
+    home = built(tmp_path)["/"]
+    section = home.split('id="logika"')[1].split("</section>")[0]
+    assert '<h2 id="logika-title">nock was built for Logika.</h2>' in section
+    assert "observability and analytics for coding agents" in section
+    assert section.index('<img class="logika-art"') < section.index('class="logika-words"')
+    assert re.findall(
+        r'<a class="button primary" href="https://logika\.host/\?[^"]*">Check it out</a>', section
+    )
 
 
 def test_the_due_line_the_page_shows_is_the_one_nock_says(project: Project) -> None:
@@ -151,7 +168,7 @@ def test_the_idea_and_get_started_are_short_under_a_tldr_switch_and_full_without
         "One command.",
         "A record.",
         "A memory.",
-        "Rounds.",
+        "Reflection.",
     ]
     assert home.count("uvx nock init</code>") >= 2
 
@@ -215,7 +232,7 @@ def test_every_link_to_logika_says_it_is_nock_devs_and_where_it_was(tmp_path: Pa
         for text in texts
         for link in re.findall(r'(?:href="|\]\()(https://(?:[a-z]+\.)?logika\.host[^")]*)', text)
     ]
-    assert len(links) >= 4
+    assert len(links) >= 2
     places = []
     for link in links:
         tagged = re.fullmatch(
