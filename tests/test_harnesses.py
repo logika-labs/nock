@@ -149,7 +149,7 @@ def test_antigravity_found_on_path_gets_its_named_hook_and_the_section(
     stale = {"Stop": [{"command": ANTIGRAVITY_COMMAND.format(event="PreToolUse")}]}
     hooks.write_text(json.dumps({"logika": logika, "nock": stale}), encoding="utf-8")
     said = Installer(repository).install()
-    assert said[0] == "Found agent harnesses: Claude Code, Gemini."
+    assert said[0] == "Found agent harnesses: Claude Code, Antigravity."
     printed = "\n".join(said)
     for path in (".agents/hooks.json", "AGENTS.md"):
         assert f"  {path}" in printed, path
@@ -174,7 +174,7 @@ def test_antigravity_found_on_path_gets_its_named_hook_and_the_section(
     # Its hooks file finds it without `agy` on PATH, and a re-run changes nothing.
     monkeypatch.setenv("PATH", os.environ["PATH"].split(os.pathsep, 1)[1])
     again = Installer(repository).install()
-    assert again[0] == "Found agent harnesses: Claude Code, Gemini."
+    assert again[0] == "Found agent harnesses: Claude Code, Antigravity."
     assert again[-1] == "Nothing changed: nock is set up and wired already."
 
 

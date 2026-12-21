@@ -57,7 +57,7 @@ class Harness(StrEnum):
             Harness.CLAUDE_CODE: "Claude Code",
             Harness.CODEX: "Codex",
             Harness.CURSOR: "Cursor",
-            Harness.ANTIGRAVITY: "Gemini",
+            Harness.ANTIGRAVITY: "Antigravity",
         }[self]
 
     def found(self, root: Path) -> bool:
