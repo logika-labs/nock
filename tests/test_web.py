@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
 import subprocess
 import sys
@@ -203,7 +204,8 @@ def test_every_command_round_and_skill_the_page_names_is_nocks(tmp_path: Path) -
         cwd=tmp_path,
         capture_output=True,
         text=True,
-        env={"PYTHONPATH": str(ROOT / "src")},
+        # Nothing of the caller's but what Windows' Python cannot start without.
+        env={"PYTHONPATH": str(ROOT / "src"), "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")},
     ).stdout
     commands = set(re.findall(r"^  ([a-z]+) ", listed, re.M))
     assert {"check", "reflect", "status", "docs", "query", "report", "init"} <= commands
