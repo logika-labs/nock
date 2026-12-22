@@ -2,7 +2,7 @@ name: gate
 
 # Nothing runs automatically: run it by hand (`gh workflow run gate --ref BRANCH`, or Actions → gate → Run
 # workflow); the release workflow calls it and publishes only after it passes on the tagged commit.
-# nock is vendored into projects on Python 3.12, so the suite runs on the oldest supported Python and on the
+# nock is vendored into projects on Python 3.8 or newer, so the suite runs on the oldest supported Python and on the
 # newest on Linux, and on the oldest on macOS and Windows (where the shims, locks and process trees differ);
 # a failing run's JUnit report is uploaded.
 on:
@@ -34,12 +34,12 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        python: ["3.12", "3.14"]
+        python: ["3.8", "3.14"]
         include:
           - os: macos-latest
-            python: "3.12"
+            python: "3.8"
           - os: windows-latest
-            python: "3.12"
+            python: "3.8"
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
