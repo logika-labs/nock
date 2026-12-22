@@ -31,6 +31,8 @@ module-root = "src"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# tomli, vendored as its maker released it.
+extend-exclude = ["src/nock/vendor"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
@@ -42,4 +44,5 @@ addopts = "-q"
 
 [tool.basedpyright]
 include = ["src"]
+exclude = ["src/nock/vendor"]
 typeCheckingMode = "standard"
