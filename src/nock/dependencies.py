@@ -351,7 +351,8 @@ class Dependencies:
     def gh(self, *arguments: str) -> str | None:
         try:
             result = subprocess.run(
-                ["gh", *arguments],
+                # Found as PATH and PATHEXT say: Windows runs a `gh.cmd` only by its full name.
+                [shutil.which("gh") or "gh", *arguments],
                 cwd=self.project.here,
                 capture_output=True,
                 text=True,

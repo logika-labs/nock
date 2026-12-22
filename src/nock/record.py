@@ -34,9 +34,11 @@ from nock.dependencies import DIRECTORY, FORMAT, ROOT
 OUTSIDE = frozenset({".git", ".venv", "node_modules", "site-packages"})
 COMPILED = re.compile(r"(?:(.*)/)?__pycache__/([^/.]+)\.[^/]*\.pyc")
 IMPORT_SYSTEM = "<frozen importlib"
-SHELLS = frozenset({"sh", "bash", "zsh", "dash"})
+SHELLS = frozenset({"sh", "bash", "zsh", "dash", "cmd"})
 # Free tool ids of `sys.monitoring` (0-2 and 5 are the debugger's, coverage's, the profiler's and the optimizer's).
 TOOLS = (3, 4)
+# A word of a Windows command line: runs of anything but blanks, a double-quoted stretch blanks included.
+WINDOWS_WORD = re.compile(r'(?:[^\s"]|"[^"]*"?)+')
 
 
 class Recorder:
@@ -187,7 +189,7 @@ class Recorder:
             if text is None:
                 continue
             try:
-                words += shlex.split(text) if any(c.isspace() for c in text) else [text]
+                words += split(text) if any(c.isspace() for c in text) else [text]
             except ValueError:
                 words.append(text)
         if not words or self.readers() is None:
@@ -195,10 +197,12 @@ class Recorder:
         directory = fspath(cwd) or os.getcwd()
         search = environment.get("PATH") if isinstance(environment, dict) else None
         programs = [fspath(executable) or words[0]]
-        if os.path.basename(programs[0]) in SHELLS and words[1:2] == ["-c"] and len(words) > 2:
-            programs.append(words[2])
+        shell = re.sub(r"\.exe$", "", os.path.basename(programs[0]).lower())
+        if shell in SHELLS and [word.lower() for word in words[1:2]] in (["-c"], ["/c"]):
+            # Under cmd.exe the command is still one word, as the shell got it.
+            programs += words[2].split()[:1] if len(words) > 2 else []
         for program in programs:
-            found = program if os.sep in program else shutil.which(program, path=search)
+            found = program if os.path.dirname(program) else shutil.which(program, path=search)
             relative = self.relative(os.path.join(directory, found)) if found else None
             if relative is not None:
                 self.saw(relative, False, self.root)
@@ -380,6 +384,15 @@ def writes(mode: Any, flags: Any) -> bool:
         # O_ACCMODE, which Windows has only from 3.13.
         return flags & (os.O_WRONLY | os.O_RDWR) == os.O_WRONLY
     return False
+
+
+def split(line: str) -> list[str]:
+    """A command line's words. On Windows, as its programs read them: there
+    subprocess hands the audit hook the line it built (`cmd.exe /c "…"` under
+    a shell), where a backslash is a path's and only double quotes group."""
+    if sys.platform != "win32":
+        return shlex.split(line)
+    return [word.replace('"', "") for word in WINDOWS_WORD.findall(line)]
 
 
 def fspath(value: Any) -> str | None:

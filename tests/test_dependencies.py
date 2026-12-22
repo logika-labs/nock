@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import stat
 import sys
 from pathlib import Path
@@ -48,7 +49,8 @@ FILES = {
     "def test_notes():\n    assert 'a.txt' in os.listdir('data/notes')\n",
     "tests/test_program.py": "import subprocess\nimport sys\n\n"
     "def test_runs():\n"
-    "    assert subprocess.run(['bin/greet'], check=True, capture_output=True).stdout == b'hi\\n'\n"
+    "    greet = 'bin/greet.cmd' if sys.platform == 'win32' else 'bin/greet'\n"
+    "    assert subprocess.run([greet], check=True, capture_output=True).stdout.split() == [b'hi']\n"
     "    subprocess.run([sys.executable, 'scripts/hello.py'], check=True)\n"
     "    subprocess.run('git --version', shell=True, check=True, capture_output=True)\n",
 }
@@ -59,14 +61,18 @@ def configure(project: Project, extra: str = "") -> None:
         path = project.root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
-    greet = project.root / "bin" / "greet"
-    greet.parent.mkdir()
-    greet.write_text("#!/bin/sh\necho hi\n", encoding="utf-8")
-    greet.chmod(greet.stat().st_mode | stat.S_IEXEC)
+    # A program the project builds: Windows starts a script only as a `.cmd`.
+    (project.root / "bin").mkdir()
+    if sys.platform == "win32":
+        (project.root / "bin" / "greet.cmd").write_text("@echo hi\n", encoding="utf-8")
+    else:
+        greet = project.root / "bin" / "greet"
+        greet.write_text("#!/bin/sh\necho hi\n", encoding="utf-8")
+        greet.chmod(greet.stat().st_mode | stat.S_IEXEC)
     config = project.root / ".nock" / "config.toml"
     config.write_text(
         config.read_text(encoding="utf-8")
-        + f"\n[checks.unit]\ncommand = {toml_string(f'{sys.executable} -m pytest -q')}\n"
+        + f"\n[checks.unit]\ncommand = {toml_string(f'{shlex.quote(sys.executable)} -m pytest -q')}\n"
         'record = "pytest"\npaths = ["**", "!ran.log", "!data/**"]\nfocus = ["tests/**/test_*.py"]\n'
         'lockfiles = ["requirements.lock"]\n'
         '[checks.unit.sources]\n"bin/*" = ["greeter/**"]\n"program:git" = ["tools/**"]\n' + extra,
@@ -181,8 +187,7 @@ def test_a_split_suite_records_in_parts(project: Project) -> None:
     assert nock(project.root, "check", "--all", "--", "x").returncode == 40
 
 
-FAKE_GH = """#!{python}
-import json, shutil, sys
+FAKE_GH = """import json, shutil, sys
 from pathlib import Path
 
 served = Path({served!r})
@@ -207,16 +212,16 @@ def test_a_branch_fetches_the_map_ci_recorded(
     calls = tmp_path / "calls.log"
     bin_directory = tmp_path / "bin"
     bin_directory.mkdir()
-    gh = bin_directory / "gh"
-    gh.write_text(
-        FAKE_GH.format(
-            python=sys.executable,
-            served=str(served),
-            commit=git(project.root, "rev-parse", "HEAD"),
-            calls=str(calls),
-        )
+    fake = FAKE_GH.format(
+        served=str(served), commit=git(project.root, "rev-parse", "HEAD"), calls=str(calls)
     )
-    gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
+    if sys.platform == "win32":
+        (bin_directory / "gh.py").write_text(fake)
+        (bin_directory / "gh.cmd").write_text(f'@"{sys.executable}" "%~dp0gh.py" %*\n')
+    else:
+        gh = bin_directory / "gh"
+        gh.write_text(f"#!{sys.executable}\n{fake}")
+        gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
     config = project.root / ".nock" / "local" / "config.toml"
     config.write_text(config.read_text(encoding="utf-8") + '[checks]\nmap_workflow = "gate"\n')
     monkeypatch.setenv("PATH", f"{bin_directory}{os.pathsep}{os.environ['PATH']}")
