@@ -178,7 +178,7 @@ agents may do](guide.setup.md#what-nocks-agents-may-do).
 
 ## The project's environment
 
-nock itself needs nothing but Python 3.12, but a project's tools often need its
+nock itself needs nothing but Python 3.8 or newer, but a project's tools often need its
 packages, its build tools on PATH, its secrets. `[environment]` says what they
 run in:
 

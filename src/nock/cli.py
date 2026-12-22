@@ -15,6 +15,7 @@ from typing import Any
 
 from nock import hooks
 from nock.commands import FRESH_FLAG, FULL_FLAG, JSON_FLAG, Command, Group
+from nock.compat import is_relative_to
 from nock.configuration import Confirm
 from nock.docs import Article
 from nock.environment import enter
@@ -303,5 +304,5 @@ class Invocation:
             path = project.local / "outputs" / f"call-{call or 'unrecorded'}.txt"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(full + "\n", encoding="utf-8")
-            text += f"\n(all of it: {path.relative_to(project.here) if path.is_relative_to(project.here) else path}, or --full)"
+            text += f"\n(all of it: {path.relative_to(project.here) if is_relative_to(path, project.here) else path}, or --full)"
         return text, full

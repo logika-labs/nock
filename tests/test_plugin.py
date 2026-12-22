@@ -109,7 +109,9 @@ def test_its_images_are_nocks_icon_on_a_white_square() -> None:
         for (x, y), color in expected.items():
             column, row = (round(side * (0.1 + 0.8 * unit / 32)) for unit in (x, y))
             found = rows[row][column]
-            assert all(abs(a - b) <= 2 for a, b in zip(found, color, strict=True)), (
+            assert len(found) == len(color) and all(
+                abs(a - b) <= 2 for a, b in zip(found, color)
+            ), (
                 name,
                 x,
                 y,

@@ -189,7 +189,9 @@ def test_a_sharer_refused_its_way_says_what_was_refused(
 ) -> None:
     (fit,) = named(project, "toolbox.fit")
     started = fit.start()
-    for path, text in zip(started["write"], ("# Report\n", "Early days.\n"), strict=True):
+    texts = ("# Report\n", "Early days.\n")
+    assert len(started["write"]) == len(texts)
+    for path, text in zip(started["write"], texts):
         Path(path).write_text(text, encoding="utf-8")
     assert submit_round(project, RECORD).returncode == 0
     monkeypatch.setenv("FAKE_SHARE", "nothing")

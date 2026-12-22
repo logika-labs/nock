@@ -9,6 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from nock.compat import removeprefix
 from nock.project import Project
 from nock.rounds import skill_of
 from nock.status import Standing
@@ -190,7 +191,7 @@ def test_the_close_repeats_the_heros_buttons_and_opens_a_floater_asking_for_a_no
         ' popovertargetaction="hide" aria-label="Close">×</button>'
     ) in floater
     assert (
-        "MIT license. Standard-library Python 3.12, no dependencies, no account."
+        "MIT license. Standard-library Python 3.8 or newer, no dependencies, no account."
         " For Claude Code, Codex, Cursor and Gemini."
     ) in close
 
@@ -267,12 +268,8 @@ def test_the_legal_pages_show_their_summary_or_their_unchanged_full_text(
     assert '[data-tldr="on"] .full, [data-tldr="off"] .plain { display: none; }' in style
     for name in ("privacy", "terms"):
         text = pages[f"/{name}/"]
-        title = (
-            (WEB / "legal" / f"{name}.md")
-            .read_text(encoding="utf-8")
-            .splitlines()[0]
-            .removeprefix("# ")
-        )
+        title = (WEB / "legal" / f"{name}.md").read_text(encoding="utf-8").splitlines()[0]
+        title = removeprefix(title, "# ")
         assert "<h1" in text and title in text
         assert "{{" not in text
         assert "github.com/logika-labs/nock/blob/main//" not in text
@@ -322,10 +319,10 @@ def jpeg_size(data: bytes) -> tuple[int, int]:
     assert data[:2] == b"\xff\xd8"
     at = 2
     while at < len(data):
-        marker, length = data[at + 1], int.from_bytes(data[at + 2 : at + 4])
+        marker, length = data[at + 1], int.from_bytes(data[at + 2 : at + 4], "big")
         if marker in (0xC0, 0xC1, 0xC2):
-            height = int.from_bytes(data[at + 5 : at + 7])
-            return int.from_bytes(data[at + 7 : at + 9]), height
+            height = int.from_bytes(data[at + 5 : at + 7], "big")
+            return int.from_bytes(data[at + 7 : at + 9], "big"), height
         at += 2 + length
     raise AssertionError("no start-of-frame segment")
 
@@ -442,7 +439,7 @@ def test_llms_txt_links_every_page_with_a_line_and_resolves_to_built_pages(
     for line in (line for line in lines if line.startswith("- ")):
         assert re.match(r"- \[[^\]]+\]\(https://[^)]+\): \S", line), line
     links = re.findall(r"\]\((https://[^)]+)\)", text)
-    ours = [link.removeprefix("https://nock.dev") for link in links if "nock.dev" in link]
+    ours = [removeprefix(link, "https://nock.dev") for link in links if "nock.dev" in link]
     for path in ours:
         assert path in pages or (tmp_path / path.lstrip("/")).is_file(), path
     assert set(pages) <= set(ours)

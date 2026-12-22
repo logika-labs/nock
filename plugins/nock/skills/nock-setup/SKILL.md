@@ -10,7 +10,7 @@ nock is a toolbox coding agents build for themselves: it records every call and 
    - `uvx nock@latest init`
    - `pipx run nock init`
 
-   When one fails, tell the user what it printed rather than fetching nock from anywhere else. When neither `uvx` nor `pipx` is found, offer to install uv (https://docs.astral.sh/uv/getting-started/installation/) and run step 2 again once the user agrees. The vendored nock runs on Python 3.12 or newer as `python3` (on Windows, `python`): when `.nock/nock` says its Python is too old or missing, offer to install a newer one, or set `NOCK_PYTHON` to one.
+   When one fails, tell the user what it printed rather than fetching nock from anywhere else. When neither `uvx` nor `pipx` is found, offer to install uv (https://docs.astral.sh/uv/getting-started/installation/) and run step 2 again once the user agrees. The vendored nock runs on Python 3.8 or newer as `python3` (on Windows, `python`): when `.nock/nock` says its Python is too old or missing, offer to install a newer one, or set `NOCK_PYTHON` to one.
 
    `init` prints what it found and each file it added or changed. Show the user that list and `git status`, then, once they agree, commit those files (and only those) with a message such as "Set up nock". Do not commit anything else that was already uncommitted.
 3. **Next:** run `.nock/nock docs guide.setup` and do what it says for this project, such as making its tests and linters nock's checks, asking the user where it is their call. `.nock/nock docs` lists the rest of nock's docs, which say how it works from here; this skill has nothing to add to them.

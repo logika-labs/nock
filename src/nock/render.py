@@ -21,6 +21,7 @@ from pathlib import Path
 from types import TracebackType
 from typing import Any
 
+from nock.compat import is_relative_to
 from nock.condense import excerpt
 
 # The most characters, and table rows, a call prints before the rest goes to a file. Claude Code
@@ -34,7 +35,9 @@ SCALARS = (str, int, float, bool, type(None))
 # A column with one value in every row is said once, above the table, from this many rows.
 HOISTED_FROM = 5
 NONE = "(none)"
-SHORT = reprlib.Repr(maxstring=120, maxother=120, maxlist=8, maxdict=8)
+SHORT = reprlib.Repr()
+SHORT.maxstring = SHORT.maxother = 120
+SHORT.maxlist = SHORT.maxdict = 8
 
 
 @dataclasses.dataclass(frozen=True)
@@ -174,7 +177,7 @@ def crash(error: BaseException, internal: Path) -> str:
     own frames are left out unless there is nothing else."""
     frames = list(walk(error.__traceback__))
     own = [
-        frame for frame in frames if not Path(frame[0].f_code.co_filename).is_relative_to(internal)
+        frame for frame in frames if not is_relative_to(Path(frame[0].f_code.co_filename), internal)
     ]
     lines = [f"{type(error).__name__}: {error}"]
     for frame, number in (own or frames[-3:])[-6:]:

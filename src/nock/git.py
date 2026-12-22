@@ -10,6 +10,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from nock.compat import removeprefix
 from nock.errors import PreconditionError
 
 # The empty tree, for a diff against nothing.
@@ -183,7 +184,7 @@ def located(directory: Path) -> tuple[Path, Path] | None:
     otherwise (a variable moving it, a directory inside `.git`, a filesystem
     crossed, a repository someone else owns, a `core.worktree`, a bare one), and
     git answers instead. Who owns it is read only where there are uids: Python
-    3.12 cannot read a Windows owner, so there a repository someone else owns is
+    cannot read a Windows owner, so there a repository someone else owns is
     located as git would refuse to."""
     if any(os.environ.get(name) for name in LOCATION_VARIABLES) or ".git" in directory.parts:
         return None
@@ -199,7 +200,7 @@ def located(directory: Path) -> tuple[Path, Path] | None:
                 text = marker.read_text(encoding="utf-8")
                 if not text.startswith(GITFILE_PREFIX):
                     return None
-                gitdir = (here / text.removeprefix(GITFILE_PREFIX).strip()).resolve()
+                gitdir = (here / removeprefix(text, GITFILE_PREFIX).strip()).resolve()
                 pointer = gitdir / "commondir"
                 common = (
                     (gitdir / pointer.read_text(encoding="utf-8").strip()).resolve()

@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from nock.commands import Command, command_name
+from nock.compat import is_relative_to, removesuffix
 from nock.configuration import Confirm
 from nock.errors import PreconditionError
 from nock.harnesses import Event
@@ -93,7 +94,7 @@ def summary_of(function: Callable[..., Any]) -> str:
     """A docstring's first sentence."""
     paragraph = (inspect.getdoc(function) or "").split("\n\n")[0].replace("\n", " ")
     sentence = re.split(r"(?<=[.!?])\s", paragraph, maxsplit=1)[0]
-    return sentence.removesuffix(".")
+    return removesuffix(sentence, ".")
 
 
 def command(
@@ -256,7 +257,7 @@ class Registry:
         name = f"nock_tools.{path.stem}"
         source = (
             path.relative_to(project.here).as_posix()
-            if path.is_relative_to(project.here)
+            if is_relative_to(path, project.here)
             else str(path)
         )
         CURRENT_SOURCE.append(source)
@@ -266,7 +267,8 @@ class Registry:
                 raise PreconditionError(f"cannot import {path}")
             module = importlib.util.module_from_spec(specification)
             sys.modules[name] = module
-            specification.loader.exec_module(module)
+            # Every loader has had it since 3.4; the 3.8 stubs leave it out.
+            specification.loader.exec_module(module)  # pyright: ignore[reportAttributeAccessIssue]
         except Exception as error:
             PENDING.take()
             frames = [

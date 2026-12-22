@@ -20,6 +20,7 @@ import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from nock.compat import removeprefix
 from nock.errors import Failed, PreconditionError
 from nock.git import Git, GitError
 from nock.utils import read_json
@@ -391,7 +392,7 @@ def items(found: dict[str, Any]) -> list[tuple[str, set[str]]]:
                 covering = entry.get("covered_by") or [None] * len(functions)
                 listed += [
                     (named(kind, file, function, event), {str(event)} if event else set())
-                    for function, event in zip(functions, covering, strict=False)
+                    for function, event in zip(functions, covering)
                 ]
     for copied in opened.get("copied") or []:
         if isinstance(copied, dict):
@@ -636,14 +637,14 @@ def grouped(listed: list[str]) -> list[str]:
     params: dict[str, list[str]] = {}
     for item in listed:
         if item.startswith("unread "):
-            reference = item.removeprefix("unread ")
+            reference = removeprefix(item, "unread ")
             params.setdefault(event_of(reference), []).append(reference.rsplit(".", 1)[-1])
     lines: list[str] = []
     for item in listed:
         if not item.startswith("unread "):
             lines.append(item)
             continue
-        event = event_of(item.removeprefix("unread "))
+        event = event_of(removeprefix(item, "unread "))
         if event in params:
             lines.append(f"unread {event}: {', '.join(params.pop(event))}")
     return lines

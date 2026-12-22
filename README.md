@@ -32,7 +32,7 @@ on:
 - in a [Logika](https://logika.host) project, **the logika round** writes the
   rules that wake your agent when production breaks them.
 
-nock is standard-library Python 3.12 with no dependencies, vendored into the
+nock is standard-library Python 3.8 or newer with no dependencies, vendored into the
 project, so it is the project's own code. It shares nothing without your yes.
 
 ## Docs

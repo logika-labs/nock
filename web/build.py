@@ -463,12 +463,8 @@ def llms() -> str:
 
 
 def legal_title(name: str) -> str:
-    return (
-        (HERE / "legal" / f"{name}.md")
-        .read_text(encoding="utf-8")
-        .splitlines()[0]
-        .removeprefix("# ")
-    )
+    line = (HERE / "legal" / f"{name}.md").read_text(encoding="utf-8").splitlines()[0]
+    return line[len("# ") :] if line.startswith("# ") else line
 
 
 def build(site: Path, today: str | None = None) -> list[Path]:

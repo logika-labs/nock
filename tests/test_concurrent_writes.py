@@ -46,9 +46,8 @@ def test_a_lock_another_process_holds_is_waited_for_with_patience_then_refused(
     holder = held(project, "shared")
     try:
         started = time.monotonic()
-        with (
-            pytest.raises(TimedOutError, match="nothing was written"),
-            project.lock("shared", patience=0.2),
+        with pytest.raises(TimedOutError, match="nothing was written"), project.lock(
+            "shared", patience=0.2
         ):
             pass
         assert time.monotonic() - started < 5

@@ -59,12 +59,19 @@ class Recorder:
         self.imports: dict[str, set[str]] = {}
         self.located: dict[str, str | None] = {}
         self.tool: int | None = None
+        # Before `sys.monitoring` (3.12) a profiler sees each call: the code it saw since
+        # the current test file started, which it does not count again.
+        self.seen: set[CodeType] = set()
         self.writing = False
 
     # --- watching -----------------------------------------------------------
 
     def start(self) -> None:
         sys.addaudithook(self.audit)
+        if sys.version_info < (3, 12):
+            sys.setprofile(self.profiled)
+            threading.setprofile(self.profiled)
+            return
         monitoring = sys.monitoring
         for tool in TOOLS:
             try:
@@ -83,14 +90,23 @@ class Recorder:
             self.current = test
             if test is not None and test != self.restarted:
                 self.restarted = test
-                if self.tool is not None:
+                self.seen.clear()
+                if sys.version_info >= (3, 12) and self.tool is not None:
                     sys.monitoring.restart_events()
 
     def started(self, code: CodeType, offset: int) -> object:
+        self.executed(code)
+        return sys.monitoring.DISABLE if sys.version_info >= (3, 12) else None
+
+    def profiled(self, frame: FrameType, event: str, argument: object) -> None:
+        if event == "call" and frame.f_code not in self.seen:
+            self.seen.add(frame.f_code)
+            self.executed(frame.f_code)
+
+    def executed(self, code: CodeType) -> None:
         path = self.file(code.co_filename)
         if path is not None:
             self.add(path)
-        return sys.monitoring.DISABLE
 
     def audit(self, event: str, arguments: tuple[Any, ...]) -> None:
         if self.writing:
@@ -331,7 +347,10 @@ class Recorder:
                         self.tests[test].add(path)
 
     def write(self) -> None:
-        if self.tool is not None:
+        if sys.version_info < (3, 12):
+            sys.setprofile(None)
+            threading.setprofile(None)  # pyright: ignore[reportArgumentType]
+        elif self.tool is not None:
             sys.monitoring.set_events(self.tool, 0)
             sys.monitoring.free_tool_id(self.tool)
             self.tool = None
@@ -358,7 +377,8 @@ def writes(mode: Any, flags: Any) -> bool:
     if isinstance(mode, str):
         return "r" not in mode and "+" not in mode
     if isinstance(flags, int):
-        return flags & os.O_ACCMODE == os.O_WRONLY
+        # O_ACCMODE, which Windows has only from 3.13.
+        return flags & (os.O_WRONLY | os.O_RDWR) == os.O_WRONLY
     return False
 
 

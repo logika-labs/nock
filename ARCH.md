@@ -11,7 +11,7 @@ guides (`src/nock/docs/guides/`) cover what nock is for and how to use it.
   `PYTHONPATH=.nock/core python3 -m nock` (under Git Bash on Windows, a
   Windows path list, `python` and UTF-8 mode; `.nock/nock.cmd` does the same
   for cmd.exe and PowerShell). So the package must run on bare
-  Python 3.12 with the standard library and nothing else. A project whose
+  Python 3.8 or newer with the standard library and nothing else. A project whose
   tools need its own packages names its interpreter (`environment.python`),
   and `environment.Environment` re-executes nock on it first thing — nock
   is still only the standard library there. That is why nock
@@ -782,7 +782,7 @@ raises a `ConflictError` with nothing changed if one conflicts. A clean
 upgrade is said in one line, to the agent and the human.
 
 Nothing in `.github/workflows/` runs on an ordinary push. `gate.yml` (ruff
-check, ruff format --check, basedpyright, and the suite on Python 3.12 and
+check, ruff format --check, basedpyright, and the suite on Python 3.8 and
 3.14) runs only by hand (`gh workflow run gate --ref BRANCH`) or when
 `release.yaml` calls it. `release.yaml` runs on a pushed tag `vX.Y.Z`, which
 `scripts/release.py` creates and pushes once the owner says yes: it runs the

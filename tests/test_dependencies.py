@@ -23,7 +23,7 @@ FILES = {
     "app/__init__.py": "",
     # Read once, by a cached function: the second test file to ask gets the prices without reading.
     "app/prices.py": "import functools\nimport json\nfrom pathlib import Path\n\n"
-    "@functools.cache\ndef prices():\n"
+    "@functools.lru_cache(maxsize=None)\ndef prices():\n"
     "    return json.loads((Path(__file__).parent.parent / 'data' / 'prices.json').read_text())\n",
     "app/words.py": "from app import helpers\n\ndef shout(word):\n    return word.upper() + '!'\n",
     # Imported on the way, never run: no test depends on what helpers imports in turn.

@@ -12,11 +12,13 @@ from nock.render import capped, render
 from .conftest import nock, write_tool
 
 TOOLS = '''\
+from __future__ import annotations
+
 from dataclasses import dataclass
-from enum import StrEnum
-from typing import NotRequired, TypedDict
+from typing import TypedDict
 
 import nock
+from nock.compat import NotRequired, StrEnum
 
 EVENTS = []
 
@@ -230,7 +232,7 @@ def test_an_option_s_help_and_flag_and_the_words_passed_on(project: Project) -> 
     write_tool(
         project,
         "wrap",
-        "from typing import Annotated\n\nimport nock\n\n"
+        "from __future__ import annotations\n\nimport nock\nfrom nock.compat import Annotated\n\n"
         "@nock.command(rest='words')\n"
         "def wrap(words: list[str], *, source: Annotated[str, nock.Option('--from', help='Where from.')] = 'here') -> str:\n"
         "    '''Pass the words on.'''\n"
@@ -276,7 +278,7 @@ def test_a_declared_option_may_share_a_fixture_s_name(project: Project) -> None:
     write_tool(
         project,
         "named",
-        "from typing import Annotated\n\nimport nock\n\n"
+        "from __future__ import annotations\n\nimport nock\nfrom nock.compat import Annotated\n\n"
         "@nock.command\n"
         "def named(root, *, project: Annotated[str, nock.Option(help='The account.')] = 'p') -> str:\n"
         "    '''An option called project.'''\n"
@@ -327,7 +329,7 @@ def test_after_two_dashes_a_rest_parameter_takes_all_and_a_positional_its_word(
     write_tool(
         project,
         "dashes",
-        "import nock\n\n"
+        "from __future__ import annotations\n\nimport nock\n\n"
         "@nock.command(rest='extra')\ndef split(names: list[str] | None = None, extra: list[str] | None = None) -> str:\n"
         "    '''Names, then the rest.'''\n    return f'{names} {extra}'\n\n"
         "@nock.command\ndef host(host: str) -> str:\n    '''A host.'''\n    return host\n",

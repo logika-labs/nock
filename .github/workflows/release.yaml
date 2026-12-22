@@ -35,7 +35,7 @@ jobs:
         run: uv build --out-dir release/dist
 
       - name: The wheel runs on the oldest supported Python
-        run: uv run --isolated --no-project --python 3.12 --with release/dist/*.whl nock --help
+        run: uv run --isolated --no-project --python 3.8 --with release/dist/*.whl nock --help
 
       - name: Checksum
         run: cd release && sha256sum dist/* > SHA256SUMS

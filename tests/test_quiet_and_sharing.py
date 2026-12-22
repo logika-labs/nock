@@ -9,7 +9,7 @@ import json
 import threading
 import uuid
 from collections.abc import Iterator
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -90,7 +90,7 @@ def a_week_ago(project: Project) -> None:
     """The answer moved a week back, as if the owner gave it then."""
     path = project.root / ".nock" / "local" / "usage.json"
     state = json.loads(path.read_text(encoding="utf-8"))
-    moment = datetime.now(UTC).replace(microsecond=0) - timedelta(days=8)
+    moment = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=8)
     state["answered"]["at"] = moment.isoformat().replace("+00:00", "Z")
     path.write_text(json.dumps(state), encoding="utf-8")
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from nock.compat import removeprefix
 from nock.configuration import Configuration
 from nock.utils import write_atomic
 
@@ -79,7 +80,7 @@ def with_section(text: str, section: str) -> str:
     block = f"{MARK_START}\n{section.rstrip()}\n{MARK_END}\n"
     start, end = text.find(MARK_START), text.find(MARK_END)
     if 0 <= start < end:
-        after = text[end + len(MARK_END) :].removeprefix("\n")
+        after = removeprefix(text[end + len(MARK_END) :], "\n")
         return text[:start] + block + after
     return text.rstrip("\n") + "\n\n" + block if text.strip() else block
 

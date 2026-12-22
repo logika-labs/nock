@@ -20,7 +20,7 @@ import json
 import os
 import subprocess
 import sys
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -179,7 +179,7 @@ class HookRunner:
         if not line:
             return ""
         digest = hashlib.sha256(json.dumps(sorted(due)).encode()).hexdigest()[:16]
-        key = f"due:{datetime.now(UTC).date().isoformat()}:{digest}"
+        key = f"due:{datetime.now(timezone.utc).date().isoformat()}:{digest}"
         store = self.project.store
         if store.rows("SELECT round FROM nudged WHERE round = ?", (key,)):
             return ""

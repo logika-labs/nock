@@ -24,13 +24,13 @@ import importlib.util
 import shutil
 import subprocess
 import sys
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any
 
 from nock.checks import Checks
+from nock.compat import tomllib
 from nock.errors import Failed, NotFoundError, PreconditionError, UsageError
 from nock.git import Git, GitError
 from nock.reflect import RECORD_FILE, RUN_FILE, Record, Runs, schema
@@ -246,7 +246,7 @@ class Subround:
         if kind == "lines":
             commit = base.get("commit") or self.commit_at(since)
             paths = [str(path) for path in self.setting("paths") or []]
-            found |= {"unit": "lines changed", "value": changed_lines(self.project, commit, paths)}
+            found.update(unit="lines changed", value=changed_lines(self.project, commit, paths))
             anywhere = [str(path) for path in self.setting("any") or []]
             if anywhere:
                 touched = changed_files(self.project, commit, anywhere)
@@ -255,7 +255,7 @@ class Subround:
         elif kind == "sessions":
             sessions = Sessions(self.project)
             sessions.catch_up()
-            found |= {"unit": "sessions", "value": len(sessions.since(since))}
+            found.update(unit="sessions", value=len(sessions.since(since)))
         elif kind == "tools":
             rows = self.project.store.rows(
                 "SELECT tool, exit_code FROM calls WHERE started > ? AND source != 'nock'",
@@ -271,14 +271,14 @@ class Subround:
                     >= 3
                 }
             )
-            found |= {"unit": "tool runs", "value": len(rows)}
+            found.update(unit="tool runs", value=len(rows))
             if failing:
                 found["any"] = [f"{tool} failed 3 times" for tool in failing[:5]]
         elif kind == "python":
             function = self.hook("measure")
             if function is not None:
                 value, unit = function(self, base)
-                found |= {"value": value, "unit": unit}
+                found.update(value=value, unit=unit)
         return found
 
     def commit_at(self, moment: str | None) -> str | None:
@@ -357,7 +357,8 @@ class Subround:
             assert specification is not None and specification.loader is not None
             module = importlib.util.module_from_spec(specification)
             sys.modules[specification.name] = module
-            specification.loader.exec_module(module)
+            # Every loader has had it since 3.4; the 3.8 stubs leave it out.
+            specification.loader.exec_module(module)  # pyright: ignore[reportAttributeAccessIssue]
             self.module = module
         return self.module
 

@@ -10,13 +10,16 @@ import re
 import shutil
 import sys
 import time
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import IO, Any
 
+from nock.compat import is_relative_to, removeprefix
 from nock.errors import PreconditionError, UsageError
 
 SLUG_CHARACTER = re.compile(r"[^a-z0-9]+")
+# A fraction of a second, which Pythons before 3.11 read only as 3 or 6 digits.
+FRACTION = re.compile(r"(?<=:\d\d)\.(\d+)")
 PACKAGE = Path(__file__).parent
 # Tries at replacing a file another process holds open, a twentieth of a second apart.
 REPLACE_ATTEMPTS = 40
@@ -59,17 +62,20 @@ else:
 
 def now() -> str:
     """The current moment as an ISO-8601 UTC timestamp, to the second."""
-    return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def parse_moment(text: str | None) -> datetime | None:
     if not text:
         return None
+    text = text.replace("Z", "+00:00")
+    if sys.version_info < (3, 11):
+        text = FRACTION.sub(lambda found: "." + found.group(1)[:6].ljust(6, "0"), text, count=1)
     try:
-        moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        moment = datetime.fromisoformat(text)
     except ValueError:
         return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
 def slug(text: str, limit: int = 48) -> str:
@@ -147,7 +153,7 @@ def cache_bytecode() -> None:
         return
     for module in list(sys.modules.values()):
         source, cached = getattr(module, "__file__", None), getattr(module, "__cached__", None)
-        if not source or not cached or not Path(source).is_relative_to(PACKAGE):
+        if not source or not cached or not is_relative_to(Path(source), PACKAGE):
             continue
         try:
             status = os.stat(source)
@@ -216,12 +222,12 @@ def matches(path: str, globs: list[str]) -> bool:
     taken = False
     for glob in globs:
         excluded = glob.startswith("!")
-        if compiled(glob.removeprefix("!")).fullmatch(path):
+        if compiled(removeprefix(glob, "!")).fullmatch(path):
             taken = not excluded
     return taken
 
 
-@functools.cache
+@functools.lru_cache(maxsize=None)
 def compiled(glob: str) -> re.Pattern[str]:
     """`**` is any directories (`a/**/b` takes `a/b`), `*` and `?` stay
     within one, the rest is literal."""

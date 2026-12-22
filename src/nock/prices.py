@@ -82,7 +82,7 @@ class Prices:
             name: {kind: float(entry.get(field) or 0) for kind, field in KINDS.items()}
             for name, entry in (raw.items() if isinstance(raw, dict) else [])
             if isinstance(entry, dict)
-            and isinstance(entry.get("input_cost_per_token"), int | float)
+            and isinstance(entry.get("input_cost_per_token"), (int, float))
         }
         fetched = {"fetched": moment, "tried": moment, "models": models}
         self.keep(fetched)

@@ -11,8 +11,9 @@ import re
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
+from typing import TYPE_CHECKING, Any, TypedDict
 
+from nock.compat import NotRequired, removeprefix, removesuffix
 from nock.dispatch import Dispatcher
 from nock.errors import ExternalError, Failed, NotFoundError, PolicyError
 from nock.git import GitError
@@ -89,7 +90,7 @@ class Sharing:
             )
         if result.startswith(NOTHING):
             raise Failed(
-                f"the vetting agent found nothing that can be shared — {result.removeprefix(NOTHING).strip()}"
+                f"the vetting agent found nothing that can be shared — {removeprefix(result, NOTHING).strip()}"
             )
         problems = self.problems_in(result, "the vetted summary")
         if problems:
@@ -147,7 +148,7 @@ class Sharing:
         try:
             for url in git("remote", "-v").split():
                 loose.update(
-                    part for part in re.split(r"[/:@]", url.removesuffix(".git"))[-2:] if part
+                    part for part in re.split(r"[/:@]", removesuffix(url, ".git"))[-2:] if part
                 )
             files = git("ls-files").splitlines()
             authors = git("log", "--max-count=500", "--format=%an%n%ae").splitlines()
