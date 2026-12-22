@@ -63,14 +63,17 @@ class Git:
         self.directory = directory
 
     def __call__(self, *arguments: str, check: bool = True, input_text: str | None = None) -> str:
-        result = subprocess.run(
-            ["git", *arguments],
-            cwd=self.directory,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            input=input_text,
-        )
+        try:
+            result = subprocess.run(
+                ["git", *arguments],
+                cwd=self.directory,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                input=input_text,
+            )
+        except FileNotFoundError:
+            raise PreconditionError("git is not on PATH, and nock needs it") from None
         if check and result.returncode != 0:
             raise GitError(list(arguments), result.stderr + result.stdout, self.directory)
         return result.stdout.rstrip()
@@ -89,10 +92,11 @@ class Git:
             time.sleep(INDEX_POLL)
 
     def succeeds(self, *arguments: str) -> bool:
-        return (
-            subprocess.run(["git", *arguments], cwd=self.directory, capture_output=True).returncode
-            == 0
-        )
+        try:
+            done = subprocess.run(["git", *arguments], cwd=self.directory, capture_output=True)
+        except FileNotFoundError:
+            return False
+        return done.returncode == 0
 
     # --- where we are ---------------------------------------------------------
 
