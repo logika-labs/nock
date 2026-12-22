@@ -21,13 +21,18 @@ report.
 2. Ask the owner only what you can't settle yourself, a few at a time, each
    with the declaration it settles and the answer you propose; carry on
    with your answer meanwhile.
-3. Write what it brought back into `logika.json`: identities, dimensions,
+3. Review the proposed dashboard as a whole against
+   `logika docs analytics.views`. Check the first screen answers the owner's most
+   frequent questions, the numbers distinguish attempts from outcomes,
+   and opening the page is affordable. Review existing panels as well.
+   Write the agreed changes into `logika.json`: identities, dimensions,
    funnels, milestones, views (`logika docs analytics`). Where a
    declaration needs a param the code doesn't log, add it to the code and
    the event, keep every existing event and param, and commit it on its
    own, saying what the code now logs. `logika check` passes.
 4. Write `report.md` for the owner: what is now measured and the questions
-   it answers, the instrumentation added, and the directions you settled.
+   it answers, the instrumentation added, which panels you combined or removed and
+   why, and any limits on interpretation or query cost.
 5. Submit with `"subround": "logika.analytics"` and its changes (identity,
    dimension, funnel, milestone, view, instrumentation, other); `tested`,
    the captures that carry it, is optional. It requires the ledger to parse
