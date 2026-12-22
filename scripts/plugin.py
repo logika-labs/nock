@@ -200,14 +200,18 @@ class Plugin:
         out.mkdir(parents=True, exist_ok=True)
         name = self.claude["name"]
         target = out / f"{name}-{self.claude['version']}.zip"
+        # By the entries' own names: Windows' paths sort ignoring case.
         files = sorted(
-            path
-            for path in self.path.rglob("*")
-            if path.is_file() and path.name not in SKIPPED and "__MACOSX" not in path.parts
+            (
+                (path.relative_to(self.path).as_posix(), path)
+                for path in self.path.rglob("*")
+                if path.is_file() and path.name not in SKIPPED and "__MACOSX" not in path.parts
+            ),
+            key=lambda pair: pair[0],
         )
         with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zipped:
-            for path in files:
-                entry = zipfile.ZipInfo(f"{name}/{path.relative_to(self.path).as_posix()}", EPOCH)
+            for relative, path in files:
+                entry = zipfile.ZipInfo(f"{name}/{relative}", EPOCH)
                 entry.compress_type = zipfile.ZIP_DEFLATED
                 entry.external_attr = 0o644 << 16
                 zipped.writestr(entry, path.read_bytes())
