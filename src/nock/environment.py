@@ -2,7 +2,7 @@
 run in: the interpreter that can import the project's own packages
 (`environment.python`, which nock re-executes itself on), directories put
 first on PATH, and a dotenv file's variables. nock itself stays
-standard-library, so any Python 3.12 or newer runs it."""
+standard-library, so any Python 3.8 or newer runs it."""
 
 from __future__ import annotations
 

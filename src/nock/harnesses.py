@@ -7,8 +7,9 @@ events it can send."""
 from __future__ import annotations
 
 import shutil
-from enum import StrEnum
 from pathlib import Path
+
+from nock.compat import StrEnum
 
 
 class Event(StrEnum):

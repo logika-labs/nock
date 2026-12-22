@@ -41,9 +41,9 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
+from nock.compat import StrEnum
 from nock.dependencies import Dependencies
 from nock.errors import Error, ExitCode, NotFoundError, UsageError
 from nock.fixtures import Call, CommandFailed, Scope

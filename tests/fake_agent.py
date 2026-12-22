@@ -15,7 +15,7 @@ import os
 import re
 import subprocess
 import sys
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 BYPASS = (
@@ -84,7 +84,7 @@ def write_transcript(session: str, prompt: str) -> None:
         / re.sub(r"[^A-Za-z0-9]", "-", os.getcwd())
     )
     root.mkdir(parents=True, exist_ok=True)
-    moment = datetime.now(UTC).isoformat()
+    moment = datetime.now(timezone.utc).isoformat()
     records = [
         {
             "type": "user",

@@ -11,9 +11,10 @@ import re
 import urllib.error
 import urllib.request
 import zipfile
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
+from nock.compat import removeprefix
 from nock.errors import ExternalError, NotFoundError
 from nock.utils import now, parse_moment, read_json, write_json
 
@@ -73,7 +74,7 @@ class Releases:
         except (urllib.error.URLError, TimeoutError, zipfile.BadZipFile) as error:
             raise ExternalError(f"could not download {NAME} {version}: {error}") from error
         return {
-            name.removeprefix("nock/"): archive.read(name)
+            removeprefix(name, "nock/"): archive.read(name)
             for name in archive.namelist()
             if name.startswith("nock/") and not name.endswith("/")
         }
@@ -101,7 +102,7 @@ class Updates:
             return None
         kept = read_json(self.cache) if self.cache.is_file() else {}
         checked = parse_moment(kept.get("checked"))
-        if checked is None or (datetime.now(UTC) - checked).total_seconds() > CHECK_EVERY:
+        if checked is None or (datetime.now(timezone.utc) - checked).total_seconds() > CHECK_EVERY:
             try:
                 latest: str | None = Releases(str(settings.get("upgrade.index")), TIMEOUT).latest()
             except (ExternalError, NotFoundError, KeyError):

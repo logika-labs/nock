@@ -8,11 +8,11 @@ import shutil
 import subprocess
 import sys
 import threading
-import tomllib
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from nock.compat import tomllib
 from nock.hooks import HookRunner
 from nock.project import Project
 from nock.releases import NAME, VERSION, Updates, parsed
@@ -112,10 +112,10 @@ def test_init_from_a_checkout_rewires_and_keeps_the_vendored_core(
     source = checkout_of(project, tmp_path)
     ours = project.root / ".nock" / "core" / "nock" / "utils.py"
     # LF, as the core is written: Windows' text mode would make every line differ from the base.
-    ours.write_text(
-        ours.read_text(encoding="utf-8") + "\n\ndef local_helper() -> int:\n    return 1\n",
-        encoding="utf-8",
-        newline="\n",
+    ours.write_bytes(
+        (
+            ours.read_text(encoding="utf-8") + "\n\ndef local_helper() -> int:\n    return 1\n"
+        ).encode("utf-8")
     )
     vendored = core_files(ours.parent)
     primer = project.root / ".nock" / "context.md"
@@ -187,17 +187,17 @@ def test_upgrade_merges_upstream_into_a_locally_edited_core(
     )
     ours = core / "nock" / "utils.py"
     # LF, as the core is written: Windows' text mode would make every line differ from the base.
-    ours.write_text(
-        ours.read_text(encoding="utf-8") + "\n\ndef local_helper() -> int:\n    return 1\n",
-        encoding="utf-8",
-        newline="\n",
+    ours.write_bytes(
+        (
+            ours.read_text(encoding="utf-8") + "\n\ndef local_helper() -> int:\n    return 1\n"
+        ).encode("utf-8")
     )
     theirs = upstream / "src" / "nock" / "utils.py"
-    theirs.write_text(
-        '"""Upstream changed the docstring."""\n'
-        + theirs.read_text(encoding="utf-8").split("\n", 1)[1],
-        encoding="utf-8",
-        newline="\n",
+    theirs.write_bytes(
+        (
+            '"""Upstream changed the docstring."""\n'
+            + theirs.read_text(encoding="utf-8").split("\n", 1)[1]
+        ).encode("utf-8")
     )
     (upstream / "src" / "nock" / "new_module.py").write_text("VALUE = 2\n", encoding="utf-8")
     git(upstream, "add", "-A")
@@ -284,10 +284,10 @@ def test_upgrade_merges_the_latest_release_from_pypi_and_rewires(project: Projec
     use(project, index, check=False)
     ours = project.root / ".nock" / "core" / "nock" / "utils.py"
     # LF, as the core is written: Windows' text mode would make every line differ from the base.
-    ours.write_text(
-        ours.read_text(encoding="utf-8") + "\n\ndef local_helper() -> int:\n    return 1\n",
-        encoding="utf-8",
-        newline="\n",
+    ours.write_bytes(
+        (
+            ours.read_text(encoding="utf-8") + "\n\ndef local_helper() -> int:\n    return 1\n"
+        ).encode("utf-8")
     )
     (project.root / ".nock" / "context.md").unlink()
     result = nock(project.root, "upgrade")

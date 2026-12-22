@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import sys
 
 from nock.utils import cache_bytecode

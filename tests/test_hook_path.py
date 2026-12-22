@@ -43,6 +43,7 @@ runpy.run_module("nock", run_name="__main__", alter_sys=True)
 BEFORE_TOOL_MODULES = {
     "nock",
     "nock.callers",
+    "nock.compat",
     "nock.configuration",
     "nock.environment",
     "nock.errors",
@@ -52,7 +53,12 @@ BEFORE_TOOL_MODULES = {
     "nock.project",
     "nock.store",
     "nock.utils",
-}
+} | (
+    # tomli, vendored, where the standard library has no tomllib.
+    set()
+    if sys.version_info >= (3, 11)
+    else {"nock.vendor", "nock.vendor.tomli", "nock.vendor.tomli._parser", "nock.vendor.tomli._re"}
+)
 NEVER_IN_A_HOOK = {"nock.cli", "nock.builtin", "nock.tools", "nock.reflect", "nock.shared"}
 
 

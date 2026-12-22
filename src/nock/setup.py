@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from nock import harnesses, rounds
+from nock.compat import removeprefix
 from nock.configuration import Confirm
 from nock.errors import ConflictError, NotFoundError, PreconditionError
 from nock.git import Git, GitError
@@ -31,7 +32,7 @@ DEFAULT_SOURCE = PYPI
 SHIM = """\
 #!/bin/sh
 # nock, vendored: the code is in .nock/core and belongs to this project.
-# It needs Python 3.12 or newer and nothing else; NOCK_PYTHON picks the interpreter.
+# It needs Python 3.8 or newer and nothing else; NOCK_PYTHON picks the interpreter.
 # NOCK_SOURCE runs nock from elsewhere, such as a checkout's src/.
 here="$(cd "$(dirname "$0")" && pwd -P)"
 separator=: python=python3
@@ -46,7 +47,7 @@ PYTHONPATH="${NOCK_SOURCE:-$here/core}${PYTHONPATH:+$separator$PYTHONPATH}" exec
 WINDOWS_SHIM = """\
 @echo off\r
 rem nock, vendored: the code is in .nock\\core and belongs to this project.\r
-rem It needs Python 3.12 or newer and nothing else; NOCK_PYTHON picks the interpreter.\r
+rem It needs Python 3.8 or newer and nothing else; NOCK_PYTHON picks the interpreter.\r
 rem NOCK_SOURCE runs nock from elsewhere, such as a checkout's src\\.\r
 setlocal\r
 set "shim_path=%~dp0core"\r
@@ -692,7 +693,7 @@ class Upgrader:
             return None
         names = git("ls-tree", "-r", "--name-only", commit, "src/nock").splitlines()
         return {
-            name.removeprefix("src/nock/"): subprocess.run(
+            removeprefix(name, "src/nock/"): subprocess.run(
                 ["git", "show", f"{commit}:{name}"], cwd=upstream, capture_output=True, check=True
             ).stdout
             for name in names

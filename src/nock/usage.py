@@ -12,16 +12,15 @@ from __future__ import annotations
 import json
 import re
 import sys
-import tomllib
 import urllib.error
 import urllib.request
 import uuid
-from datetime import UTC, datetime, timedelta
-from enum import StrEnum
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from nock.checks import Checks
+from nock.compat import StrEnum, tomllib
 from nock.errors import PreconditionError
 from nock.git import Git, GitError
 from nock.logika import LEDGER
@@ -225,7 +224,7 @@ class Usage:
         project = self.project
         since = self.since()
         if since is None:
-            moment = datetime.now(UTC) - timedelta(days=INTERVAL)
+            moment = datetime.now(timezone.utc) - timedelta(days=INTERVAL)
             since = moment.replace(microsecond=0).isoformat().replace("+00:00", "Z")
         sessions = Sessions(project)
         sessions.catch_up()
@@ -271,7 +270,7 @@ class Usage:
         start = parse_moment(self.since())
         if start is None:
             return False
-        moment = datetime.now(UTC)
+        moment = datetime.now(timezone.utc)
         tried = parse_moment(state.get("tried"))
         if tried and moment - tried < timedelta(days=RETRY):
             return False

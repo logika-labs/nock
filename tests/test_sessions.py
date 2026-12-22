@@ -8,7 +8,7 @@ import json
 import os
 import shutil
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -129,7 +129,7 @@ def test_a_claude_p_run_is_headless_and_kept_out_of_the_owner_s_numbers(
 
 
 def test_a_growing_transcript_read_twice_counts_each_thing_once(project: Project) -> None:
-    start = datetime.now(UTC).replace(microsecond=0) - timedelta(hours=1)
+    start = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(hours=1)
     second = timedelta(seconds=1)
     first = lines(
         [
@@ -174,7 +174,7 @@ def test_a_growing_transcript_read_twice_counts_each_thing_once(project: Project
 
 
 def test_a_session_still_running_counts_in_usage_without_ending(project: Project) -> None:
-    today = datetime.now(UTC).replace(microsecond=0) - timedelta(hours=1)
+    today = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(hours=1)
     weeks_ago = today - timedelta(days=13)
     place(
         project,

@@ -8,12 +8,12 @@ import os
 import shlex
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Any
 
 from nock.checks import Checks
 from nock.commands import Group, Option
+from nock.compat import Annotated, removeprefix, removesuffix, tomllib
 from nock.configuration import Confirm, scope_of, with_key
 from nock.docs import Docs
 from nock.errors import Error, ExitCode, Failed, UsageError
@@ -559,12 +559,12 @@ def hooks_wired(project: Project) -> list[str]:
             and PERMISSION.format(path=tool.command.path) not in asked
         ]
         + [
-            f'Claude Code asks before `{rule.removeprefix("Bash(.nock/nock ").removesuffix(":*)")}` although `permissions.confirm` is "allow" — `.nock/nock init` allows it'
+            f'Claude Code asks before `{removesuffix(removeprefix(rule, "Bash(.nock/nock "), ":*)")}` although `permissions.confirm` is "allow" — `.nock/nock init` allows it'
             for rule in sorted(asked)
             if ours(rule) and project.configuration.confirm() is Confirm.ALLOW
         ]
         + [
-            f"`{rule.removeprefix('Bash(').removesuffix(':*)')}` is not allowed yet, so Claude Code asks before each call — `.nock/nock init` allows it (it asks the owner)"
+            f"`{removesuffix(removeprefix(rule, 'Bash('), ':*)')}` is not allowed yet, so Claude Code asks before each call — `.nock/nock init` allows it (it asks the owner)"
             for rule in wanted
             if rule not in allowed
         ]

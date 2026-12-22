@@ -216,7 +216,7 @@ class Transcript:
             self.title = record.get("aiTitle") or self.title
         elif kind == "cost-state":
             cost = record.get("totalCostUSD")
-            if isinstance(cost, int | float) and not isinstance(cost, bool):
+            if isinstance(cost, (int, float)) and not isinstance(cost, bool):
                 self.reported_cost = float(cost)
         if record.get("isSidechain") or record.get("parent_tool_use_id"):
             return

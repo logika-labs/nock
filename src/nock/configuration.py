@@ -6,11 +6,10 @@ from __future__ import annotations
 import copy
 import json
 import re
-import tomllib
-from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
+from nock.compat import StrEnum, tomllib
 from nock.errors import PreconditionError
 
 DEFAULTS: dict[str, Any] = {

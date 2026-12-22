@@ -19,6 +19,7 @@ interface:
 from __future__ import annotations
 
 import argparse
+import ast
 import dataclasses
 import difflib
 import enum
@@ -33,6 +34,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from nock.compat import Annotated, NotRequired, Required, StrEnum, Subscripted, removesuffix
 from nock.errors import UsageError
 from nock.schema import validate
 from nock.utils import terminal
@@ -59,6 +61,111 @@ class Option:
         self.help = help
 
 
+def get_origin(annotation: Any) -> Any:
+    """`typing.get_origin`, which also knows `nock.compat`'s forms."""
+    if isinstance(annotation, Subscripted):
+        return annotation.form
+    return typing.get_origin(annotation)
+
+
+def get_args(annotation: Any) -> tuple[Any, ...]:
+    """`typing.get_args`, which also knows `nock.compat`'s forms."""
+    if isinstance(annotation, Subscripted):
+        return annotation.arguments
+    return typing.get_args(annotation)
+
+
+def is_typeddict(annotation: Any) -> bool:
+    if sys.version_info >= (3, 10):
+        return typing.is_typeddict(annotation)
+    return (
+        isinstance(annotation, type)
+        and issubclass(annotation, dict)
+        and hasattr(annotation, "__total__")
+    )
+
+
+def type_hints(owner: Any) -> dict[str, Any]:
+    """`typing.get_type_hints(owner, include_extras=True)`, whatever the
+    Python: below 3.11 nock evaluates the hints itself, so `list[str]`,
+    `str | None` and `NotRequired[...]` read there as they do on a newer one."""
+    if sys.version_info >= (3, 11):
+        return typing.get_type_hints(owner, include_extras=True)
+    if isinstance(owner, type):
+        sources = [
+            (vars(base).get("__annotations__", {}), vars(sys.modules[base.__module__]))
+            for base in reversed(owner.__mro__)
+        ]
+    else:
+        unwrapped = owner
+        while hasattr(unwrapped, "__wrapped__"):
+            unwrapped = unwrapped.__wrapped__
+        sources = [(getattr(owner, "__annotations__", {}), unwrapped.__globals__)]
+    hints: dict[str, Any] = {}
+    for declared, namespace in sources:
+        for name, value in declared.items():
+            if isinstance(value, typing.ForwardRef):
+                value = value.__forward_arg__
+            hints[name] = evaluate(value, namespace) if isinstance(value, str) else value
+    return {name: type(None) if value is None else value for name, value in hints.items()}
+
+
+# The typing alias of each class Python 3.8 cannot subscript: list → List,
+# collections.abc.Callable → Callable.
+ALIASES = (
+    {
+        typing.get_origin(alias): alias
+        for alias in (getattr(typing, name) for name in typing.__all__)
+        if isinstance(typing.get_origin(alias), type) and not typing.get_args(alias)
+    }
+    if sys.version_info < (3, 9)
+    else {}
+)
+FORMS = {"Annotated": Annotated, "NotRequired": NotRequired, "Required": Required}
+
+
+def subscript(origin: Any, arguments: Any) -> Any:
+    try:
+        return origin[arguments]
+    except TypeError:
+        if origin in ALIASES:
+            return ALIASES[origin][arguments]
+        raise
+
+
+def union(left: Any, right: Any) -> Any:
+    return typing.Union[left, right]
+
+
+class Older(ast.NodeTransformer):
+    """An annotation rewritten into what an older Python evaluates:
+    `a | b` → `union(a, b)`, `a[b]` → `subscript(a, b)`."""
+
+    def visit_BinOp(self, node: ast.BinOp) -> ast.AST:
+        self.generic_visit(node)
+        if not isinstance(node.op, ast.BitOr):
+            return node
+        return ast.Call(ast.Name("__nock_union__", ast.Load()), [node.left, node.right], [])
+
+    def visit_Subscript(self, node: ast.Subscript) -> ast.AST:
+        self.generic_visit(node)
+        index: Any = node.slice
+        if sys.version_info < (3, 9) and isinstance(index, ast.Index):
+            index = index.value  # pyright: ignore[reportAttributeAccessIssue]
+        return ast.Call(ast.Name("__nock_subscript__", ast.Load()), [node.value, index], [])
+
+
+def evaluate(text: str, namespace: dict[str, Any]) -> Any:
+    tree = ast.fix_missing_locations(Older().visit(ast.parse(text, mode="eval")))
+    scope = {
+        **FORMS,
+        **namespace,
+        "__nock_union__": union,
+        "__nock_subscript__": subscript,
+    }
+    return eval(compile(tree, "<annotation>", "eval"), scope)
+
+
 class Parser(argparse.ArgumentParser):
     """argparse, with a usage error that is nock's exit 40 rather than 2."""
 
@@ -74,13 +181,15 @@ class Formatter(argparse.RawDescriptionHelpFormatter):
 def unwrap(annotation: Any) -> tuple[Any, Option, bool]:
     """The bare type, its Option, and whether None is allowed."""
     option = Option()
-    if typing.get_origin(annotation) is typing.Annotated:
-        annotation, *extras = typing.get_args(annotation)
+    if get_origin(annotation) is Annotated:
+        annotation, *extras = get_args(annotation)
         option = next((extra for extra in extras if isinstance(extra, Option)), option)
     optional = False
-    if isinstance(annotation, types.UnionType) or typing.get_origin(annotation) is typing.Union:
-        members = [member for member in typing.get_args(annotation) if member is not type(None)]
-        optional = len(members) < len(typing.get_args(annotation))
+    if get_origin(annotation) is typing.Union or (
+        sys.version_info >= (3, 10) and isinstance(annotation, types.UnionType)
+    ):
+        members = [member for member in get_args(annotation) if member is not type(None)]
+        optional = len(members) < len(get_args(annotation))
         annotation = members[0] if len(members) == 1 else str
     return annotation, option, optional
 
@@ -89,8 +198,8 @@ def is_record(annotation: Any) -> bool:
     """Whether a parameter of this type is passed as one JSON argument."""
     return (
         annotation is dict
-        or typing.get_origin(annotation) is dict
-        or typing.is_typeddict(annotation)
+        or get_origin(annotation) is dict
+        or is_typeddict(annotation)
         or (isinstance(annotation, type) and dataclasses.is_dataclass(annotation))
     )
 
@@ -103,26 +212,26 @@ def schema_of(annotation: Any) -> dict[str, Any]:
 
 
 def shape_of(annotation: Any) -> dict[str, Any]:
-    origin = typing.get_origin(annotation)
+    origin = get_origin(annotation)
     if annotation in TYPES:
         return {"type": TYPES[annotation]}
     if origin is typing.Literal:
-        return {"enum": list(typing.get_args(annotation))}
+        return {"enum": list(get_args(annotation))}
     if isinstance(annotation, type) and issubclass(annotation, enum.Enum):
         return {"enum": [member.value for member in annotation]}
     if annotation is list or origin in (list, tuple):
-        arguments = typing.get_args(annotation)
+        arguments = get_args(annotation)
         return {"type": "array", **({"items": schema_of(arguments[0])} if arguments else {})}
-    if typing.is_typeddict(annotation):
+    if is_typeddict(annotation):
         # With postponed annotations only the hints know which keys are NotRequired.
-        hints = typing.get_type_hints(annotation, include_extras=True)
+        hints = type_hints(annotation)
         total = getattr(annotation, "__total__", True)
         required, properties = [], {}
         for name, hint in hints.items():
-            wrapper = typing.get_origin(hint)
-            if wrapper in (typing.NotRequired, typing.Required):
-                hint = typing.get_args(hint)[0]
-            if wrapper is typing.Required or (total and wrapper is not typing.NotRequired):
+            wrapper = get_origin(hint)
+            if wrapper in (NotRequired, Required):
+                hint = get_args(hint)[0]
+            if wrapper is Required or (total and wrapper is not NotRequired):
                 required.append(name)
             properties[name] = schema_of(hint)
         return {
@@ -132,7 +241,7 @@ def shape_of(annotation: Any) -> dict[str, Any]:
             "properties": properties,
         }
     if isinstance(annotation, type) and dataclasses.is_dataclass(annotation):
-        hints = typing.get_type_hints(annotation)
+        hints = type_hints(annotation)
         fields = dataclasses.fields(annotation)
         return {
             "type": "object",
@@ -192,7 +301,7 @@ def read_record(argument: str | None) -> Any:
         raise UsageError(f"not valid JSON: {error}") from error
 
 
-class Kind(enum.StrEnum):
+class Kind(StrEnum):
     FIXTURE = "fixture"
     RECORD = "record"
     ARGUMENT = "argument"
@@ -231,17 +340,17 @@ class Command:
     def summary(self) -> str:
         """The docstring's first sentence."""
         paragraph = (inspect.getdoc(self.function) or "").split("\n\n")[0].replace("\n", " ")
-        return re.split(r"(?<=[.!?])\s", paragraph, maxsplit=1)[0].removesuffix(".")
+        return removesuffix(re.split(r"(?<=[.!?])\s", paragraph, maxsplit=1)[0], ".")
 
     def parameters(self) -> list[Parameter]:
-        hints = typing.get_type_hints(self.function, include_extras=True)
+        hints = type_hints(self.function)
         found = []
         for parameter in inspect.signature(self.function).parameters.values():
             hint = hints.get(parameter.name, str)
             annotation, option, optional = unwrap(hint)
             default = parameter.default
-            declared = typing.get_origin(hint) is typing.Annotated and any(
-                isinstance(extra, Option) for extra in typing.get_args(hint)[1:]
+            declared = get_origin(hint) is Annotated and any(
+                isinstance(extra, Option) for extra in get_args(hint)[1:]
             )
             if parameter.name in self.fixtures and not declared:
                 kind = Kind.FIXTURE
@@ -267,7 +376,7 @@ class Command:
             elif parameter.kind is Kind.REST:
                 words.append(f"-- {metavar}…")
             elif parameter.kind is Kind.ARGUMENT:
-                repeated = typing.get_origin(parameter.annotation) in (list, tuple)
+                repeated = get_origin(parameter.annotation) in (list, tuple)
                 word = f"{metavar}…" if repeated else metavar
                 words.append(word if missing and not parameter.optional else f"[{word}]")
             elif parameter.kind is Kind.OPTION:
@@ -320,13 +429,13 @@ class Command:
             settings["nargs"] = argparse.REMAINDER
             parser.add_argument(parameter.name, **settings)
             return
-        repeated = typing.get_origin(annotation) in (list, tuple)
-        kind = typing.get_args(annotation)[0] if repeated else annotation
+        repeated = get_origin(annotation) in (list, tuple)
+        kind = get_args(annotation)[0] if repeated else annotation
         if isinstance(kind, type) and issubclass(kind, enum.Enum):
             settings["choices"] = [member.value for member in kind]
             settings["type"] = str
-        elif typing.get_origin(kind) is typing.Literal:
-            settings["choices"] = list(typing.get_args(kind))
+        elif get_origin(kind) is typing.Literal:
+            settings["choices"] = list(get_args(kind))
             settings["type"] = type(settings["choices"][0])
         elif kind in (int, float):
             settings["type"] = kind
@@ -371,10 +480,8 @@ class Command:
             elif parameter.kind is Kind.RECORD:
                 value = self.record(parameter, value)
             elif value is not None:
-                repeated = typing.get_origin(parameter.annotation) in (list, tuple)
-                kind = (
-                    typing.get_args(parameter.annotation)[0] if repeated else parameter.annotation
-                )
+                repeated = get_origin(parameter.annotation) in (list, tuple)
+                kind = get_args(parameter.annotation)[0] if repeated else parameter.annotation
                 if isinstance(kind, type) and issubclass(kind, enum.Enum):
                     value = [kind(item) for item in value] if repeated else kind(value)
             values[parameter.name] = value

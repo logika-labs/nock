@@ -15,7 +15,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -141,7 +141,14 @@ class Supervisor:
         with log_path.open("wb", buffering=0) as log:
             try:
                 terminal = self.terminal()
-                process = subprocess.Popen(
+                own_group = self.streaming and sys.platform != "win32"
+                # Popen's process_group came in 3.11; before it the child joins one itself.
+                joins_group = own_group and sys.version_info < (3, 11)
+                group: dict[str, Any] = (
+                    {"process_group": 0} if own_group and not joins_group else {}
+                )
+                # `group` leaves the stubs to guess the overload: this is the bytes one.
+                process: subprocess.Popen[bytes] = subprocess.Popen(  # pyright: ignore[reportAssignmentType]
                     self.program(),
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
@@ -153,10 +160,8 @@ class Supervisor:
                     # On Windows the session and the process group are ignored, and the child
                     # gets a process group of its own unless streamed.
                     start_new_session=not self.streaming,
-                    process_group=0 if self.streaming and sys.platform != "win32" else None,
-                    preexec_fn=(lambda: hand_terminal(terminal, 0))
-                    if terminal is not None
-                    else None,
+                    **group,
+                    preexec_fn=prepare(terminal, joins_group),
                     creationflags=NEW_PROCESS_GROUP
                     if sys.platform == "win32" and not self.streaming
                     else 0,
@@ -344,6 +349,21 @@ def kill_group(process: subprocess.Popen[bytes]) -> None:
         with contextlib.suppress(ProcessLookupError, PermissionError):
             process.kill()
     process.wait()
+
+
+def prepare(terminal: int | None, joins_group: bool) -> Callable[[], None] | None:
+    """What the child runs before the command: joining a process group of its
+    own, and taking the terminal (`terminal`, its descriptor)."""
+    if terminal is None and not joins_group:
+        return None
+
+    def run() -> None:
+        if joins_group and sys.platform != "win32":
+            os.setpgid(0, 0)
+        if terminal is not None:
+            hand_terminal(terminal, 0)
+
+    return run
 
 
 def hand_terminal(descriptor: int, group: int) -> None:

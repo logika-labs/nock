@@ -16,7 +16,6 @@ import argparse
 import re
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,8 +50,11 @@ def numbers(version: str) -> tuple[int, ...]:
 
 
 def declared() -> str:
-    with (ROOT / "pyproject.toml").open("rb") as file:
-        return str(tomllib.load(file)["project"]["version"])
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    found = DECLARED["pyproject.toml"].search(text)
+    if found is None:
+        raise Refused("pyproject.toml declares no version")
+    return found.group(2)
 
 
 def next_patch(version: str) -> str:

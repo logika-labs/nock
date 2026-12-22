@@ -26,7 +26,7 @@ import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from build import build, coming_soon
@@ -264,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
                 "deploy: the checkout has uncommitted changes; commit them first", file=sys.stderr
             )
             return 1
-        release = release_id(datetime.now(UTC), git("rev-parse", "--short=12", "HEAD"))
+        release = release_id(datetime.now(timezone.utc), git("rev-parse", "--short=12", "HEAD"))
         build_directory = HERE / "build" / "release"
         staged = build_directory / release
         stage(staged)

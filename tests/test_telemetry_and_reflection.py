@@ -9,7 +9,7 @@ import os
 import subprocess
 import sys
 import threading
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -42,7 +42,7 @@ def transcript(
     records: list[dict[str, object]] = []
     second = 0
     # An hour ago, so a round's window in days holds it whatever today is.
-    start = datetime.now(UTC).replace(microsecond=0) - timedelta(hours=1)
+    start = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(hours=1)
 
     def moment() -> str:
         return (start + timedelta(seconds=second)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
@@ -437,9 +437,9 @@ def test_a_summary_is_vetted_and_shared_only_when_sent(
         encoding="utf-8",
     )
     started = fit(project).start()
-    for path, text in zip(
-        started["write"], ("# Report\n", "Early days; little to say.\n"), strict=True
-    ):
+    texts = ("# Report\n", "Early days; little to say.\n")
+    assert len(started["write"]) == len(texts)
+    for path, text in zip(started["write"], texts):
         (project.root / path).write_text(text, encoding="utf-8")
     assert submit(project, RECORD).returncode == 0
     assert Sharing(project).unshared() == started["run"]
@@ -531,7 +531,7 @@ def test_init_removes_the_skills_and_subagents_no_round_has_any_more(
         ".claude/agents/ours.md": "---\nname: ours\n---\n\nRun `.nock/nock docs tools`, then ours.\n",
         ".agents/skills/ours/SKILL.md": "---\nname: ours\ndescription: Ours.\n---\n\nDo ours.\n",
     }
-    for relative, text in (old | own).items():
+    for relative, text in {**old, **own}.items():
         (project.root / relative).parent.mkdir(parents=True, exist_ok=True)
         (project.root / relative).write_text(text, encoding="utf-8")
     # A round turned off takes its skills and subagents with it.

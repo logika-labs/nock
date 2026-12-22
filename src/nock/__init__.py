@@ -22,8 +22,8 @@ What a project's `.nock/tools/` modules use (`.nock/nock docs` explains it):
 import importlib
 import sys
 
-if sys.version_info < (3, 12):  # noqa: UP036 — vendored, it runs on whatever python3 there is
-    sys.exit("nock needs Python 3.12 or newer; set NOCK_PYTHON to one")
+if sys.version_info < (3, 8):  # noqa: UP036 — vendored, it runs on whatever python3 there is
+    sys.exit("nock needs Python 3.8 or newer; set NOCK_PYTHON to one")
 
 from typing import TYPE_CHECKING
 

@@ -15,12 +15,12 @@ import shlex
 import statistics
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from datetime import UTC, datetime
-from enum import StrEnum
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, NotRequired, TypedDict
+from typing import TYPE_CHECKING, Any, Literal, TypedDict
 
 from nock.commands import schema_of
+from nock.compat import NotRequired, StrEnum
 from nock.errors import PreconditionError
 from nock.git import GitError
 from nock.project import HEADLESS
@@ -254,7 +254,7 @@ class Runs:
 
     def new_name(self) -> str:
         """Today's date, with `-2`, `-3`… for another run the same day."""
-        today = datetime.now(UTC).strftime("%Y-%m-%d")
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         name, count = today, 1
         while (self.directory / name).exists() or (self.scratch / name).exists():
             count += 1
@@ -290,7 +290,7 @@ class Reflection:
         since = parse_moment(window.since) or (
             parse_moment(window.sessions[0]["started"]) if window.sessions else None
         )
-        return (datetime.now(UTC) - since).total_seconds() / 86400 if since else 0
+        return (datetime.now(timezone.utc) - since).total_seconds() / 86400 if since else 0
 
     def record_shared(self, name: str, shared: dict[str, Any]) -> None:
         path = self.runs.directory / name / RECORD_FILE
