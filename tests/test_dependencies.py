@@ -49,7 +49,8 @@ FILES = {
     "def test_notes():\n    assert 'a.txt' in os.listdir('data/notes')\n",
     "tests/test_program.py": "import subprocess\nimport sys\n\n"
     "def test_runs():\n"
-    "    greet = 'bin/greet.cmd' if sys.platform == 'win32' else 'bin/greet'\n"
+    # cmd.exe, which runs a `.cmd`, reads a slash as a switch.
+    "    greet = 'bin\\\\greet.cmd' if sys.platform == 'win32' else 'bin/greet'\n"
     "    assert subprocess.run([greet], check=True, capture_output=True).stdout.split() == [b'hi']\n"
     "    subprocess.run([sys.executable, 'scripts/hello.py'], check=True)\n"
     "    subprocess.run('git --version', shell=True, check=True, capture_output=True)\n",
@@ -86,7 +87,9 @@ def ran(project: Project, *arguments: str) -> tuple[int, list[str]]:
     """`nock check`'s exit code and the test files it ran."""
     log = project.root / "ran.log"
     log.unlink(missing_ok=True)
-    code = nock(project.root, "check", *arguments).returncode
+    result = nock(project.root, "check", *arguments)
+    print(result.stdout, result.stderr)  # what a failing test shows of why
+    code = result.returncode
     return code, sorted(set(log.read_text(encoding="utf-8").split())) if log.exists() else []
 
 
