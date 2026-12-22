@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 from nock.condense import clean, excerpt
 from nock.errors import ExitCode
-from nock.utils import now
+from nock.utils import now, posix_shell
 
 if TYPE_CHECKING:
     from nock.project import Project
@@ -204,12 +204,28 @@ class Supervisor:
         return Output(code, clean(text, self.directory), log_path, note, number, self.streaming)
 
     def program(self) -> list[str]:
-        """The command line to start: on Windows its program found as PATH and
-        PATHEXT say, since Windows starts a `.cmd` or `.bat` (npm's, pnpm's)
-        only by its full name."""
+        """The command line to start. On Windows, which starts only an `.exe`
+        by a name without its extension, the program is found as cmd.exe finds
+        it: on PATH, or a path (relative to the directory) with each of
+        PATHEXT's extensions, so `.nock/nock` starts `.nock/nock.cmd` and
+        `pnpm` starts `pnpm.cmd`. A script with no such sibling, such as a
+        `#!/bin/sh` one, runs in `sh` as Git Bash would run it."""
         if sys.platform != "win32":
             return self.command
-        return [shutil.which(self.command[0]) or self.command[0], *self.command[1:]]
+        name, rest = self.command[0], self.command[1:]
+        if not os.path.dirname(name):
+            return [shutil.which(name) or name, *rest]
+        path = self.directory / name
+        extensions = os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(os.pathsep)
+        if path.suffix.upper() in (extension.upper() for extension in extensions):
+            return self.command
+        for extension in extensions:
+            candidate = path.with_name(path.name + extension)
+            if extension and candidate.is_file():
+                return [str(candidate), *rest]
+        if path.is_file():
+            return [*posix_shell(), 'exec "$0" "$@"', name, *rest]
+        return self.command
 
     def wind_down(self, process: subprocess.Popen[bytes], log: Any, chunks: list[bytes]) -> None:
         """Ask the child's group to stop, and keep its last words, for a grace
