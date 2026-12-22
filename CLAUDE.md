@@ -12,7 +12,7 @@ doing (`reflect.py`, `share.py`; in a Logika project, the logika round in
 subround, and each subround's lead reports its findings to the session that
 ran it, in its final message, with its report in `.nock/local/reflections/`. It is
 vendored into the projects that use it (`nock init` copies `src/nock` into
-their `.nock/core/`), so everything here must run on Python 3.12 with the
+their `.nock/core/`), so everything here must run on Python 3.8 or newer with the
 standard library and nothing else: schemas are the JSON Schema subset in
 `schema.py`.
 

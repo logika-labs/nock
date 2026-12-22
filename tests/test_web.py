@@ -191,7 +191,7 @@ def test_the_close_repeats_the_heros_buttons_and_opens_a_floater_asking_for_a_no
         ' popovertargetaction="hide" aria-label="Close">×</button>'
     ) in floater
     assert (
-        "MIT license. Standard-library Python 3.12, no dependencies, no account."
+        "MIT license. Standard-library Python 3.8 or newer, no dependencies, no account."
         " For Claude Code, Codex, Cursor and Gemini."
     ) in close
 
