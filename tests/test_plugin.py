@@ -210,6 +210,7 @@ def test_the_zip_holds_the_plugin_alone_under_one_directory_the_same_each_time(
             "nock/.antigravity-plugin/plugin.json",
             "nock/.claude-plugin/plugin.json",
             "nock/.codex-plugin/plugin.json",
+            "nock/.cursor-plugin/plugin.json",
             "nock/LICENSE",
             "nock/README.md",
             "nock/assets/icon.png",
@@ -227,3 +228,13 @@ def test_the_script_writes_the_zip_where_asked_and_prints_its_path(tmp_path: Pat
     )
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == str(tmp_path / "nock-0.1.0.zip")
+
+
+def test_cursor_marketplace_and_bundle(tmp_path: Path) -> None:
+    listing = ROOT / ".cursor-plugin" / "marketplace.json"
+    assert script().Plugin(PLUGIN, listing).problems() == []
+    entry = json.loads(listing.read_text(encoding="utf-8"))["plugins"][0]
+    assert entry["version"] == script().Plugin(PLUGIN).claude["version"]
+    plugin = copy(tmp_path)
+    edit(plugin, ".cursor-plugin", {"skills": "missing"})
+    assert script().Plugin(plugin).problems() == ["check the Cursor skills and logo paths"]

@@ -4,7 +4,7 @@
 
 [nock](https://nock.dev) is a toolbox your coding agents build for themselves: an agent-friendly CLI framework, telemetry of every call and session, a small memory of what it learned about the project, and rounds that improve the toolbox, audit the code and fuzz it. It is standard-library Python 3.8 or newer with no dependencies, vendored into the repository as the project's own code.
 
-This plugin sets nock up in the repository you are working in. It has one skill, **nock-setup** (`/nock:nock-setup` in Claude Code, `/nock-setup` in Antigravity), which you can also start by asking your agent to "set up nock in this repository". It has no hooks, MCP servers, rules or commands of its own. The same plugin works in Claude Code, Codex and Antigravity: each reads its own manifest (`.claude-plugin/`, `.codex-plugin/`, `.antigravity-plugin/`) and the one skill.
+This plugin sets nock up in the repository you are working in. It has one skill, **nock-setup** (`/nock:nock-setup` in Claude Code, `/nock-setup` in Antigravity), which you can also start by asking your agent to "set up nock in this repository". It has no hooks, MCP servers, rules or commands of its own. The same plugin works in Claude Code, Codex, Cursor and Antigravity: each reads its own manifest (`.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/`, `.antigravity-plugin/`) and the one skill.
 
 ## Install
 
@@ -21,6 +21,8 @@ In Codex:
 codex plugin marketplace add logika-labs/nock
 codex plugin add nock@nock
 ```
+
+In Cursor, add `logika-labs/nock` as a team marketplace, enable nock and ask Cursor to set up nock in this repository.
 
 In Antigravity (`agy`):
 

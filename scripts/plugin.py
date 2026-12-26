@@ -64,7 +64,7 @@ def png_size(path: Path) -> tuple[int, int] | None:
 
 
 class Plugin:
-    """The plugin directory, its three manifests and the marketplace that lists it."""
+    """The plugin directory, its four manifests and the marketplace that lists it."""
 
     def __init__(self, path: Path, marketplace: Path | None = None) -> None:
         self.path = path
@@ -151,6 +151,16 @@ class Plugin:
     def problems(self) -> list[str]:
         """What keeps the plugin from either directory's submission, empty when nothing does."""
         found: list[str] = []
+        cursor = self.path / ".cursor-plugin" / "plugin.json"
+        if not cursor.is_file():
+            found.append(".cursor-plugin/plugin.json is missing")
+        else:
+            manifest = json.loads(cursor.read_text(encoding="utf-8"))
+            for key in ("name", "version"):
+                if manifest.get(key) != self.claude.get(key):
+                    found.append(f"the Cursor manifest differs in {key}")
+            if manifest.get("skills") != "./skills/" or manifest.get("logo") != "assets/logo.png":
+                found.append("check the Cursor skills and logo paths")
         for key in ("name", "version", "description", "author", "license"):
             if not self.claude.get(key):
                 found.append(f".claude-plugin/plugin.json has no {key}")
