@@ -230,6 +230,21 @@ def test_the_script_writes_the_zip_where_asked_and_prints_its_path(tmp_path: Pat
     assert done.stdout.strip() == str(tmp_path / "nock-0.1.0.zip")
 
 
+def test_cursor_can_load_the_public_repository_as_a_single_plugin() -> None:
+    root = ROOT
+    manifest = ".cursor-plugin/plugin.json"
+    entry = json.loads((root / manifest).read_text(encoding="utf-8"))
+    plugin = root / "plugins/nock"
+    nested = json.loads((plugin / manifest).read_text(encoding="utf-8"))
+    assert entry == dict(
+        nested, skills="./plugins/nock/skills/", logo="plugins/nock/assets/logo.png"
+    )
+    assert (root / entry["logo"]).is_file()
+    assert list((root / entry["skills"]).glob("*/SKILL.md")) == [
+        plugin / "skills/nock-setup/SKILL.md"
+    ]
+
+
 def test_cursor_marketplace_and_bundle(tmp_path: Path) -> None:
     listing = ROOT / ".cursor-plugin" / "marketplace.json"
     assert script().Plugin(PLUGIN, listing).problems() == []
